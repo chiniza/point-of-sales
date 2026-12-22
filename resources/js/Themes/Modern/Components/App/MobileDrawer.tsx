@@ -18,7 +18,7 @@ export default function MobileDrawer({ open, onClose }: { open: boolean; onClose
     const activeMode = useTheme()?.mode ?? appearance.mode;
     const { auth, locale } = usePage().props as unknown as { auth?: AuthShape; locale?: { current?: string } };
     const switchLanguage = () => {
-        router.post(route('language.switch'), { locale: locale?.current === 'es' ? 'en' : locale?.current === 'en' ? 'id' : 'es' }, {
+        router.post(route('language.switch'), { locale: locale?.current === 'es' ? 'en' : 'es' }, {
             preserveScroll: true,
             onSuccess: () => window.location.reload(),
         });

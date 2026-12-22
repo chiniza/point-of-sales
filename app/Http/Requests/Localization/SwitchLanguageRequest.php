@@ -14,7 +14,7 @@ class SwitchLanguageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'locale' => ['required', 'string', 'in:es,id,en'],
+            'locale' => ['required', 'string', 'in:es,en'],
         ];
     }
 }
