@@ -62,6 +62,22 @@ class SetupWizardTest extends TestCase
             ->assertRedirect(route('dashboard'));
     }
 
+    public function test_setup_assets_are_https_behind_tls_proxy(): void
+    {
+        // Traefik termina el TLS y reenvía HTTP con X-Forwarded-Proto.
+        // Si no se confía en el proxy, los assets salen en http:// y el
+        // navegador los bloquea por mixed content: /setup en blanco.
+        $response = $this->withHeaders([
+            'X-Forwarded-Proto' => 'https',
+            'X-Forwarded-Host' => 'pos.example.com',
+            'X-Forwarded-Port' => '443',
+        ])->get('http://pos.example.com/setup');
+
+        $response->assertOk();
+        $response->assertSee('https://pos.example.com/build/', false);
+        $response->assertDontSee('http://pos.example.com/build/', false);
+    }
+
     public function test_landing_pages_are_gone(): void
     {
         Setting::set('app_setup_completed', true);
