@@ -651,7 +651,7 @@
         "colonias": "Kelurahan",
         "shipments": "pengiriman",
         "noTarget": "Target belum diatur",
-        "netSalesHint": "Penjualan bersih tanpa pajak dan ongkir"
+        "targetSalesHint": "Penjualan termasuk pajak, tanpa ongkir"
     },
     "products": {
         "title": "Produk",
@@ -2234,7 +2234,7 @@
             "currentProgress": "Progress Saat Ini",
             "saved": "Target berhasil disimpan",
             "saveFailed": "Gagal menyimpan target",
-            "subtitle": "Target individu per penjual, bukan target toko. Progress adalah penjualan bersih tanpa pajak bulan ini.",
+            "subtitle": "Target individu per penjual, bukan target toko. Progress adalah penjualan termasuk pajak, tanpa ongkir, bulan ini; target diisi termasuk pajak.",
             "monthlyTargetLabel": "Target bulanan penjual",
             "placeholder": "Contoh: 50000000",
             "tipLabel": "Tip:",

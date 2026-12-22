@@ -35,7 +35,7 @@ class SettingController extends Controller
 
     /**
      * GET /api/v1/settings/target?month=YYYY-MM
-     * Metas mensuales por vendedor con avance del mes (ventas netas sin IVA).
+     * Metas mensuales por vendedor con avance del mes (ventas con IVA incluido, sin envío; meta tal cual configurada).
      * settings.monthly_sales_target se conserva por compatibilidad (meta global legacy).
      */
     public function showTarget(Request $request): JsonResponse

@@ -651,7 +651,7 @@
         "colonias": "Colonias",
         "shipments": "envíos",
         "noTarget": "Sin meta configurada",
-        "netSalesHint": "Ventas netas sin IVA ni envío"
+        "targetSalesHint": "Ventas con IVA, sin envío"
     },
     "products": {
         "title": "Productos",
@@ -2234,7 +2234,7 @@
             "currentProgress": "Avance actual",
             "saved": "Meta guardada",
             "saveFailed": "No se pudo guardar la meta",
-            "subtitle": "Meta individual de cada vendedor, no global de tienda. El avance es ventas netas sin IVA del mes.",
+            "subtitle": "Meta individual de cada vendedor, no global de tienda. El avance es ventas con IVA incluido, sin envío, del mes; la meta se captura con IVA.",
             "monthlyTargetLabel": "Meta mensual del vendedor",
             "placeholder": "Ejemplo: 500000",
             "tipLabel": "Consejo:",

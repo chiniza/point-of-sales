@@ -14,7 +14,7 @@ class SellerTargetTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_progress_is_net_without_tax_or_shipping_and_deducts_returns(): void
+    public function test_progress_includes_tax_excludes_shipping_and_deducts_returns_with_tax(): void
     {
         $seller = User::create(['name' => 'Vendedora', 'email' => 'meta@tmhc.mx', 'password' => 'secret123', 'monthly_sales_target' => 10000]);
         $noTarget = User::create(['name' => 'Sin Meta', 'email' => 'sinmeta@tmhc.mx', 'password' => 'secret123']);
@@ -26,7 +26,7 @@ class SellerTargetTest extends TestCase
             'cash' => 1260, 'change' => 0, 'discount' => 0, 'grand_total' => 1260, 'tax_total' => 160,
             'shipping_cost' => 100, 'payment_method' => 'cash', 'payment_status' => 'paid',
         ]);
-        // Devolución completada de 126 con IVA/envío proporcional: neto 100.
+        // Devolución completada de 126: proporción con IVA y sin envío = 116.
         SalesReturn::create([
             'transaction_id' => $sale->id, 'warehouse_id' => $warehouse->id, 'status' => 'completed',
             'total_return_amount' => 126, 'notes' => 'prueba', 'code' => 'RET-META-1',
@@ -40,10 +40,12 @@ class SellerTargetTest extends TestCase
 
         $rows = collect(app(SellerTargetService::class)->progress())->keyBy('id');
 
-        // 1,260 - 160 IVA - 100 envío - 100 devolución neta = 900.
-        $this->assertSame(900.0, $rows[$seller->id]['sold']);
+        // Meta con IVA: 1,260 - 100 envío - 116 devolución con IVA/sin envío = 1,044.
+        // La meta configurada se compara tal cual: 1,044 / 10,000 = 10.4%.
+        $this->assertSame(1044.0, $rows[$seller->id]['sold']);
+        $this->assertSame(10000.0, $rows[$seller->id]['target']);
         $this->assertTrue($rows[$seller->id]['has_target']);
-        $this->assertSame(9.0, $rows[$seller->id]['percent']);
+        $this->assertSame(10.4, $rows[$seller->id]['percent']);
         $this->assertSame(500.0, $rows[$noTarget->id]['sold']);
         $this->assertFalse($rows[$noTarget->id]['has_target']);
         $this->assertSame(0.0, $rows[$noTarget->id]['target']);

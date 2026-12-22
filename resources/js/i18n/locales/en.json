@@ -651,7 +651,7 @@
         "colonias": "Neighborhoods",
         "shipments": "shipments",
         "noTarget": "No target set",
-        "netSalesHint": "Net sales excluding tax and shipping"
+        "targetSalesHint": "Sales including tax, excluding shipping"
     },
     "products": {
         "title": "Products",
@@ -2234,7 +2234,7 @@
             "currentProgress": "Current Progress",
             "saved": "Target saved",
             "saveFailed": "Failed to save target",
-            "subtitle": "Individual target per salesperson, not a store-wide target. Progress is net sales excluding tax this month.",
+            "subtitle": "Individual target per salesperson, not a store-wide target. Progress is sales including tax, excluding shipping, this month; enter the target including tax.",
             "monthlyTargetLabel": "Salesperson monthly target",
             "placeholder": "Example: 50000000",
             "tipLabel": "Tip:",

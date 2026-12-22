@@ -6,7 +6,7 @@ use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
 use Carbon\Carbon;
-/** Metas mensuales por vendedor: avance = ventas netas sin IVA del mes, atribuidas por reparto de comisión. */
+/** Metas mensuales por vendedor: avance = ventas con IVA incluido y sin envío del mes, atribuidas por reparto de comisión. La meta se compara tal cual se configura; las comisiones siguen calculándose sin IVA. */
 class SellerTargetService
 {
     public function progress(?Carbon $month = null, $warehouseIds = null, bool $includeLegacy = false): array
@@ -18,7 +18,7 @@ class SellerTargetService
         if ($warehouseIds !== null) {
             $query->where(fn ($q) => $q->whereIn('warehouse_id', $warehouseIds)->when($includeLegacy, fn ($q2) => $q2->orWhereNull('warehouse_id')));
         }
-        $transactions = $query->get(['id','cashier_id','salesperson_id','grand_total','tax_total','shipping_cost']);
+        $transactions = $query->get(['id','cashier_id','salesperson_id','grand_total','shipping_cost']);
         $returns = SalesReturn::query()
             ->where('status', SalesReturnStatus::Completed)
             ->whereIn('transaction_id', $transactions->pluck('id'))
@@ -26,12 +26,12 @@ class SellerTargetService
             ->groupBy('transaction_id');
         $sold = [];
         foreach ($transactions as $t) {
-            // Ventas netas sin IVA ni envío: base comisionable menos devoluciones
-            // completadas, descontadas en la misma proporción sin IVA/envío.
-            $base = $t->commissionableBase();
+            // Meta con IVA incluido, sin envío. Las devoluciones completadas se
+            // descuentan con IVA y en la misma proporción, excluyendo el envío.
+            $base = max(0, (float) $t->grand_total - (float) ($t->shipping_cost ?? 0));
             $ret = (float) ($returns->get($t->id)?->sum('total_return_amount') ?? 0);
-            $retNet = $t->grand_total > 0 ? $base * min($ret, $t->grand_total) / $t->grand_total : 0;
-            $base = max(0, $base - $retNet);
+            $retWithTax = $t->grand_total > 0 ? $base * min($ret, $t->grand_total) / $t->grand_total : 0;
+            $base = max(0, $base - $retWithTax);
             $splits = $t->commissions->isNotEmpty() ? $t->commissions
                 : collect([(object)['user_id' => $t->salesperson_id ?? $t->cashier_id, 'share_percent' => 100]]);
             foreach ($splits as $s) {
