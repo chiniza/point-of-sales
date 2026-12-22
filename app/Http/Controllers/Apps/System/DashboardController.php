@@ -72,7 +72,9 @@ class DashboardController extends Controller
             ->first();
 
         // Metas mensuales por vendedor; la suma es solo referencia secundaria.
-        $sellerTargets = app(SellerTargetService::class)->progress(now(), $warehouseIds, $includeLegacy);
+        $sellerTargets = config('features.seller_targets', true)
+            ? app(SellerTargetService::class)->progress(now(), $warehouseIds, $includeLegacy)
+            : [];
         $monthlyTarget = collect($sellerTargets)->sum('target');
         $currentMonthNetSales = collect($sellerTargets)->sum('sold');
 

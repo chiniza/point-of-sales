@@ -145,7 +145,9 @@ Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/wareh
 | `/api/v1/quotations` | `quotations-access` (read), `-create`, `-update` (incl. delete/status), `-convert` |
 | `/api/v1/cfdi` | `cfdi-access` (read/catalogs/XML/PDF), `cfdi-create` (invoice/global/REP/retry), `cfdi-cancel` |
 | `/api/v1/autofactura` | public, throttled (ticket folio + total) |
-| `/api/v1/reports/commissions` | `commissions-access` (read), `commissions-update` (rates/sale split) |
+| `/api/v1/reports/commissions` | `commissions-access` (read), `commissions-update` (rates/sale split + `is_shared`) |
+
+Module flags (`config/features.php`, middleware `feature:<name>` → 404, data dormant): `FEATURE_CFDI/COMMISSIONS/QUOTATIONS/PRICE_LISTS/SELLER_TARGETS/DELIVERY_INTEL=true`, `FEATURE_RESTAURANT/HR=false`. See `docs/features/modulos-tmhc.md`. Price lists carry optional `commission_rate` (blank = seller %).
 | `/api/v1/reports/delivery-destinations` | `reports-access` |
 | `/api/v1/settings/target` | `dashboard-access` (per-seller monthly targets + progress; legacy global target still accepted) |
 | `PATCH /api/v1/transactions/{id}/delivery` | `transactions-access` |

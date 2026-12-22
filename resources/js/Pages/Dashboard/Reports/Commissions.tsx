@@ -11,7 +11,7 @@ type Period = { key: string; start: string; end: string; pay_date: string; label
 type Row = { id: number; name: string; commission_rate: number; sales_count: number; sales_total: number; returns_total: number; commissionable: number; commission: number };
 type Seller = { id: number; name: string; commission_rate: number };
 type Split = { user_id: number; name?: string; share_percent: number; commission_rate: number; commission: number };
-type Sale = { id: number; invoice: string; date: string; grand_total: number; tax_total: number; base: number; returns_total: number; net: number; splits: Split[] };
+type Sale = { id: number; invoice: string; date: string; grand_total: number; tax_total: number; base: number; returns_total: number; net: number; commission_is_shared?: boolean; price_list?: { id: number; name: string; commission_rate: number | null } | null; splits: Split[] };
 
 export default function Commissions({ rows, sales, sellers, periods, period, summary, selected_seller }: {
     rows: Row[]; sales: Sale[]; sellers: Seller[]; periods: Period[]; period: Period; selected_seller?: number | null;
@@ -21,12 +21,13 @@ export default function Commissions({ rows, sales, sellers, periods, period, sum
     const form = useForm({ rates: sellers.map((s) => ({ id: s.id, commission_rate: s.commission_rate })) });
     const [editing, setEditing] = useState<Sale | null>(null);
     const [splits, setSplits] = useState<Split[]>([]);
+    const [isShared, setIsShared] = useState(false);
     const current = periods.find((p) => p.is_current);
     const nextPay = periods.find((p) => p.is_next_payment);
 
-    const openEdit = (sale: Sale) => { setEditing(sale); setSplits(sale.splits.map((s) => ({ ...s }))); };
+    const openEdit = (sale: Sale) => { setEditing(sale); setSplits(sale.splits.map((s) => ({ ...s }))); setIsShared(!!sale.commission_is_shared || sale.splits.length > 1); };
     const saveSale = () => editing && router.post(route("reports.commissions.sale", editing.id),
-        { splits: splits.map((s) => ({ user_id: s.user_id, share_percent: s.share_percent, commission_rate: s.commission_rate })) },
+        { is_shared: isShared, splits: splits.map((s) => ({ user_id: s.user_id, share_percent: s.share_percent, commission_rate: s.commission_rate === "" as any ? null : s.commission_rate })) },
         { onSuccess: () => setEditing(null) });
 
     return (
@@ -77,13 +78,17 @@ export default function Commissions({ rows, sales, sellers, periods, period, sum
             <h2 className="mb-2 mt-6 font-semibold">{t("commissions.sales")}</h2>
             <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm">
                 <tbody>{sales.map((s) => <tr key={s.id} className="border-t">
-                    <td className="p-3">{s.date} · {s.invoice}</td><td className="p-3">{formatCurrency(s.grand_total)} − IVA {formatCurrency(s.tax_total)} = {formatCurrency(s.net)}</td>
+                    <td className="p-3">{s.date} · {s.invoice}{s.price_list ? ` · ${s.price_list.name}${s.price_list.commission_rate != null ? ` ${s.price_list.commission_rate}%` : ""}` : ""}{s.commission_is_shared ? ` · ${t("commissions.shared")}` : ""}</td><td className="p-3">{formatCurrency(s.grand_total)} − IVA {formatCurrency(s.tax_total)} = {formatCurrency(s.net)}</td>
                     <td className="p-3">{s.splits.map((x) => `${x.name ?? x.user_id} ${x.share_percent}% @ ${x.commission_rate}% = ${formatCurrency(x.commission)}`).join(" · ")}</td>
                     <td className="p-3"><Button onClick={() => openEdit(s)}>{t("commissions.editSale")}</Button></td></tr>)}
                 </tbody></table></div>
 
             {editing && <div className="mt-4 space-y-2 rounded-xl border p-4">
                 <div className="font-semibold">{editing.invoice} · {t("commissions.commissionable")}: {formatCurrency(editing.net)}</div>
+                <label className="flex items-center gap-2 text-sm">
+                    <input type="checkbox" checked={isShared} onChange={(e) => { setIsShared(e.target.checked); if (!e.target.checked && splits.length > 0) setSplits([{ ...splits[0], share_percent: 100 }]); }} />
+                    {t("commissions.shared")} <span className="text-gray-500">{t("commissions.sharedHint")}</span>
+                </label>
                 {splits.map((s, i) => <div key={i} className="flex flex-wrap items-center gap-2">
                     <select value={s.user_id} onChange={(e) => { const v = [...splits]; v[i] = { ...v[i], user_id: Number(e.target.value) }; setSplits(v); }}>
                         {sellers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
@@ -94,7 +99,8 @@ export default function Commissions({ rows, sales, sellers, periods, period, sum
                     {splits.length > 1 && <Button onClick={() => setSplits(splits.filter((_, j) => j !== i))}>×</Button>}
                 </div>)}
                 <div className="flex gap-2">
-                    <Button onClick={() => sellers[0] && setSplits([...splits, { user_id: sellers[0].id, share_percent: 0, commission_rate: sellers[0].commission_rate, commission: 0 }])}>{t("commissions.addSeller")}</Button>
+                    {isShared && <Button onClick={() => sellers[0] && setSplits([...splits, { user_id: sellers[0].id, share_percent: 0, commission_rate: sellers[0].commission_rate, commission: 0 }])}>{t("commissions.addSeller")}</Button>}
+                    <span className="text-sm">{t("commissions.share")}: {splits.reduce((a, s) => a + (Number(s.share_percent) || 0), 0)}%</span>
                     <Button onClick={saveSale}>{t("commissions.saveSale")}</Button>
                 </div>
             </div>}

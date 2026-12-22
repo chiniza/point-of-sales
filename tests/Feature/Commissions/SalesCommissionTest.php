@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Commissions;
 
+use App\Models\PriceList;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
@@ -72,5 +73,75 @@ class SalesCommissionTest extends TestCase
             'payment_method' => 'cash', 'payment_status' => 'paid',
         ]);
         $this->assertEquals(12.5, (float) $sale->commission_amount);
+    }
+
+    public function test_price_list_commission_rate_wins_and_blank_uses_seller(): void
+    {
+        $this->seed([PermissionSeeder::class, RoleSeeder::class, UserSeeder::class]);
+        $seller = User::create(['name' => 'Vendedora', 'email' => 'vl@tmhc.mx', 'password' => 'secret123', 'commission_rate' => 5]);
+        $warehouse = Warehouse::create(['code' => 'VH2', 'name' => 'Vista Hermosa', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+        $mayoreo = PriceList::create(['name' => 'Mayoreo', 'slug' => 'mayoreo-test', 'customer_scope' => 'all', 'is_active' => true, 'priority' => 1, 'commission_rate' => 1.5]);
+        $menudeo = PriceList::create(['name' => 'Menudeo', 'slug' => 'menudeo-test', 'customer_scope' => 'all', 'is_active' => true, 'priority' => 0]);
+
+        $sale = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-L1',
+            'cash' => 1160, 'change' => 0, 'discount' => 0, 'grand_total' => 1160, 'tax_total' => 160,
+            'payment_method' => 'cash', 'payment_status' => 'paid', 'price_list_id' => $mayoreo->id,
+        ]);
+        // Lista manda: base 1000 * 1.5% (snapshot, no 5% del vendedor)
+        $this->assertEquals(1.5, (float) $sale->commission_rate);
+        $this->assertEquals(15.0, (float) $sale->commission_amount);
+        $this->assertEquals(1.5, (float) $sale->commissions()->first()->commission_rate);
+
+        $sale2 = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-L2',
+            'cash' => 1160, 'change' => 0, 'discount' => 0, 'grand_total' => 1160, 'tax_total' => 160,
+            'payment_method' => 'cash', 'payment_status' => 'paid', 'price_list_id' => $menudeo->id,
+        ]);
+        // Lista en blanco: % del vendedor
+        $this->assertEquals(5.0, (float) $sale2->commission_rate);
+        $this->assertEquals(50.0, (float) $sale2->commission_amount);
+
+        // Cambiar la lista después no altera ventas pasadas (snapshot)
+        $mayoreo->update(['commission_rate' => 9]);
+        $this->assertEquals(1.5, (float) $sale->fresh()->commission_rate);
+    }
+
+    public function test_shared_flag_and_per_sale_rate_via_api(): void
+    {
+        $this->seed([PermissionSeeder::class, RoleSeeder::class, UserSeeder::class]);
+        $admin = User::where('email', 'arya@gmail.com')->firstOrFail();
+        $seller = User::create(['name' => 'Uno', 'email' => 'uno@tmhc.mx', 'password' => 'secret123', 'commission_rate' => 2.5]);
+        $other = User::create(['name' => 'Dos', 'email' => 'dos@tmhc.mx', 'password' => 'secret123', 'commission_rate' => 2.5]);
+        $warehouse = Warehouse::create(['code' => 'VH3', 'name' => 'Vista Hermosa', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+        $sale = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-S1',
+            'cash' => 1000, 'change' => 0, 'discount' => 0, 'grand_total' => 1000, 'tax_total' => 0,
+            'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $this->assertFalse((bool) $sale->commission_is_shared);
+
+        // Reparto sin marcar compartida: rechazado
+        \Laravel\Sanctum\Sanctum::actingAs($admin, ['*']);
+        $this->postJson(route('api.reports.commissions.sale', $sale->id), [
+            'is_shared' => false,
+            'splits' => [
+                ['user_id' => $seller->id, 'share_percent' => 60, 'commission_rate' => 2],
+                ['user_id' => $other->id, 'share_percent' => 40, 'commission_rate' => 2],
+            ],
+        ])->assertUnprocessable();
+
+        // Marcada compartida con % ajustado por venta
+        $this->postJson(route('api.reports.commissions.sale', $sale->id), [
+            'is_shared' => true,
+            'splits' => [
+                ['user_id' => $seller->id, 'share_percent' => 60, 'commission_rate' => 2],
+                ['user_id' => $other->id, 'share_percent' => 40, 'commission_rate' => 1],
+            ],
+        ])->assertOk()->assertJsonPath('data.commission_is_shared', true);
+        $sale->refresh();
+        $this->assertTrue((bool) $sale->commission_is_shared);
+        // 600*2% + 400*1% = 16
+        $this->assertEquals(16.0, (float) $sale->commission_amount);
     }
 }

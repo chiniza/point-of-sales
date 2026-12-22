@@ -420,6 +420,7 @@ return [
     'commissions' => [
         'targets_saved' => 'Target penjual disimpan.',
         'shares_must_sum_100' => 'Pembagian harus berjumlah 100%.',
+        'shared_required_for_split' => 'Tandai komisi sebagai bersama untuk membaginya ke beberapa penjual.',
         'sale_saved' => 'Komisi penjualan disimpan.',
         'rates_saved' => 'Persen komisi disimpan.',
     ],

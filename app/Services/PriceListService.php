@@ -24,6 +24,9 @@ class PriceListService
 
     public function getApplicablePriceList(?Customer $customer, ?Outlet $outlet = null): ?PriceList
     {
+        if (! config('features.price_lists', true)) {
+            return null; // módulo apagado: precio base, listas dormidas
+        }
         $key = ($customer?->id ?? 'anon').'|'.($customer?->price_list_id ?? 'sin-lista').'|'.($outlet?->id ?? 'any');
 
         if (! array_key_exists($key, $this->applicableListCache)) {

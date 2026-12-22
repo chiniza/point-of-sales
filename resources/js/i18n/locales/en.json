@@ -1858,7 +1858,9 @@
         "productCountShort": "products",
         "normalPrice": "Normal price",
         "titleWithName": "Price List: {{name}}",
-        "editTitle": "Edit Price List"
+        "editTitle": "Edit Price List",
+        "commissionRate": "List commission %",
+        "commissionRateHint": "Blank uses the salesperson %. E.g. wholesale lower than retail."
     },
     "vouchers": {
         "title": "Vouchers",
@@ -3704,7 +3706,9 @@
         "share": "Share %",
         "addSeller": "Add salesperson",
         "saveSale": "Save sale",
-        "allSellers": "All salespeople"
+        "allSellers": "All salespeople",
+        "shared": "Shared commission",
+        "sharedHint": "Split among several salespeople; shares sum 100%. Each sale % can be adjusted here."
     },
     "quotations": {
         "title": "Quotations",
@@ -3765,7 +3769,6 @@
         "notePlaceholder": "Note for the customer (optional)",
         "empty": "No quotations yet",
         "sendWhatsapp": "Send via WhatsApp",
-        "branch": "Branch",
         "sendWhatsappHint": "Sent from the quoting branch's WhatsApp",
         "statuses": {
             "borrador": "Draft",

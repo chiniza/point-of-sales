@@ -420,6 +420,7 @@ return [
     'commissions' => [
         'targets_saved' => 'Metas por vendedor guardadas.',
         'shares_must_sum_100' => 'Las participaciones deben sumar 100%.',
+        'shared_required_for_split' => 'Marca la comisión como compartida para repartirla entre varios vendedores.',
         'sale_saved' => 'Comisión de la venta guardada.',
         'rates_saved' => 'Porcentajes de comisión guardados.',
     ],

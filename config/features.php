@@ -2,16 +2,19 @@
 
 return [
     /*
-    | TMHC es tienda médica, no restaurante: mesas, dine-in, cocina, menú
-    | público QR y modificadores de comida quedan apagados. El código y las
-    | migraciones se conservan dormidos; encender solo si algún día se vende
-    | comida (FEATURE_RESTAURANT=true).
+    | Módulos de la personalización TMHC, activables por tienda.
+    | Apagado oculta rutas (404), menú y UI; los datos quedan dormidos
+    | en BD, nada se borra. Encender revive todo tal cual.
+    | TMHC: todo encendido salvo restaurante y HR (futuro).
     */
     'restaurant' => env('FEATURE_RESTAURANT', false),
-    /*
-    | Módulo Envíos (inteligencia de negocio): entrega local/paquetería con
-    | datos completos, costo local no sumado y ranking de destinos.
-    | Apagado = domicilio básico (mensajero + costo) sin campos extra.
-    */
     'delivery_intel' => env('FEATURE_DELIVERY_INTEL', true),
+    'cfdi' => env('FEATURE_CFDI', true),
+    'commissions' => env('FEATURE_COMMISSIONS', true),
+    'quotations' => env('FEATURE_QUOTATIONS', true),
+    'price_lists' => env('FEATURE_PRICE_LISTS', true),
+    'seller_targets' => env('FEATURE_SELLER_TARGETS', true),
+    // HR futuro: empleados, asistencia, horarios, vacaciones, nómina
+    // simple reutilizando metas + comisiones. Solo flag/base por ahora.
+    'hr' => env('FEATURE_HR', false),
 ];

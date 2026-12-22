@@ -53,8 +53,9 @@ class CommissionReportController extends Controller
             'splits.*.user_id' => ['required', 'distinct', 'exists:users,id'],
             'splits.*.share_percent' => ['required', 'numeric', 'min:0.01', 'max:100'],
             'splits.*.commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'is_shared' => ['nullable', 'boolean'],
         ]);
-        $this->commissions->updateSale($transaction, $data['splits']);
+        $this->commissions->updateSale($transaction, $data['splits'], $data['is_shared'] ?? null);
 
         return back()->with('success', __('messages.commissions.sale_saved'));
     }

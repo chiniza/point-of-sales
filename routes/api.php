@@ -79,8 +79,8 @@ Route::prefix('v1')->group(function () {
     });
 
     // Autofactura pública (folio de ticket + total), sin auth
-    Route::get('/autofactura', [V1AutofacturaController::class, 'show'])->middleware('throttle:20,1')->name('api.autofactura.show');
-    Route::post('/autofactura', [V1AutofacturaController::class, 'store'])->middleware('throttle:10,1')->name('api.autofactura.store');
+    Route::get('/autofactura', [V1AutofacturaController::class, 'show'])->middleware(['feature:cfdi', 'throttle:20,1'])->name('api.autofactura.show');
+    Route::post('/autofactura', [V1AutofacturaController::class, 'store'])->middleware(['feature:cfdi', 'throttle:10,1'])->name('api.autofactura.store');
 
     // Protected endpoints (Sanctum token required)
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
@@ -226,31 +226,31 @@ Route::prefix('v1')->group(function () {
 
         // Cotizaciones (CRUD + convertir al POS)
         Route::middleware('abilities:quotations-access')->group(function () {
-            Route::get('/quotations', [V1QuotationController::class, 'index'])->name('api.quotations.index');
-            Route::get('/quotations/{quotation}', [V1QuotationController::class, 'show'])->name('api.quotations.show');
-            Route::get('/quotations/{quotation}/pdf', [V1QuotationController::class, 'pdf'])->name('api.quotations.pdf');
+            Route::get('/quotations', [V1QuotationController::class, 'index'])->middleware('feature:quotations')->name('api.quotations.index');
+            Route::get('/quotations/{quotation}', [V1QuotationController::class, 'show'])->middleware('feature:quotations')->name('api.quotations.show');
+            Route::get('/quotations/{quotation}/pdf', [V1QuotationController::class, 'pdf'])->middleware('feature:quotations')->name('api.quotations.pdf');
         });
-        Route::post('/quotations', [V1QuotationController::class, 'store'])->middleware('abilities:quotations-create')->name('api.quotations.store');
-        Route::post('/quotations/from-cart', [V1QuotationController::class, 'fromCart'])->middleware(['abilities:quotations-create', 'active_shift'])->name('api.quotations.from-cart');
-        Route::match(['put', 'patch'], '/quotations/{quotation}', [V1QuotationController::class, 'update'])->middleware('abilities:quotations-update')->name('api.quotations.update');
-        Route::delete('/quotations/{quotation}', [V1QuotationController::class, 'destroy'])->middleware('abilities:quotations-update')->name('api.quotations.destroy');
-        Route::patch('/quotations/{quotation}/status', [V1QuotationController::class, 'updateStatus'])->middleware('abilities:quotations-update')->name('api.quotations.status');
-        Route::post('/quotations/{quotation}/convert', [V1QuotationController::class, 'convert'])->middleware('abilities:quotations-convert')->name('api.quotations.convert');
+        Route::post('/quotations', [V1QuotationController::class, 'store'])->middleware(['feature:quotations', 'abilities:quotations-create'])->name('api.quotations.store');
+        Route::post('/quotations/from-cart', [V1QuotationController::class, 'fromCart'])->middleware(['feature:quotations', 'abilities:quotations-create', 'active_shift'])->name('api.quotations.from-cart');
+        Route::match(['put', 'patch'], '/quotations/{quotation}', [V1QuotationController::class, 'update'])->middleware(['feature:quotations', 'abilities:quotations-update'])->name('api.quotations.update');
+        Route::delete('/quotations/{quotation}', [V1QuotationController::class, 'destroy'])->middleware(['feature:quotations', 'abilities:quotations-update'])->name('api.quotations.destroy');
+        Route::patch('/quotations/{quotation}/status', [V1QuotationController::class, 'updateStatus'])->middleware(['feature:quotations', 'abilities:quotations-update'])->name('api.quotations.status');
+        Route::post('/quotations/{quotation}/convert', [V1QuotationController::class, 'convert'])->middleware(['feature:quotations', 'abilities:quotations-convert'])->name('api.quotations.convert');
 
         // Facturación CFDI 4.0 (facturar, global, cancelar, REP, XML/PDF)
         Route::middleware('abilities:cfdi-access')->group(function () {
-            Route::get('/cfdi', [V1CfdiInvoiceController::class, 'index'])->name('api.cfdi.index');
-            Route::get('/cfdi/catalogs', [V1CfdiInvoiceController::class, 'catalogs'])->name('api.cfdi.catalogs');
-            Route::get('/cfdi/pending-transactions', [V1CfdiInvoiceController::class, 'pendingTransactions'])->name('api.cfdi.pending-transactions');
-            Route::get('/cfdi/{cfdiInvoice}', [V1CfdiInvoiceController::class, 'show'])->name('api.cfdi.show');
-            Route::get('/cfdi/{cfdiInvoice}/xml', [V1CfdiInvoiceController::class, 'downloadXml'])->name('api.cfdi.xml');
-            Route::get('/cfdi/{cfdiInvoice}/pdf', [V1CfdiInvoiceController::class, 'downloadPdf'])->name('api.cfdi.pdf');
+            Route::get('/cfdi', [V1CfdiInvoiceController::class, 'index'])->middleware('feature:cfdi')->name('api.cfdi.index');
+            Route::get('/cfdi/catalogs', [V1CfdiInvoiceController::class, 'catalogs'])->middleware('feature:cfdi')->name('api.cfdi.catalogs');
+            Route::get('/cfdi/pending-transactions', [V1CfdiInvoiceController::class, 'pendingTransactions'])->middleware('feature:cfdi')->name('api.cfdi.pending-transactions');
+            Route::get('/cfdi/{cfdiInvoice}', [V1CfdiInvoiceController::class, 'show'])->middleware('feature:cfdi')->name('api.cfdi.show');
+            Route::get('/cfdi/{cfdiInvoice}/xml', [V1CfdiInvoiceController::class, 'downloadXml'])->middleware('feature:cfdi')->name('api.cfdi.xml');
+            Route::get('/cfdi/{cfdiInvoice}/pdf', [V1CfdiInvoiceController::class, 'downloadPdf'])->middleware('feature:cfdi')->name('api.cfdi.pdf');
         });
-        Route::post('/cfdi', [V1CfdiInvoiceController::class, 'store'])->middleware('abilities:cfdi-create')->name('api.cfdi.store');
-        Route::post('/cfdi/global', [V1CfdiInvoiceController::class, 'storeGlobal'])->middleware('abilities:cfdi-create')->name('api.cfdi.global');
-        Route::post('/cfdi/{cfdiInvoice}/payment', [V1CfdiInvoiceController::class, 'payment'])->middleware('abilities:cfdi-create')->name('api.cfdi.payment');
-        Route::post('/cfdi/{cfdiInvoice}/retry-stamp', [V1CfdiInvoiceController::class, 'retryStamp'])->middleware('abilities:cfdi-create')->name('api.cfdi.retry-stamp');
-        Route::post('/cfdi/{cfdiInvoice}/cancel', [V1CfdiInvoiceController::class, 'cancel'])->middleware('abilities:cfdi-cancel')->name('api.cfdi.cancel');
+        Route::post('/cfdi', [V1CfdiInvoiceController::class, 'store'])->middleware(['feature:cfdi', 'abilities:cfdi-create'])->name('api.cfdi.store');
+        Route::post('/cfdi/global', [V1CfdiInvoiceController::class, 'storeGlobal'])->middleware(['feature:cfdi', 'abilities:cfdi-create'])->name('api.cfdi.global');
+        Route::post('/cfdi/{cfdiInvoice}/payment', [V1CfdiInvoiceController::class, 'payment'])->middleware(['feature:cfdi', 'abilities:cfdi-create'])->name('api.cfdi.payment');
+        Route::post('/cfdi/{cfdiInvoice}/retry-stamp', [V1CfdiInvoiceController::class, 'retryStamp'])->middleware(['feature:cfdi', 'abilities:cfdi-create'])->name('api.cfdi.retry-stamp');
+        Route::post('/cfdi/{cfdiInvoice}/cancel', [V1CfdiInvoiceController::class, 'cancel'])->middleware(['feature:cfdi', 'abilities:cfdi-cancel'])->name('api.cfdi.cancel');
 
         // Inventory: stock transfers
         Route::middleware('abilities:stock-transfers-access')->group(function () {
@@ -462,8 +462,8 @@ Route::prefix('v1')->group(function () {
 
         // Admin: store/target/printer/loyalty settings
         Route::middleware('abilities:dashboard-access')->group(function () {
-            Route::get('/settings/target', [V1SettingController::class, 'showTarget'])->name('api.settings.target.show');
-            Route::post('/settings/target', [V1SettingController::class, 'updateTarget'])->name('api.settings.target.update');
+            Route::get('/settings/target', [V1SettingController::class, 'showTarget'])->middleware('feature:seller_targets')->name('api.settings.target.show');
+            Route::post('/settings/target', [V1SettingController::class, 'updateTarget'])->middleware('feature:seller_targets')->name('api.settings.target.update');
             Route::get('/settings/store', [V1SettingController::class, 'storeProfile'])->name('api.settings.store.show');
             Route::post('/settings/store', [V1SettingController::class, 'updateStoreProfile'])->name('api.settings.store.update');
             Route::get('/settings/printer', [V1SettingController::class, 'showPrinter'])->name('api.settings.printer.show');
@@ -493,13 +493,13 @@ Route::prefix('v1')->group(function () {
         Route::post('/settings/bank-accounts/order', [V1BankAccountController::class, 'updateOrder'])->middleware(['abilities:payment-settings-update', 'api_step_up'])->name('api.settings.bank-accounts.order');
 
         // Admin: price lists
-        Route::get('/settings/price-lists', [V1PriceListController::class, 'listPriceLists'])->middleware('abilities:price-lists-access')->name('api.settings.price-lists.index');
-        Route::get('/settings/price-lists/{priceList}', [V1PriceListController::class, 'showPriceList'])->middleware('abilities:price-lists-access')->name('api.settings.price-lists.show');
-        Route::post('/settings/price-lists', [V1PriceListController::class, 'storePriceList'])->middleware(['abilities:price-lists-create', 'api_step_up'])->name('api.settings.price-lists.store');
-        Route::put('/settings/price-lists/{priceList}', [V1PriceListController::class, 'updatePriceList'])->middleware(['abilities:price-lists-update', 'api_step_up'])->name('api.settings.price-lists.update');
-        Route::delete('/settings/price-lists/{priceList}', [V1PriceListController::class, 'destroyPriceList'])->middleware(['abilities:price-lists-delete', 'api_step_up'])->name('api.settings.price-lists.destroy');
-        Route::patch('/settings/price-lists/{priceList}/items', [V1PriceListController::class, 'updatePriceListItem'])->middleware(['abilities:price-lists-update', 'api_step_up'])->name('api.settings.price-lists.items.update');
-        Route::delete('/settings/price-lists/{priceList}/items/{productId}', [V1PriceListController::class, 'destroyItem'])->middleware(['abilities:price-lists-update', 'api_step_up'])->name('api.settings.price-lists.items.destroy');
+        Route::get('/settings/price-lists', [V1PriceListController::class, 'listPriceLists'])->middleware(['feature:price_lists', 'abilities:price-lists-access'])->name('api.settings.price-lists.index');
+        Route::get('/settings/price-lists/{priceList}', [V1PriceListController::class, 'showPriceList'])->middleware(['feature:price_lists', 'abilities:price-lists-access'])->name('api.settings.price-lists.show');
+        Route::post('/settings/price-lists', [V1PriceListController::class, 'storePriceList'])->middleware(['feature:price_lists', 'abilities:price-lists-create', 'api_step_up'])->name('api.settings.price-lists.store');
+        Route::put('/settings/price-lists/{priceList}', [V1PriceListController::class, 'updatePriceList'])->middleware(['feature:price_lists', 'abilities:price-lists-update', 'api_step_up'])->name('api.settings.price-lists.update');
+        Route::delete('/settings/price-lists/{priceList}', [V1PriceListController::class, 'destroyPriceList'])->middleware(['feature:price_lists', 'abilities:price-lists-delete', 'api_step_up'])->name('api.settings.price-lists.destroy');
+        Route::patch('/settings/price-lists/{priceList}/items', [V1PriceListController::class, 'updatePriceListItem'])->middleware(['feature:price_lists', 'abilities:price-lists-update', 'api_step_up'])->name('api.settings.price-lists.items.update');
+        Route::delete('/settings/price-lists/{priceList}/items/{productId}', [V1PriceListController::class, 'destroyItem'])->middleware(['feature:price_lists', 'abilities:price-lists-update', 'api_step_up'])->name('api.settings.price-lists.items.destroy');
 
         // Admin: outlets
         Route::get('/settings/outlets', [V1OutletController::class, 'listOutlets'])->middleware('abilities:outlets-access')->name('api.settings.outlets.index');
@@ -524,8 +524,8 @@ Route::prefix('v1')->group(function () {
         Route::get('/reports/delivery-destinations', [V1DeliveryReportController::class, 'destinations'])->middleware('abilities:reports-access')->name('api.reports.delivery-destinations');
 
         // Comisiones: reporte quincenal por vendedor, tasas y reparto por venta
-        Route::get('/reports/commissions', [V1CommissionReportController::class, 'index'])->middleware('abilities:commissions-access')->name('api.reports.commissions.index');
-        Route::put('/reports/commissions/rates', [V1CommissionReportController::class, 'updateRates'])->middleware('abilities:commissions-update')->name('api.reports.commissions.rates');
-        Route::post('/reports/commissions/transactions/{transaction}', [V1CommissionReportController::class, 'updateSale'])->middleware('abilities:commissions-update')->name('api.reports.commissions.sale');
+        Route::get('/reports/commissions', [V1CommissionReportController::class, 'index'])->middleware(['feature:commissions', 'abilities:commissions-access'])->name('api.reports.commissions.index');
+        Route::put('/reports/commissions/rates', [V1CommissionReportController::class, 'updateRates'])->middleware(['feature:commissions', 'abilities:commissions-update'])->name('api.reports.commissions.rates');
+        Route::post('/reports/commissions/transactions/{transaction}', [V1CommissionReportController::class, 'updateSale'])->middleware(['feature:commissions', 'abilities:commissions-update'])->name('api.reports.commissions.sale');
     });
 });

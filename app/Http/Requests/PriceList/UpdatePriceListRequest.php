@@ -38,6 +38,8 @@ class UpdatePriceListRequest extends FormRequest
             'customer_segment_id' => ['nullable', 'exists:customer_segments,id'],
             'is_active' => ['boolean'],
             'priority' => ['integer', 'min:0'],
+            // % comisión de la lista; en blanco (null) se usa el % del vendedor.
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }

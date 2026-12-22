@@ -72,6 +72,9 @@ export default function ProductForm({
     const isEdit = mode === "edit";
     const { errors, appearance, features } = usePage().props;
     const restaurant = !!(features as { restaurant?: boolean } | undefined)?.restaurant;
+    const priceListsEnabled = (features as { price_lists?: boolean } | undefined)?.price_lists !== false;
+    const cfdiEnabled = (features as { cfdi?: boolean } | undefined)?.cfdi !== false;
+    const visiblePriceLists = priceListsEnabled ? priceLists : [];
     const isModern = (appearance as { theme?: string } | undefined)?.theme === "modern";
     const productCategoryId = product?.category_id;
     // Con listas activas no hay precio base en el formulario: el precio
@@ -247,7 +250,7 @@ export default function ProductForm({
                                 errors={errors}
                                 product={product}
                                 isEdit
-                                hideSellPrice={priceLists.length > 0}
+                                hideSellPrice={visiblePriceLists.length > 0}
                             >
                                 {data.is_composite && (
                                     <ProductComponentsSection
@@ -273,7 +276,7 @@ export default function ProductForm({
                                 data={data}
                                 setData={setData}
                                 errors={errors}
-                                hideSellPrice={priceLists.length > 0}
+                                hideSellPrice={visiblePriceLists.length > 0}
                             />
                             {restaurant && (<ProductModifiersSection
                                 modifierGroups={modifierGroups}
@@ -300,8 +303,8 @@ export default function ProductForm({
                         </>
                     )}
 
-                    <ProductPriceListsSection data={data} setData={setData} errors={errors} priceLists={priceLists} primaryPriceListId={primaryPriceList?.id} />
-                    <ProductSatSection data={data} setData={setData} errors={errors} />
+                    {priceListsEnabled && <ProductPriceListsSection data={data} setData={setData} errors={errors} priceLists={priceLists} primaryPriceListId={primaryPriceList?.id} />}
+                    {cfdiEnabled && <ProductSatSection data={data} setData={setData} errors={errors} />}
 
                     {isModern && (
                         <div className="product-form-modern-image">

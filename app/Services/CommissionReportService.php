@@ -71,11 +71,11 @@ class CommissionReportService
             ?? $periods[0];
 
         $transactions = Transaction::query()
-            ->with('commissions.user:id,name')
+            ->with(['commissions.user:id,name', 'priceList:id,name,commission_rate'])
             ->where('payment_status', PaymentStatus::Paid)
             ->whereBetween('created_at', [$selected['start'].' 00:00:00', $selected['end'].' 23:59:59'])
             ->orderByDesc('created_at')
-            ->get(['id', 'invoice', 'cashier_id', 'salesperson_id', 'grand_total', 'tax_total', 'shipping_cost', 'commission_rate', 'created_at']);
+            ->get(['id', 'invoice', 'cashier_id', 'salesperson_id', 'grand_total', 'tax_total', 'shipping_cost', 'commission_rate', 'commission_is_shared', 'price_list_id', 'created_at']);
 
         $returns = SalesReturn::query()
             ->where('status', SalesReturnStatus::Completed)
@@ -101,6 +101,9 @@ class CommissionReportService
             $sales[] = [
                 'id' => $t->id, 'invoice' => $t->invoice, 'date' => $t->created_at->toDateString(),
                 'grand_total' => $t->grand_total, 'tax_total' => (int) $t->tax_total, 'base' => round($base, 2), 'returns_total' => round($retNet, 2), 'net' => round($net, 2),
+                'commission_is_shared' => (bool) $t->commission_is_shared || $splits->count() > 1,
+                'price_list' => $t->priceList ? ['id' => $t->priceList->id, 'name' => $t->priceList->name,
+                    'commission_rate' => $t->priceList->commission_rate !== null ? (float) $t->priceList->commission_rate : null] : null,
                 'splits' => $splits->map(fn ($s) => [
                     'user_id' => $s->user_id, 'name' => $s->user?->name,
                     'share_percent' => (float) $s->share_percent,
@@ -152,14 +155,22 @@ class CommissionReportService
 
     /** Ajuste por venta (ej. mayoreo menor %) y reparto entre vendedores = 100%. */
     /** @param array<int, array{user_id: int, share_percent: numeric, commission_rate?: numeric|null}> $splits */
-    public function updateSale(Transaction $transaction, array $splits): Transaction
+    public function updateSale(Transaction $transaction, array $splits, ?bool $isShared = null): Transaction
     {
         if (abs(collect($splits)->sum('share_percent') - 100) > 0.01) {
             throw ValidationException::withMessages(['splits' => __('messages.commissions.shares_must_sum_100')]);
         }
+        $isShared ??= count($splits) > 1;
+        if (! $isShared && count($splits) > 1) {
+            throw ValidationException::withMessages(['is_shared' => __('messages.commissions.shared_required_for_split')]);
+        }
+        // % en blanco en una parte: % de la lista aplicada, si no el del vendedor.
+        $listRate = $transaction->price_list_id
+            ? \App\Models\PriceList::whereKey($transaction->price_list_id)->value('commission_rate')
+            : null;
         $transaction->commissions()->delete();
         foreach ($splits as $split) {
-            $rate = $split['commission_rate'] ?? User::whereKey($split['user_id'])->value('commission_rate') ?? 2.5;
+            $rate = $split['commission_rate'] ?? $listRate ?? User::whereKey($split['user_id'])->value('commission_rate') ?? 2.5;
             $transaction->commissions()->create([
                 'user_id' => $split['user_id'],
                 'share_percent' => $split['share_percent'],
@@ -170,7 +181,9 @@ class CommissionReportService
         $first = $splits[0];
         $transaction->update([
             'salesperson_id' => $first['user_id'],
-            'commission_rate' => $first['commission_rate'] ?? $transaction->commission_rate,
+            'commission_rate' => $first['commission_rate'] ?? $listRate ?? $transaction->commission_rate,
+            'commission_amount' => round($transaction->commissions()->sum('commission_amount'), 2),
+            'commission_is_shared' => $isShared,
         ]);
 
         return $transaction->fresh()->load('commissions.user:id,name');

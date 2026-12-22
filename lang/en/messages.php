@@ -420,6 +420,7 @@ return [
     'commissions' => [
         'targets_saved' => 'Seller targets saved.',
         'shares_must_sum_100' => 'Shares must sum to 100%.',
+        'shared_required_for_split' => 'Mark the commission as shared to split it among several salespeople.',
         'sale_saved' => 'Sale commission saved.',
         'rates_saved' => 'Commission rates saved.',
     ],

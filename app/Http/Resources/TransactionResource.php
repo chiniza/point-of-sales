@@ -45,6 +45,7 @@ class TransactionResource extends JsonResource
             'salesperson_id' => $this->salesperson_id !== null ? (int) $this->salesperson_id : null,
             'commission_rate' => $this->commission_rate !== null ? (float) $this->commission_rate : null,
             'commission_amount' => $this->commission_amount !== null ? (float) $this->commission_amount : null,
+            'commission_is_shared' => (bool) $this->commission_is_shared,
             // Datos de entrega (envío local/paquetería)
             'delivery' => [
                 'delivery_type' => $this->delivery_type,

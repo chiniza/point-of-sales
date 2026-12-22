@@ -4,6 +4,7 @@ use App\Http\Middleware\EnforceAbsoluteSessionLifetime;
 use App\Http\Middleware\EnsureActiveCashierShift;
 use App\Http\Middleware\EnsureApiStepUp;
 use App\Http\Middleware\EnsureBotGuard;
+use App\Http\Middleware\EnsureFeatureEnabled;
 use App\Http\Middleware\EnsureNotInstalled;
 use App\Http\Middleware\EnsurePublicRegistrationEnabled;
 use App\Http\Middleware\EnsureRecentPasswordConfirmation;
@@ -59,6 +60,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'step_up' => EnsureRecentPasswordConfirmation::class,
             'api_step_up' => EnsureApiStepUp::class,
             'abilities' => CheckAbilities::class,
+            'feature' => EnsureFeatureEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

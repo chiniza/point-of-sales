@@ -6,11 +6,11 @@ use Illuminate\Database\Eloquent\Model;
 
 class PriceList extends Model
 {
-    protected $fillable = ['name', 'slug', 'outlet_id', 'customer_scope', 'customer_segment_id', 'is_active', 'priority', 'notes'];
+    protected $fillable = ['name', 'slug', 'outlet_id', 'customer_scope', 'customer_segment_id', 'is_active', 'priority', 'commission_rate', 'notes'];
 
     protected function casts(): array
     {
-        return ['outlet_id' => 'integer', 'is_active' => 'boolean', 'priority' => 'integer'];
+        return ['outlet_id' => 'integer', 'is_active' => 'boolean', 'priority' => 'integer', 'commission_rate' => 'decimal:2'];
     }
 
     public function items()

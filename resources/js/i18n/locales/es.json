@@ -1858,7 +1858,9 @@
         "productCountShort": "productos",
         "normalPrice": "Precio normal",
         "titleWithName": "Lista de precios: {{name}}",
-        "editTitle": "Editar lista de precios"
+        "editTitle": "Editar lista de precios",
+        "commissionRate": "% comisión de la lista",
+        "commissionRateHint": "En blanco se usa el % del vendedor. Ej. Mayoreo menor que Menudeo."
     },
     "vouchers": {
         "title": "Cupones",
@@ -3692,7 +3694,7 @@
         "to": "Hasta",
         "filter": "Filtrar",
         "saveRates": "Guardar porcentajes",
-        "note": "Comisión antes de IVA: la base es el subtotal sin IVA (productos 0% comisionan sobre precio completo), ya con descuentos y sin envío. Base 2.5% por vendedor, ajustable por venta (mayoreo menor) y repartible entre vendedores sumando 100%. Quincena 1-15 se paga el 22; 16-fin de mes se paga el 7 siguiente. Solo ventas pagadas; devoluciones completadas se descuentan proporcionalmente.",
+        "note": "Comisión antes de IVA: la base es el subtotal sin IVA (productos 0% comisionan sobre precio completo), ya con descuentos y sin envío. Base 2.5% por vendedor, ajustable por venta (mayoreo menor) y repartible entre vendedores sumando 100%. Quincena 1-15 se paga el 22; 16-fin de mes se paga el 7 siguiente. Solo ventas pagadas; devoluciones completadas se descuentan proporcionalmente. Cada lista de precios puede tener su propio % (en blanco, el del vendedor) y cada venta puede marcarse compartida.",
         "empty": "Sin vendedores con comisión o ventas en el periodo.",
         "period": "Quincena",
         "payDate": "Fecha de pago",
@@ -3704,7 +3706,9 @@
         "share": "Participación %",
         "addSeller": "Agregar vendedor",
         "saveSale": "Guardar venta",
-        "allSellers": "Todos los vendedores"
+        "allSellers": "Todos los vendedores",
+        "shared": "Comisión compartida",
+        "sharedHint": "Reparte entre varios vendedores; participaciones suman 100%. El % de cada venta se puede ajustar aquí."
     },
     "quotations": {
         "title": "Cotizaciones",
@@ -3765,7 +3769,6 @@
         "notePlaceholder": "Nota para el cliente (opcional)",
         "empty": "Sin cotizaciones todavía",
         "sendWhatsapp": "Enviar por WhatsApp",
-        "branch": "Sucursal",
         "sendWhatsappHint": "Sale del WhatsApp de la sucursal que cotizó",
         "statuses": {
             "borrador": "Borrador",

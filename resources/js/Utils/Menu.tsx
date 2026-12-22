@@ -47,6 +47,7 @@ export default function Menu() {
     const { t } = useTranslation();
     const { auth, features } = usePage().props;
     const restaurant = !!(features as { restaurant?: boolean } | undefined)?.restaurant;
+    const feature = (name: string) => (features as Record<string, boolean> | undefined)?.[name] !== false;
     const checkPermission = (permissions) => hasAnyPermission(permissions, null, auth);
 
     // define menu navigations
@@ -116,13 +117,13 @@ export default function Menu() {
                     title: t("sidebar.items.quotations"),
                     href: route("quotations.index"),
                     icon: <IconFileDescription size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["quotations-access"]),
+                    permissions: feature("quotations") && checkPermission(["quotations-access"]),
                 },
                 {
                     title: "Facturación CFDI",
                     href: route("cfdi.index"),
                     icon: <IconFileInvoice size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["cfdi-access"]),
+                    permissions: feature("cfdi") && checkPermission(["cfdi-access"]),
                 },
                 {
                     title: t("sidebar.items.receivables"),
@@ -309,7 +310,7 @@ export default function Menu() {
                     title: t("sidebar.items.commissionsReport"),
                     href: route("reports.commissions.index"),
                     icon: <IconPercentage size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["commissions-access"]),
+                    permissions: feature("commissions") && checkPermission(["commissions-access"]),
                 },
                 {
                     title: t("sidebar.items.advancedInsights"),
@@ -409,13 +410,13 @@ export default function Menu() {
                     title: t("sidebar.items.salesTarget"),
                     href: route("settings.target"),
                     icon: <IconChartInfographic size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dashboard-access"]),
+                    permissions: feature("seller_targets") && checkPermission(["dashboard-access"]),
                 },
                 {
                     title: t("sidebar.items.priceLists"),
                     href: route("price-lists.index"),
                     icon: <IconListDetails size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["price-lists-access"]),
+                    permissions: feature("price_lists") && checkPermission(["price-lists-access"]),
                 },
                 {
                     title: t("sidebar.items.outletsWarehouses"),

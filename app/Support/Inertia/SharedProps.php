@@ -48,7 +48,7 @@ class SharedProps
         return [
             'auth' => $this->auth($user, $activeShift, $activeOutlet, $availableOutlets),
             'appearance' => Appearance::for($user),
-            'features' => ['restaurant' => (bool) config('features.restaurant'), 'delivery_intel' => (bool) config('features.delivery_intel')],
+            'features' => collect(config('features'))->map(fn ($v) => (bool) $v)->all(),
             'appearanceThemes' => Appearance::presets('themes'),
             'locale' => $this->locale(),
             'lowStockNotifications' => $user ? $this->lowStockNotifications($user, $warehouseIds, $includeLegacy) : [],

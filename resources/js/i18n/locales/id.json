@@ -1858,7 +1858,9 @@
         "productCountShort": "produk",
         "normalPrice": "Harga normal",
         "titleWithName": "Price List: {{name}}",
-        "editTitle": "Edit Price List"
+        "editTitle": "Edit Price List",
+        "commissionRate": "% komisi daftar harga",
+        "commissionRateHint": "Kosong = % penjual. Mis. grosir lebih kecil dari eceran."
     },
     "vouchers": {
         "title": "Voucher",
@@ -3704,7 +3706,9 @@
         "share": "Bagian %",
         "addSeller": "Tambah penjual",
         "saveSale": "Simpan penjualan",
-        "allSellers": "Semua penjual"
+        "allSellers": "Semua penjual",
+        "shared": "Komisi bersama",
+        "sharedHint": "Dibagi ke beberapa penjual; bagian total 100%. % tiap penjualan dapat diatur di sini."
     },
     "quotations": {
         "title": "Penawaran",
@@ -3765,7 +3769,6 @@
         "notePlaceholder": "Catatan untuk pelanggan (opsional)",
         "empty": "Belum ada penawaran",
         "sendWhatsapp": "Kirim via WhatsApp",
-        "branch": "Cabang",
         "sendWhatsappHint": "Dikirim dari WhatsApp cabang yang membuat penawaran",
         "statuses": {
             "borrador": "Draf",

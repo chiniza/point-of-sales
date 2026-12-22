@@ -36,6 +36,7 @@ export default function PosOrderDetails({
 }) {
     const { t } = useTranslation();
     const deliveryIntel = (usePage().props as any).features?.delivery_intel !== false;
+    const quotationsEnabled = (usePage().props as any).features?.quotations !== false;
     return (
         <>
             <div className="flex items-center justify-between p-3 rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800">
@@ -67,7 +68,7 @@ export default function PosOrderDetails({
                 />
             </div>
 
-            <Button
+            {quotationsEnabled && <Button
                 type="button"
                 variant="ghost"
                 className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold"
@@ -96,7 +97,7 @@ export default function PosOrderDetails({
                 }
             >
                 {t("transactions.quoteFromPos")}
-            </Button>
+            </Button>}
 
             {payLater && (
                 <Field label={t("transactions.dueDateLabel")}>

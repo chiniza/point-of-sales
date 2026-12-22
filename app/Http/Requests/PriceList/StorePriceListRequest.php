@@ -20,6 +20,8 @@ class StorePriceListRequest extends FormRequest
             'customer_scope' => ['required', Rule::in(['all', 'walk_in', 'registered', 'member', 'segment'])],
             'customer_segment_id' => ['nullable', 'exists:customer_segments,id'],
             'priority' => ['integer', 'min:0'],
+            // % comisión de la lista; en blanco (null) se usa el % del vendedor.
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'notes' => ['nullable', 'string', 'max:500'],
         ];
     }

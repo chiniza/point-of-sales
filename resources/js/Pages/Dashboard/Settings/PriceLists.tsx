@@ -18,28 +18,28 @@ export default function PriceLists({ priceLists }) {
     const [showForm, setShowForm] = useState(false);
     const [editing, setEditing] = useState(null);
     const [confirming, setConfirming] = useState(null);
-    const [form, setForm] = useState({ name: "", slug: "", customer_scope: "all", notes: "", priority: 0 });
+    const [form, setForm] = useState({ name: "", slug: "", customer_scope: "all", notes: "", priority: 0, commission_rate: "" });
 
     if (flash?.success) toast.success(flash.success);
 
     const resetForm = () => {
-        setForm({ name: "", slug: "", customer_scope: "all", notes: "", priority: 0 });
+        setForm({ name: "", slug: "", customer_scope: "all", notes: "", priority: 0, commission_rate: "" });
         setEditing(null);
         setShowForm(false);
     };
 
     const openEdit = (pl) => {
         setEditing(pl);
-        setForm({ name: pl.name, slug: pl.slug, customer_scope: pl.customer_scope, notes: pl.notes || "", priority: pl.priority });
+        setForm({ name: pl.name, slug: pl.slug, customer_scope: pl.customer_scope, notes: pl.notes || "", priority: pl.priority, commission_rate: pl.commission_rate ?? "" });
         setShowForm(true);
     };
 
     const handleSubmit = (e) => {
         e.preventDefault();
         if (editing) {
-            router.put(route("price-lists.update", editing.id), form, { onSuccess: () => resetForm() });
+            router.put(route("price-lists.update", editing.id), { ...form, commission_rate: form.commission_rate === "" ? null : Number(form.commission_rate) }, { onSuccess: () => resetForm() });
         } else {
-            router.post(route("price-lists.store"), form, { onSuccess: () => resetForm() });
+            router.post(route("price-lists.store"), { ...form, commission_rate: form.commission_rate === "" ? null : Number(form.commission_rate) }, { onSuccess: () => resetForm() });
         }
     };
 
@@ -94,6 +94,9 @@ export default function PriceLists({ priceLists }) {
                                     <Input type="number" value={form.priority} onChange={e => setForm({...form, priority: parseInt(e.target.value) || 0})} className="h-11" />
                                 </Field>
                             </div>
+                            <Field label={t("priceLists.commissionRate")} hint={t("priceLists.commissionRateHint")}>
+                                <Input type="number" min="0" max="100" step="0.01" value={form.commission_rate} placeholder="2.5" onChange={e => setForm({...form, commission_rate: e.target.value})} className="h-11" />
+                            </Field>
                             <Field label={t("common.labels.note")}>
                                 <Textarea value={form.notes} onChange={e => setForm({...form, notes: e.target.value})} rows={2} />
                             </Field>
@@ -112,7 +115,7 @@ export default function PriceLists({ priceLists }) {
                                 <div key={pl.id} className="p-4 flex items-center gap-4">
                                     <div className="flex-1">
                                         <p className="font-semibold">{pl.name} <span className="text-xs text-slate-400">({pl.slug})</span></p>
-                                        <p className="text-sm text-slate-500">{scopeLabel[pl.customer_scope] || pl.customer_scope} • {pl.items_count} produk • Prioritas {pl.priority}</p>
+                                        <p className="text-sm text-slate-500">{scopeLabel[pl.customer_scope] || pl.customer_scope} • {pl.items_count} {t("priceLists.productCountShort")} • {t("priceLists.priority")} {pl.priority}{pl.commission_rate != null ? ` • ${t("priceLists.commissionRate")}: ${pl.commission_rate}%` : ""}</p>
                                     </div>
                                     <Link
                                         href={route("price-lists.show", pl.id)}

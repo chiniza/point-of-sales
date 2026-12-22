@@ -235,6 +235,7 @@ export default function Edit({ customer }) {
                         </div>
 
                         <Field label="Límite de crédito ($)"><input type="number" min="0" className="w-full h-11 px-3 rounded-xl border" value={data.credit_limit} onChange={(e) => setData("credit_limit", e.target.value)} placeholder="Sin límite" /></Field>
+                        {priceLists.length > 0 && (
                         <Field label="Lista de precios" error={errors.price_list_id}>
                             <Select
                                 value={data.price_list_id}
@@ -248,6 +249,7 @@ export default function Edit({ customer }) {
                                 ))}
                             </Select>
                         </Field>
+                        )}
 
                         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                             <Field label={t("customers.province")} error={errors.province_id}>

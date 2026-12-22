@@ -143,8 +143,8 @@ Route::post('/portal/receivables/{receivable}/pay', [PublicPortalController::cla
     ->name('portal.receivable.pay');
 
 // Autofactura pública (el cliente factura su ticket con folio + total)
-Route::get('/autofactura', [AutofacturaController::class, 'show'])->middleware('throttle:20,1')->name('autofactura.show');
-Route::post('/autofactura', [AutofacturaController::class, 'store'])->middleware('throttle:10,1')->name('autofactura.store');
+Route::get('/autofactura', [AutofacturaController::class, 'show'])->middleware(['feature:cfdi', 'throttle:20,1'])->name('autofactura.show');
+Route::post('/autofactura', [AutofacturaController::class, 'store'])->middleware(['feature:cfdi', 'throttle:10,1'])->name('autofactura.store');
 
 // Language switch
 Route::post('/language/switch', [LanguageController::class, 'switch'])->name('language.switch');
@@ -318,26 +318,26 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/transactions/history', [TransactionController::class, 'history'])->middleware('permission:transactions-access')->name('transactions.history');
 
     // Facturación CFDI 4.0 México (PAC pendiente: quedan pendiente_timbrar)
-    Route::get('/quotations', [QuotationController::class, 'index'])->middleware('permission:quotations-access')->name('quotations.index');
-    Route::post('/quotations', [QuotationController::class, 'store'])->middleware('permission:quotations-create')->name('quotations.store');
-    Route::post('/quotations/from-cart', [QuotationController::class, 'fromCart'])->middleware(['permission:quotations-create', 'active_shift'])->name('quotations.from-cart');
-    Route::match(['put', 'patch'], '/quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations-update')->name('quotations.update');
-    Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations-update')->name('quotations.destroy');
-    Route::patch('/quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->middleware('permission:quotations-update')->name('quotations.status');
-    Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert'])->middleware('permission:quotations-convert')->name('quotations.convert');
-    Route::get('/quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->middleware('permission:quotations-access')->name('quotations.pdf');
+    Route::get('/quotations', [QuotationController::class, 'index'])->middleware(['feature:quotations', 'permission:quotations-access'])->name('quotations.index');
+    Route::post('/quotations', [QuotationController::class, 'store'])->middleware(['feature:quotations', 'permission:quotations-create'])->name('quotations.store');
+    Route::post('/quotations/from-cart', [QuotationController::class, 'fromCart'])->middleware(['feature:quotations', 'permission:quotations-create', 'active_shift'])->name('quotations.from-cart');
+    Route::match(['put', 'patch'], '/quotations/{quotation}', [QuotationController::class, 'update'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.update');
+    Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.destroy');
+    Route::patch('/quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.status');
+    Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert'])->middleware(['feature:quotations', 'permission:quotations-convert'])->name('quotations.convert');
+    Route::get('/quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->middleware(['feature:quotations', 'permission:quotations-access'])->name('quotations.pdf');
     // WhatsApp por sucursal: ticket/cotización/aviso salen de la sucursal de la venta
-    Route::post('/quotations/{quotation}/whatsapp', [WhatsAppMessageController::class, 'quotation'])->middleware('permission:quotations-update')->name('quotations.whatsapp');
+    Route::post('/quotations/{quotation}/whatsapp', [WhatsAppMessageController::class, 'quotation'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.whatsapp');
     Route::post('/transactions/{transaction}/whatsapp', [WhatsAppMessageController::class, 'ticket'])->middleware('permission:transactions-access')->name('transactions.whatsapp');
     Route::post('/receivables/{receivable}/whatsapp', [WhatsAppMessageController::class, 'receivable'])->middleware('permission:receivables-access')->name('receivables.whatsapp');
-    Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware('permission:cfdi-access')->name('cfdi.index');
-    Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware('permission:cfdi-create')->name('cfdi.store');
-    Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware('permission:cfdi-create')->name('cfdi.global');
-    Route::post('/cfdi/{cfdiInvoice}/cancel', [CfdiInvoiceController::class, 'cancel'])->middleware('permission:cfdi-cancel')->name('cfdi.cancel');
-    Route::post('/cfdi/{cfdiInvoice}/payment', [CfdiInvoiceController::class, 'payment'])->middleware('permission:cfdi-create')->name('cfdi.payment');
-    Route::post('/cfdi/{cfdiInvoice}/retry-stamp', [CfdiInvoiceController::class, 'retryStamp'])->middleware('permission:cfdi-create')->name('cfdi.retry-stamp');
-    Route::get('/cfdi/{cfdiInvoice}/xml', [CfdiInvoiceController::class, 'downloadXml'])->middleware('permission:cfdi-access')->name('cfdi.xml');
-    Route::get('/cfdi/{cfdiInvoice}/pdf', [CfdiInvoiceController::class, 'downloadPdf'])->middleware('permission:cfdi-access')->name('cfdi.pdf');
+    Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware(['feature:cfdi', 'permission:cfdi-access'])->name('cfdi.index');
+    Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.store');
+    Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.global');
+    Route::post('/cfdi/{cfdiInvoice}/cancel', [CfdiInvoiceController::class, 'cancel'])->middleware(['feature:cfdi', 'permission:cfdi-cancel'])->name('cfdi.cancel');
+    Route::post('/cfdi/{cfdiInvoice}/payment', [CfdiInvoiceController::class, 'payment'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.payment');
+    Route::post('/cfdi/{cfdiInvoice}/retry-stamp', [CfdiInvoiceController::class, 'retryStamp'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.retry-stamp');
+    Route::get('/cfdi/{cfdiInvoice}/xml', [CfdiInvoiceController::class, 'downloadXml'])->middleware(['feature:cfdi', 'permission:cfdi-access'])->name('cfdi.xml');
+    Route::get('/cfdi/{cfdiInvoice}/pdf', [CfdiInvoiceController::class, 'downloadPdf'])->middleware(['feature:cfdi', 'permission:cfdi-access'])->name('cfdi.pdf');
     Route::post('/transactions/{transaction}/share-campaign', [CrmCampaignController::class, 'shareTransaction'])->middleware('permission:crm-campaigns-create')->name('transactions.share-campaign');
     Route::get('/transactions/history/{transaction}/sales-return/create', [SalesReturnController::class, 'create'])->middleware('permission:sales-returns-create')->name('sales-returns.create');
     Route::post('/transactions/history/{transaction}/sales-return', [SalesReturnController::class, 'store'])->middleware('permission:sales-returns-create')->name('sales-returns.store');
@@ -410,8 +410,8 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::put('/settings/payments', [PaymentSettingController::class, 'update'])->middleware(['permission:payment-settings-update', 'step_up'])->name('settings.payments.update');
 
     // settings target penjualan
-    Route::get('/settings/target', [SettingController::class, 'target'])->middleware('permission:dashboard-access')->name('settings.target');
-    Route::post('/settings/target', [SettingController::class, 'updateTarget'])->middleware('permission:dashboard-access')->name('settings.target.update');
+    Route::get('/settings/target', [SettingController::class, 'target'])->middleware(['feature:seller_targets', 'permission:dashboard-access'])->name('settings.target');
+    Route::post('/settings/target', [SettingController::class, 'updateTarget'])->middleware(['feature:seller_targets', 'permission:dashboard-access'])->name('settings.target.update');
     Route::get('/settings/store', [SettingController::class, 'storeProfile'])->middleware('permission:dashboard-access')->name('settings.store');
     Route::post('/settings/store', [SettingController::class, 'updateStoreProfile'])->middleware('permission:dashboard-access')->name('settings.store.update');
     Route::get('/settings/printer', [SettingController::class, 'printer'])->middleware('permission:dashboard-access')->name('settings.printer');
@@ -441,13 +441,14 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
 
     // settings price lists
     Route::resource('/settings/price-lists', PriceListController::class)
+        ->middleware('feature:price_lists')
         ->except(['create', 'edit'])
         ->middlewareFor('index', 'permission:price-lists-access')
         ->middlewareFor('store', ['permission:price-lists-create', 'step_up'])
         ->middlewareFor('update', ['permission:price-lists-update', 'step_up'])
         ->middlewareFor('destroy', ['permission:price-lists-delete', 'step_up']);
-    Route::post('/settings/price-lists/{priceList}/items', [PriceListController::class, 'updateItem'])->middleware(['permission:price-lists-update', 'step_up'])->name('price-lists.items.update');
-    Route::delete('/settings/price-lists/{priceList}/items/{productId}', [PriceListController::class, 'destroyItem'])->middleware(['permission:price-lists-update', 'step_up'])->name('price-lists.items.destroy');
+    Route::post('/settings/price-lists/{priceList}/items', [PriceListController::class, 'updateItem'])->middleware(['feature:price_lists', 'permission:price-lists-update', 'step_up'])->name('price-lists.items.update');
+    Route::delete('/settings/price-lists/{priceList}/items/{productId}', [PriceListController::class, 'destroyItem'])->middleware(['feature:price_lists', 'permission:price-lists-update', 'step_up'])->name('price-lists.items.destroy');
 
     // settings warehouses
     Route::resource('/settings/warehouses', WarehouseController::class)
@@ -506,9 +507,9 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     // reports
     Route::get('/reports/sales', [SalesReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.sales.index');
     Route::get('/reports/profits', [ProfitReportController::class, 'index'])->middleware('permission:profits-access')->name('reports.profits.index');
-    Route::get('/reports/commissions', [CommissionReportController::class, 'index'])->middleware('permission:commissions-access')->name('reports.commissions.index');
-    Route::post('/reports/commissions/transactions/{transaction}', [CommissionReportController::class, 'updateSale'])->middleware('permission:commissions-update')->name('reports.commissions.sale');
-    Route::post('/reports/commissions/rates', [CommissionReportController::class, 'updateRates'])->middleware('permission:commissions-update')->name('reports.commissions.rates');
+    Route::get('/reports/commissions', [CommissionReportController::class, 'index'])->middleware(['feature:commissions', 'permission:commissions-access'])->name('reports.commissions.index');
+    Route::post('/reports/commissions/transactions/{transaction}', [CommissionReportController::class, 'updateSale'])->middleware(['feature:commissions', 'permission:commissions-update'])->name('reports.commissions.sale');
+    Route::post('/reports/commissions/rates', [CommissionReportController::class, 'updateRates'])->middleware(['feature:commissions', 'permission:commissions-update'])->name('reports.commissions.rates');
     Route::get('/reports/insights', [AdvancedSalesInsightsController::class, 'index'])->middleware('permission:reports-access')->name('reports.insights.index');
 
     // aging & reminders

@@ -85,6 +85,9 @@ class CustomerController extends Controller
     /** Listas asignables a un cliente (incluye inactivas para no perder la asignación al editar). */
     private function priceListOptions()
     {
+        if (! config('features.price_lists', true)) {
+            return collect();
+        }
         return PriceList::query()->select('id', 'name', 'is_active')->orderBy('name')->get();
     }
 

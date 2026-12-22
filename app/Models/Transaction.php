@@ -20,7 +20,7 @@ class Transaction extends Model
     protected static function booted(): void
     {
         static::created(function ($transaction) {
-            if ($transaction->salesperson_id && $transaction->commissions()->doesntExist()) {
+            if (config('features.commissions', true) && $transaction->salesperson_id && $transaction->commissions()->doesntExist()) {
                 $transaction->commissions()->create([
                     'user_id' => $transaction->salesperson_id,
                     'share_percent' => 100,
@@ -49,11 +49,22 @@ class Transaction extends Model
             // Comisión de vendedor: por defecto el cajero en sesión; se guarda
             // snapshot del % para que cambios futuros no alteren ventas pasadas.
             $transaction->salesperson_id ??= $transaction->cashier_id;
-            if ($transaction->commission_rate === null && $transaction->salesperson_id) {
-                $transaction->commission_rate = User::whereKey($transaction->salesperson_id)->value('commission_rate') ?? 0;
-            }
-            if ($transaction->commission_amount === null) {
-                $transaction->commission_amount = round($transaction->commissionableBase() * ($transaction->commission_rate ?? 0) / 100, 2);
+            if (! config('features.commissions', true)) {
+                // Módulo apagado: sin snapshot ni reparto; datos dormidos.
+                $transaction->commission_rate = null;
+                $transaction->commission_amount = null;
+                $transaction->commission_is_shared = false;
+            } else {
+                // % por lista aplicada (ej. Mayoreo menor); en blanco, el del vendedor.
+                if ($transaction->commission_rate === null && $transaction->price_list_id) {
+                    $transaction->commission_rate = PriceList::whereKey($transaction->price_list_id)->value('commission_rate');
+                }
+                if ($transaction->commission_rate === null && $transaction->salesperson_id) {
+                    $transaction->commission_rate = User::whereKey($transaction->salesperson_id)->value('commission_rate') ?? 0;
+                }
+                if ($transaction->commission_amount === null) {
+                    $transaction->commission_amount = round($transaction->commissionableBase() * ($transaction->commission_rate ?? 0) / 100, 2);
+                }
             }
             $transaction->access_token = (string) Str::uuid();
         });
@@ -85,6 +96,7 @@ class Transaction extends Model
         'grand_total',
         'commission_rate',
         'commission_amount',
+        'commission_is_shared',
         'payment_method',
         'payment_status',
         'payment_reference',
@@ -122,6 +134,7 @@ class Transaction extends Model
         'grand_total' => 'integer',
         'commission_rate' => 'decimal:2',
         'commission_amount' => 'decimal:2',
+        'commission_is_shared' => 'boolean',
         'bank_account_id' => 'integer',
         'tax_rate' => 'decimal:2',
         'tax_total' => 'integer',
@@ -174,6 +187,11 @@ class Transaction extends Model
     public function commissions()
     {
         return $this->hasMany(TransactionCommission::class);
+    }
+
+    public function priceList()
+    {
+        return $this->belongsTo(PriceList::class);
     }
 
     public function salesperson()

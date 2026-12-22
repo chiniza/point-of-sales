@@ -194,6 +194,7 @@ export default function Create() {
                         </div>
 
                         <Field label="Límite de crédito ($)"><input type="number" min="0" className="w-full h-11 px-3 rounded-xl border" value={data.credit_limit} onChange={(e) => setData("credit_limit", e.target.value)} placeholder="Sin límite" /></Field>
+                        {priceLists.length > 0 && (
                         <Field label="Lista de precios" error={errors.price_list_id}>
                             <Select
                                 value={data.price_list_id}
@@ -207,6 +208,7 @@ export default function Create() {
                                 ))}
                             </Select>
                         </Field>
+                        )}
 
                         {provinces.length === 0 && (
                             <p className="text-xs text-warning-600 dark:text-warning-400">{t("customers.wilayahHint")}</p>
