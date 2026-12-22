@@ -10,19 +10,35 @@ use App\Models\Transaction;
 
 class ThermalPrintService
 {
-    public function generateReceiptText(Transaction $transaction, string $paperSize = '80mm'): string
+    /**
+     * Ticket de venta según el formato de la sucursal/caja
+     * (TicketFormatService). $paperSize se conserva por compatibilidad:
+     * si se pasa explícito manda sobre el papel del formato.
+     */
+    public function generateReceiptText(Transaction $transaction, ?string $paperSize = null, ?string $caja = null): string
     {
         $outlet = $transaction->warehouse?->outlet;
+        $formats = app(TicketFormatService::class);
+        $format = $formats->forOutlet($outlet, $caja);
+        if ($paperSize !== null) {
+            $format['paper_size'] = $paperSize === '58mm' ? '58mm' : '80mm';
+            $format['chars_per_line'] = 0;
+        }
         $storeName = Setting::getForOutlet('store_name', $outlet, 'Tienda');
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $storePhone = Setting::getForOutlet('store_phone', $outlet, '');
-        $maxWidth = $paperSize === '58mm' ? 32 : 48;
+        $maxWidth = $formats->charsPerLine($format);
 
         $lines = [];
         $lines[] = '';
         $lines[] = $this->center(strtoupper($storeName ?? 'TU TIENDA'), $maxWidth);
-        if ($ticketHeader = Setting::get('brand_ticket_header', '')) {
-            $lines[] = $this->center($ticketHeader, $maxWidth);
+        if ($format['show_branch'] && $outlet?->name) {
+            $lines[] = $this->center('Sucursal: '.$outlet->name, $maxWidth);
+        }
+        foreach (explode("\n", $formats->headerText($format)) as $headerLine) {
+            if (trim($headerLine) !== '') {
+                $lines[] = $this->center(trim($headerLine), $maxWidth);
+            }
         }
         if ($storeAddress) {
             $lines[] = $this->center($storeAddress, $maxWidth);
@@ -31,10 +47,15 @@ class ThermalPrintService
             $lines[] = $this->center('Tel: '.$storePhone, $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->left('Folio: '.($transaction->invoice ?? ''), $maxWidth);
+        $lines[] = $this->center('REMISIÓN', $maxWidth);
+        $lines[] = $this->left('Remisión: '.($transaction->invoice ?? ''), $maxWidth);
         $lines[] = $this->left('Fecha: '.($transaction->created_at?->format('d/m/Y H:i') ?? ''), $maxWidth);
-        $lines[] = $this->left('Cajero: '.($transaction->cashier?->name ?? '-'), $maxWidth);
-        $lines[] = $this->left('Cliente: '.($transaction->customer?->name ?? 'Venta a Público'), $maxWidth);
+        if ($format['show_seller']) {
+            $lines[] = $this->left('Vendedor: '.($transaction->cashier?->name ?? '-'), $maxWidth);
+        }
+        if ($format['show_customer']) {
+            $lines[] = $this->left('Cliente: '.($transaction->customer?->name ?? 'Venta a Público'), $maxWidth);
+        }
         if ($transaction->order_type instanceof OrderType) {
             $lines[] = $this->left('Tipo: '.$transaction->order_type->label(), $maxWidth);
         }
@@ -47,7 +68,6 @@ class ThermalPrintService
             $linePrice = number_format((int) $detail->price, 0, '.', ',');
             $lineTotal = "{$detail->qty}x @ ".number_format((int) ($detail->unit_price ?: $detail->price / max(1, $detail->qty)), 0, '.', ',');
             $lines[] = $this->left($title, $maxWidth);
-
 
             if ($detail->note) {
                 $lines[] = $this->left('  Nota: '.mb_substr($detail->note, 0, $maxWidth - 12), $maxWidth);
@@ -62,10 +82,10 @@ class ThermalPrintService
         if (($transaction->discount ?? 0) > 0) {
             $lines[] = $this->leftRight('Descuento', '-'.number_format((int) $transaction->discount, 0, '.', ','), $maxWidth);
         }
-        if (($transaction->tax_total ?? 0) > 0) {
+        if ($format['show_tax'] && ($transaction->tax_total ?? 0) > 0) {
             $lines[] = $this->leftRight('IVA incluido', number_format((int) $transaction->tax_total, 0, '.', ','), $maxWidth);
         }
-        if (($transaction->shipping_cost ?? 0) > 0) {
+        if ($format['show_shipping'] && ($transaction->shipping_cost ?? 0) > 0) {
             $lines[] = $this->leftRight('Envío', number_format((int) $transaction->shipping_cost, 0, '.', ','), $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
@@ -99,14 +119,31 @@ class ThermalPrintService
             }
         }
 
+        if ($format['show_delivery'] && ($transaction->order_type?->value ?? $transaction->order_type) === 'delivery') {
+            $lines[] = $this->line($maxWidth);
+            $lines[] = $this->left('Entrega: '.($transaction->delivery_type === 'parcel' ? 'Paquetería' : 'Local'), $maxWidth);
+            foreach ([$transaction->recipient_name, $transaction->recipient_phone, $transaction->delivery_street,
+                implode(', ', array_filter([$transaction->delivery_colonia, $transaction->delivery_municipio, $transaction->delivery_estado, $transaction->delivery_cp])),
+                $transaction->courier,
+                $transaction->tracking_number ? 'Guía: '.$transaction->tracking_number : null] as $deliveryLine) {
+                if ($deliveryLine) {
+                    $lines[] = $this->left((string) $deliveryLine, $maxWidth);
+                }
+            }
+            if ($format['show_shipping'] && ($transaction->delivery_shipping_cost ?? 0) > 0) {
+                $lines[] = $this->leftRight('Costo de envío', number_format((int) $transaction->delivery_shipping_cost, 0, '.', ',').($transaction->shipping_included_in_total ? ' (incl.)' : ' (no incl.)'), $maxWidth);
+            }
+        }
         $lines[] = $this->line($maxWidth);
         if ($transaction->note) {
             foreach (explode("\n", wordwrap($transaction->note, $maxWidth, "\n", true)) as $noteLine) {
                 $lines[] = $this->left('Nota: '.$noteLine, $maxWidth);
             }
         }
-        if ($ticketFooter = Setting::get('brand_ticket_footer', '')) {
-            $lines[] = $this->center($ticketFooter, $maxWidth);
+        foreach (explode("\n", $formats->footerText($format)) as $footerLine) {
+            if (trim($footerLine) !== '') {
+                $lines[] = $this->center(trim($footerLine), $maxWidth);
+            }
         }
         $lines[] = $this->center('Gracias por su compra', $maxWidth);
         $lines[] = $this->center('Mercancía vendida no se aceptan', $maxWidth);
@@ -117,11 +154,13 @@ class ThermalPrintService
         return implode("\n", $lines);
     }
 
-    public function generateReceiptHtml(Transaction $transaction): string
+    public function generateReceiptHtml(Transaction $transaction, ?string $caja = null): string
     {
-        $text = $this->generateReceiptText($transaction, '80mm');
+        $format = app(TicketFormatService::class)->forOutlet($transaction->warehouse?->outlet, $caja);
+        $text = $this->generateReceiptText($transaction, null, $caja);
+        $width = $format['paper_size'] === '58mm' ? '58mm' : '80mm';
 
-        return '<pre style="font-family:monospace;font-size:12px;line-height:1.4;width:80mm;margin:0;padding:4mm;">'.e($text).'</pre>';
+        return '<pre style="font-family:monospace;font-size:12px;line-height:1.4;width:'.$width.';margin:0;padding:4mm;">'.e($text).'</pre>';
     }
 
     public function generateShiftReportText(CashierShift $shift, string $paperSize = '80mm', string $reportType = 'X'): string

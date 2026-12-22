@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Customer;
 
 use App\Services\LoyaltyService;
+use App\Support\CfdiCatalogs;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -27,11 +28,11 @@ class UpdateCustomerRequest extends FormRequest
             'regency_id' => 'nullable|string',
             'district_id' => 'nullable|string',
             'village_id' => 'nullable|string',
-            'rfc' => 'nullable|string|max:13',
+            'rfc' => ['nullable', 'string', 'max:13', 'regex:/^[A-Za-zÑñ&]{3,4}[0-9]{6}[A-Za-z0-9]{3}$/u'],
             'razon_social' => 'nullable|string|max:300',
-            'regimen_fiscal' => 'nullable|string|size:3',
-            'uso_cfdi' => 'nullable|string|max:4',
-            'codigo_postal_fiscal' => 'nullable|string|size:5',
+            'regimen_fiscal' => ['nullable', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::REGIMENES))],
+            'uso_cfdi' => ['nullable', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::USOS_CFDI))],
+            'codigo_postal_fiscal' => ['nullable', 'string', 'regex:/^[0-9]{5}$/'],
             'email_facturacion' => 'nullable|email',
             'price_list_id' => 'nullable|integer|exists:price_lists,id',
         ];

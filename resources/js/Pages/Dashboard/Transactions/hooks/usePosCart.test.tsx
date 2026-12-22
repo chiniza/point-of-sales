@@ -56,4 +56,28 @@ describe("usePosCart", () => {
             qty: 1,
         });
     });
+
+    it("Enter con EAN o SKU exacto agrega el producto", () => {
+        const silla = {
+            id: 8,
+            title: "Silla de Ruedas",
+            sell_price: 1849,
+            stock: 5,
+            track_stock: true,
+            barcode: "7501234567890",
+            sku: "TMHC-SIL-001",
+        };
+        const { result } = renderHook(() =>
+            usePosCart({ products: [silla], carts: [] })
+        );
+
+        result.current.handleBarcodeScan("7501234567890");
+        result.current.handleBarcodeScan(" tmhc-sil-001 ");
+
+        expect(router.post).toHaveBeenCalledTimes(2);
+        expect((router.post as Mock).mock.calls[1][1]).toMatchObject({
+            product_id: 8,
+            qty: 1,
+        });
+    });
 });

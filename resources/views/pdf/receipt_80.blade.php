@@ -8,7 +8,7 @@
     $l = function($key) use ($locale) {
         $labels = $locale === 'en'
             ? include base_path("lang/en/pdf/labels.php")
-            : include base_path("lang/id/pdf/labels.php");
+            : include base_path("lang/es/pdf/labels.php");
 
         $keys = explode('.', $key);
         $value = $labels;
@@ -19,7 +19,7 @@
     };
 @endphp
 <!DOCTYPE html>
-<html lang="{{ $locale ?? 'id' }}">
+<html lang="{{ $locale ?? 'es' }}">
 <head>
     <meta charset="UTF-8">
     <style>

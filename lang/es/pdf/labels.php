@@ -35,13 +35,13 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Etiquetas PDF - Factura
+    | Etiquetas PDF - Remisión (documento de venta; factura solo CFDI)
     |--------------------------------------------------------------------------
     */
     'invoice' => [
-        'title' => 'FACTURA',
-        'invoice_number' => 'Factura n.º',
-        'invoice_date' => 'Fecha de factura',
+        'title' => 'REMISIÓN',
+        'invoice_number' => 'Remisión n.º',
+        'invoice_date' => 'Fecha de remisión',
         'due_date' => 'Fecha de vencimiento',
         'payment_status' => 'Estatus del pago',
         'payment_method' => 'Método de pago',
@@ -68,8 +68,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'receipt' => [
-        'title' => 'TICKET DE VENTA',
-        'transaction_no' => 'Transacción n.º',
+        'title' => 'REMISIÓN',
+        'transaction_no' => 'Remisión n.º',
         'transaction_date' => 'Fecha',
         'shift' => 'Turno',
         'warehouse' => 'Almacén',
@@ -119,7 +119,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'receivable' => [
-        'title' => 'FACTURA DE CUENTA POR COBRAR',
+        'title' => 'REMISIÓN DE CUENTA POR COBRAR',
         'original_amount' => 'Monto original',
         'amount_paid' => 'Monto pagado',
         'remaining_balance' => 'Saldo restante',
@@ -136,7 +136,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'payable' => [
-        'title' => 'FACTURA DE CUENTA POR PAGAR',
+        'title' => 'CUENTA POR PAGAR',
         'supplier' => 'Proveedor',
         'original_amount' => 'Monto original',
         'amount_paid' => 'Monto pagado',

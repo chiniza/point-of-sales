@@ -15,7 +15,7 @@
         $hasSettings = \Illuminate\Support\Facades\Schema::hasTable('settings');
         $brandName = ($hasSettings ? \App\Models\Setting::get('brand_app_name') : null) ?: config('app.name', 'Tienda');
         $brandColor = $hasSettings ? \App\Models\Setting::get('brand_primary_color', '#0053E2') : '#0053E2';
-        $brandFavicon = $hasSettings ? \App\Models\Setting::get('brand_favicon') : null;
+        $brandFavicon = $hasSettings ? (\App\Models\Setting::get('brand_icon') ?: \App\Models\Setting::get('brand_favicon')) : null;
     @endphp
     <meta name="theme-color" content="{{ $brandColor }}">
     <script>

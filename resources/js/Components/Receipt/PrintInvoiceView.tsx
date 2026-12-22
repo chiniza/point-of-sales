@@ -59,19 +59,17 @@ export default function PrintInvoiceView({
             <div className="bg-gradient-to-r from-primary-500 to-primary-700 px-4 sm:px-6 py-5 sm:py-6 text-white print:bg-slate-100 print:text-slate-900">
                 <div className="flex flex-col items-center text-center gap-4 sm:gap-5 sm:grid sm:grid-cols-[1.4fr,1fr] sm:text-left sm:items-start">
                     <div className="flex flex-col sm:flex-row items-center sm:items-start gap-2 sm:gap-3 min-w-0">
-                        <div className="w-12 h-12 sm:w-14 sm:h-14 flex items-center justify-center p-1 flex-shrink-0">
-                            {store.logo ? (
-                                <img
-                                    src={store.logo}
-                                    alt={store.name}
-                                    className="max-w-full max-h-full object-contain"
-                                />
-                            ) : (
-                                <span className="text-lg font-bold text-white print:text-slate-800">
-                                    {store.name.charAt(0)}
-                                </span>
-                            )}
-                        </div>
+                        {store.logo ? (
+                            <img
+                                src={store.logo}
+                                alt={store.name}
+                                className="max-h-16 max-w-[220px] object-contain"
+                            />
+                        ) : (
+                            <span className="text-lg font-bold text-white print:text-slate-800">
+                                {store.name.charAt(0)}
+                            </span>
+                        )}
                         <div className="text-white print:text-slate-800 space-y-1 min-w-0 text-center sm:text-left">
                             <p className="text-base sm:text-lg font-bold leading-tight">
                                 {store.name}

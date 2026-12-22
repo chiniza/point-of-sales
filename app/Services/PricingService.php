@@ -60,7 +60,7 @@ class PricingService
         $cartCollection = collect($carts)
             ->filter(fn ($cart) => $cart instanceof Cart && $cart->product_id)
             ->values();
-        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product', 'warehouse.outlet']));
+        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product.units', 'warehouse.outlet']));
         $cartCollection = $cartCollection
             ->filter(fn ($cart) => $cart->product)
             ->values();
@@ -75,7 +75,7 @@ class PricingService
         $cartCollection = collect($carts)
             ->filter(fn ($cart) => $cart instanceof Cart && $cart->product_id)
             ->values();
-        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product', 'warehouse.outlet']));
+        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product.units', 'warehouse.outlet']));
         $cartCollection = $cartCollection
             ->filter(fn ($cart) => $cart->product)
             ->values();
@@ -177,31 +177,79 @@ class PricingService
         };
     }
 
+    /**
+     * Precio por unidad de venta de una línea del carrito (P0-8).
+     *
+     * - Cotización: price_override es por unidad base; se prorratea
+     *   por la conversión solo para el preview (el checkout exige
+     *   conversión 1 en líneas cotizadas).
+     * - Compuesto: cart.price ya es el total de la unidad vendida.
+     * - Normal: si la unidad no base tiene precio propio configurado
+     *   en product_units.sell_price, ese es su precio de venta (el
+     *   mismo que usa el carrito al agregar); si no, precio de lista
+     *   del cliente (por unidad base) x conversión.
+     */
+    private function sellingUnitPrice(Cart $cart, ?Customer $customer, ?Outlet $outlet): int
+    {
+        $factor = (float) ($cart->conversion_factor ?? 1);
+        if ($factor <= 0) {
+            // Inválido: el checkout lo rechaza; el preview no debe
+            // mostrar $0 ni tumbar la pantalla del POS.
+            $factor = 1.0;
+        }
+
+        if ($cart->price_override !== null) {
+            return (int) round((int) $cart->price_override * $factor);
+        }
+
+        if ($cart->product->is_composite) {
+            $qty = (float) $cart->qty;
+
+            return $qty > 0 ? (int) round($cart->price / $qty) : 0;
+        }
+
+        $proportional = (int) round($this->basePriceFor($cart->product, $customer, $outlet) * $factor);
+
+        if ($cart->unit_id) {
+            $unit = $cart->product->relationLoaded('units')
+                ? $cart->product->units->firstWhere('id', (int) $cart->unit_id)
+                : $cart->product->units()->whereKey($cart->unit_id)->first();
+            $pivotPrice = (int) ($unit?->pivot->sell_price ?? 0);
+            if ($unit && ! $unit->pivot->is_base && $pivotPrice > 0) {
+                return $pivotPrice;
+            }
+        }
+
+        return $proportional;
+    }
+
     private function buildPreview(Collection $carts, ?Customer $customer, Collection $rules, ?Outlet $outlet = null): array
     {
 
         $items = $carts->map(function (Cart $cart) use ($customer, $outlet) {
-            // ponytail: composite sell_price is 0; unit price = stored cart price / qty
-            $modifierDelta = 0;
-
             // Precio cotizado bloqueado (conversión de cotización): se
             // cobra tal cual, sin lista de precios ni promociones encima.
             $priceLocked = $cart->price_override !== null;
-            $baseUnitPrice = $priceLocked
-                ? (int) $cart->price_override
-                : ($cart->product->is_composite
-                    ? (int) round($cart->price / max(1, (int) $cart->qty))
-                    : $this->basePriceFor($cart->product, $customer, $outlet) + $modifierDelta);
+            // Precio por unidad DE VENTA (P0-8): la lista es por unidad
+            // base, así que una caja x12 cobra proporcional a su
+            // conversión (o el precio configurado de esa unidad), no
+            // precio de pieza descontando 12 de stock.
+            $baseUnitPrice = $this->sellingUnitPrice($cart, $customer, $outlet);
+            // Qty fraccionaria: el preview prorratea (0.5 no cobra $0);
+            // el checkout la rechaza porque qty/stock son enteros en
+            // el modelo (ver CheckoutService::validateCartLines).
+            $qty = (float) $cart->qty;
+            $lineTotal = $qty > 0 ? (int) round($baseUnitPrice * $qty) : 0;
 
             return [
                 'cart_id' => $cart->id,
                 'product_id' => $cart->product_id,
                 'product_title' => $cart->product?->title,
-                'qty' => (int) $cart->qty,
+                'qty' => floor($qty) === $qty ? (int) $qty : $qty,
                 'base_unit_price' => $baseUnitPrice,
                 'effective_unit_price' => $baseUnitPrice,
-                'line_base_total' => $baseUnitPrice * (int) $cart->qty,
-                'line_total' => $baseUnitPrice * (int) $cart->qty,
+                'line_base_total' => $lineTotal,
+                'line_total' => $lineTotal,
                 'line_discount_total' => 0,
                 'pricing_rule' => null,
                 'pricing_group_key' => null,
@@ -211,8 +259,12 @@ class PricingService
             ];
         })->keyBy('cart_id');
 
+        // Las reglas de cantidad operan con piezas enteras de la
+        // unidad de venta; una línea fraccionaria no entra a promos.
         $remainingQuantities = $items
-            ->mapWithKeys(fn (array $item, int|string $cartId) => [(int) $cartId => (int) $item['qty']])
+            ->mapWithKeys(fn (array $item, int|string $cartId) => [
+                (int) $cartId => is_int($item['qty']) ? max(0, $item['qty']) : 0,
+            ])
             ->all();
 
         $eligibleRules = $rules
@@ -253,7 +305,7 @@ class PricingService
                     PricingRule::KIND_QTY_BREAK,
                     PricingRule::KIND_STANDARD_DISCOUNT,
                 ], true))
-                ->map(fn (PricingRule $rule) => $this->calculateLineCandidate($rule, $cartProduct, $remainingQty, $customer, $outlet))
+                ->map(fn (PricingRule $rule) => $this->calculateLineCandidate($rule, $cartProduct, $remainingQty, $customer, $outlet, (int) $item['base_unit_price']))
                 ->filter()
                 ->sortBy([
                     ['rule.priority', 'desc'],
@@ -280,7 +332,9 @@ class PricingService
             $lineTotal = max(0, (int) $item['line_total']);
             $item['line_total'] = $lineTotal;
             $item['line_discount_total'] = max(0, (int) $item['line_discount_total']);
-            $item['effective_unit_price'] = (int) round($lineTotal / max(1, (int) $item['qty']));
+            $item['effective_unit_price'] = (float) $item['qty'] > 0
+                ? (int) round($lineTotal / (float) $item['qty'])
+                : 0;
 
             return $item;
         })->values();
@@ -294,7 +348,8 @@ class PricingService
             'applied_groups' => array_values($appliedGroups),
             'consumed_quantities' => collect($remainingQuantities)
                 ->mapWithKeys(function (int $qty, int $cartId) use ($items) {
-                    $original = (int) collect($items)->firstWhere('cart_id', $cartId)['qty'];
+                    $original = collect($items)->firstWhere('cart_id', $cartId)['qty'];
+                    $original = is_int($original) ? $original : 0;
 
                     return [$cartId => max(0, $original - $qty)];
                 })
@@ -543,13 +598,18 @@ class PricingService
         return $allocated;
     }
 
-    private function calculateLineCandidate(PricingRule $rule, Product $product, int $quantity, ?Customer $customer = null, ?Outlet $outlet = null): ?array
+    private function calculateLineCandidate(PricingRule $rule, Product $product, int $quantity, ?Customer $customer = null, ?Outlet $outlet = null, ?int $sellingUnitPrice = null): ?array
     {
         if (! $this->matchesTarget($rule, $product)) {
             return null;
         }
 
-        $baseUnitPrice = $product->is_composite ? (int) $product->sell_price : $this->basePriceFor($product, $customer, $outlet);
+        // Con unidad de venta (caja x12) la regla se calcula sobre el
+        // precio de esa unidad y la cantidad vendida en esa unidad:
+        // un % descuenta igual, un monto fijo/precio fijo aplica por
+        // caja, no por pieza (nunca descuenta de más).
+        $baseUnitPrice = $sellingUnitPrice
+            ?? ($product->is_composite ? (int) $product->sell_price : $this->basePriceFor($product, $customer, $outlet));
         $lineBaseTotal = $baseUnitPrice * $quantity;
 
         if ($rule->kind === PricingRule::KIND_QTY_BREAK) {

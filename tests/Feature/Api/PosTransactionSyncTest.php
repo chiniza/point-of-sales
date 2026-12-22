@@ -5,6 +5,7 @@ namespace Tests\Feature\Api;
 use App\Enums\OrderType;
 use App\Models\BankAccount;
 use App\Models\Cart;
+use App\Models\CashierShift;
 use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerVoucher;
@@ -16,6 +17,7 @@ use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
+use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
 
 class PosTransactionSyncTest extends TestCase
@@ -70,6 +72,29 @@ class PosTransactionSyncTest extends TestCase
             ],
             'cash' => 100000,
         ], $overrides);
+    }
+
+    private function openSyncShift(): CashierShift
+    {
+        return app(CashierShiftService::class)->openShift(
+            cashier: $this->cashier,
+            actor: $this->cashier,
+            openingCash: 100000,
+            notes: null,
+            warehouseId: $this->warehouse->id
+        );
+    }
+
+    private function deliveryPayload(array $overrides = []): array
+    {
+        return $this->syncPayload(array_merge([
+            'order_type' => 'delivery',
+            'recipient_name' => 'Cliente Offline',
+            'recipient_phone' => '8112345678',
+            'delivery_street' => 'Canadá 206',
+            'delivery_colonia' => 'Vista Hermosa',
+            'delivery_municipio' => 'Monterrey',
+        ], $overrides));
     }
 
     public function test_sync_creates_transaction_with_server_side_pricing(): void
@@ -314,6 +339,12 @@ class PosTransactionSyncTest extends TestCase
                 'customer_id' => $customer->id,
                 'customer_voucher_id' => $voucher->id,
                 'order_type' => 'delivery',
+                'delivery_type' => 'local',
+                'recipient_name' => 'Member Sync',
+                'recipient_phone' => '628123456789',
+                'delivery_street' => 'Jl. Sync 1',
+                'delivery_colonia' => 'Centro',
+                'delivery_municipio' => 'Monterrey',
                 'note' => 'Titip kopi bubuk',
             ])],
         ])->assertOk()
@@ -329,6 +360,8 @@ class PosTransactionSyncTest extends TestCase
         $this->assertEquals(5000, $transaction->customer_voucher_discount);
         $this->assertEquals('VCR-SYNC', $transaction->customer_voucher_code);
         $this->assertEquals(OrderType::Delivery, $transaction->order_type);
+        $this->assertEquals('local', $transaction->delivery_type);
+        $this->assertEquals('Member Sync', $transaction->recipient_name);
         $this->assertEquals('Titip kopi bubuk', $transaction->note);
         $this->assertTrue((bool) $voucher->fresh()->is_used);
         $this->assertEquals($transaction->id, $voucher->fresh()->used_transaction_id);
@@ -642,5 +675,255 @@ class PosTransactionSyncTest extends TestCase
 
         // Live cart survives untouched.
         $this->assertDatabaseHas('carts', ['id' => $liveCart->id, 'qty' => 1]);
+    }
+
+    public function test_sync_local_delivery_and_salesperson_are_preserved_without_charging_shipping(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+        $salesperson = User::factory()->create();
+        $salesperson->givePermissionTo(
+            Permission::findOrCreate('pos-access', 'web')
+        );
+
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->deliveryPayload([
+                'client_uuid' => '880e8400-e29b-41d4-a716-446655440001',
+                'salesperson_id' => $salesperson->id,
+                'delivery_type' => 'local',
+                'shipping_cost' => 9000,
+                'courier' => 'Reparto propio',
+                'grand_total' => 20000,
+                'cash' => 20000,
+            ])],
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'synced')
+            ->assertJsonPath('data.results.0.grand_total', 20000);
+
+        $transaction = Transaction::where('client_uuid', '880e8400-e29b-41d4-a716-446655440001')->firstOrFail();
+
+        $this->assertSame($salesperson->id, $transaction->salesperson_id);
+        $this->assertSame('local', $transaction->delivery_type);
+        $this->assertSame('Cliente Offline', $transaction->recipient_name);
+        $this->assertSame('Vista Hermosa', $transaction->delivery_colonia);
+        // Local delivery: recorded, never charged.
+        $this->assertSame(20000, $transaction->grand_total);
+        $this->assertSame(0, $transaction->shipping_cost);
+        $this->assertSame(9000, $transaction->delivery_shipping_cost);
+        $this->assertFalse((bool) $transaction->shipping_included_in_total);
+    }
+
+    public function test_sync_parcel_delivery_charges_shipping(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->deliveryPayload([
+                'client_uuid' => '880e8400-e29b-41d4-a716-446655440002',
+                'delivery_type' => 'parcel',
+                'delivery_estado' => 'Nuevo León',
+                'delivery_cp' => '64620',
+                'shipping_cost' => 9000,
+                'courier' => 'Paquetería',
+                'grand_total' => 29000,
+                'cash' => 29000,
+            ])],
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'synced')
+            ->assertJsonPath('data.results.0.grand_total', 29000);
+
+        $transaction = Transaction::where('client_uuid', '880e8400-e29b-41d4-a716-446655440002')->firstOrFail();
+
+        $this->assertSame('parcel', $transaction->delivery_type);
+        $this->assertSame(9000, $transaction->shipping_cost);
+        $this->assertSame(9000, $transaction->delivery_shipping_cost);
+        $this->assertTrue((bool) $transaction->shipping_included_in_total);
+    }
+
+    public function test_sync_tender_mismatch_rejects_without_orphan_carts_and_retry_can_succeed(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+
+        $liveCart = Cart::create([
+            'cashier_id' => $this->cashier->id,
+            'warehouse_id' => $this->warehouse->id,
+            'product_id' => $this->product->id,
+            'unit_id' => null,
+            'conversion_factor' => 1,
+            'qty' => 1,
+            'price' => 10000,
+        ]);
+
+        $payload = $this->syncPayload([
+            'client_uuid' => '880e8400-e29b-41d4-a716-446655440003',
+            'payment_method' => 'split',
+            'grand_total' => 19000,
+            'cash' => 0,
+            'tenders' => [
+                ['method' => 'cash', 'amount' => 12000, 'cash_received' => 12000],
+                ['method' => 'cash', 'amount' => 7000, 'cash_received' => 7000],
+            ],
+        ]);
+
+        // Server total is 20000, tenders collected offline sum 19000.
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => [$payload]])
+            ->assertOk()
+            ->assertJsonPath('data.results.0.status', 'failed')
+            ->assertJsonPath('data.results.0.code', 'payment_mismatch')
+            ->assertJsonPath('data.results.0.expected_total', 20000)
+            ->assertJsonPath('data.results.0.tender_total', 19000);
+
+        $this->assertSame(0, Transaction::count());
+        // Only the live cart remains; sync carts were cleaned, not orphaned.
+        $this->assertSame([$liveCart->id], Cart::pluck('id')->all());
+        $this->assertEquals(50, $this->product->fresh()->stock);
+
+        // Explicit adjustment + retry with the same UUID: exactly one sale.
+        $payload['grand_total'] = 20000;
+        $payload['tenders'][1]['amount'] = 8000;
+        $payload['tenders'][1]['cash_received'] = 8000;
+
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => [$payload]])
+            ->assertOk()
+            ->assertJsonPath('data.results.0.status', 'synced');
+
+        $this->assertSame(1, Transaction::count());
+        $this->assertSame(2, Transaction::firstOrFail()->tenders()->count());
+        $this->assertSame([$liveCart->id], Cart::pluck('id')->all());
+        $this->assertEquals(48, $this->product->fresh()->stock);
+    }
+
+    public function test_sync_card_total_mismatch_rejects_without_orphan_carts(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->syncPayload([
+                'client_uuid' => '880e8400-e29b-41d4-a716-446655440004',
+                'payment_method' => 'card',
+                'grand_total' => 19000,
+                'cash' => 19000,
+            ])],
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'failed')
+            ->assertJsonPath('data.results.0.code', 'payment_mismatch')
+            ->assertJsonPath('data.results.0.expected_total', 20000)
+            ->assertJsonPath('data.results.0.tender_total', 19000);
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, Cart::count());
+        $this->assertEquals(50, $this->product->fresh()->stock);
+    }
+
+    public function test_sync_failed_checkout_validation_leaves_no_orphan_carts(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+
+        // Delivery without recipient/address: checkout validation throws
+        // after sync carts were created (the old orphan-cart path).
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->syncPayload([
+                'client_uuid' => '880e8400-e29b-41d4-a716-446655440005',
+                'order_type' => 'delivery',
+                'cash' => 20000,
+            ])],
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'failed');
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, Cart::count());
+        $this->assertEquals(50, $this->product->fresh()->stock);
+    }
+
+    public function test_sync_rejects_sale_from_another_warehouse_and_retry_in_own_branch_succeeds(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+
+        $otherWarehouse = Warehouse::create([
+            'code' => 'WH-OTHER',
+            'name' => 'Otra Sucursal',
+            'status' => 'active',
+        ]);
+
+        $payload = $this->syncPayload([
+            'client_uuid' => '880e8400-e29b-41d4-a716-446655440006',
+            'warehouse_id' => $otherWarehouse->id,
+            'cash' => 20000,
+        ]);
+
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => [$payload]])
+            ->assertOk()
+            ->assertJsonPath('data.results.0.status', 'failed')
+            ->assertJsonPath('data.results.0.code', 'warehouse_mismatch');
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, Cart::count());
+        $this->assertEquals(50, $this->product->fresh()->stock);
+
+        $payload['warehouse_id'] = $this->warehouse->id;
+
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => [$payload]])
+            ->assertOk()
+            ->assertJsonPath('data.results.0.status', 'synced')
+            ->assertJsonPath('data.results.0.warehouse_id', $this->warehouse->id);
+
+        $this->assertSame($this->warehouse->id, Transaction::firstOrFail()->warehouse_id);
+    }
+
+    public function test_sync_preserves_original_shift_and_sale_date_in_same_branch(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+
+        $originalShift = $this->openSyncShift();
+        app(CashierShiftService::class)->closeShift($originalShift, $this->cashier, 100000);
+        $activeShift = $this->openSyncShift();
+
+        $soldAt = now()->subDays(2)->startOfMinute();
+
+        $this->postJson('/api/v1/pos/transactions/sync', [
+            'transactions' => [$this->syncPayload([
+                'client_uuid' => '880e8400-e29b-41d4-a716-446655440007',
+                'warehouse_id' => $this->warehouse->id,
+                'cashier_shift_id' => $originalShift->id,
+                'sold_at' => $soldAt->toIso8601String(),
+                'cash' => 20000,
+            ])],
+        ])->assertOk()
+            ->assertJsonPath('data.results.0.status', 'synced')
+            ->assertJsonPath('data.results.0.cashier_shift_id', $originalShift->id)
+            ->assertJsonPath('data.results.0.warehouse_id', $this->warehouse->id);
+
+        $transaction = Transaction::firstOrFail();
+
+        $this->assertNotSame($activeShift->id, $transaction->cashier_shift_id);
+        $this->assertSame($originalShift->id, $transaction->cashier_shift_id);
+        $this->assertSame(
+            $soldAt->format('Y-m-d H:i'),
+            $transaction->created_at->format('Y-m-d H:i')
+        );
+    }
+
+    public function test_sync_batch_over_fifty_is_rejected_so_frontend_must_chunk(): void
+    {
+        Sanctum::actingAs($this->cashier, ['*']);
+        $this->openSyncShift();
+
+        $transactions = [];
+        for ($i = 0; $i < 51; $i++) {
+            $transactions[] = $this->syncPayload([
+                'client_uuid' => sprintf('990e8400-e29b-41d4-a716-%012d', $i),
+            ]);
+        }
+
+        $this->postJson('/api/v1/pos/transactions/sync', ['transactions' => $transactions])
+            ->assertUnprocessable();
+
+        $this->assertSame(0, Transaction::count());
+        $this->assertSame(0, Cart::count());
     }
 }

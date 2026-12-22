@@ -2,11 +2,21 @@
 
 namespace Tests\Feature\Commissions;
 
+use App\Actions\Receivables\PayReceivableAction;
+use App\Data\Receivables\PayReceivableData;
+use App\Models\Category;
 use App\Models\PriceList;
+use App\Models\Product;
+use App\Models\Receivable;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
+use App\Services\CommissionReportService;
+use App\Services\LoyaltyService;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
 use Database\Seeders\UserSeeder;
@@ -144,4 +154,132 @@ class SalesCommissionTest extends TestCase
         // 600*2% + 400*1% = 16
         $this->assertEquals(16.0, (float) $sale->commission_amount);
     }
+    public function test_discount_and_parcel_shipping_base_without_double_tax_subtraction(): void
+    {
+        $this->seed([PermissionSeeder::class, RoleSeeder::class, UserSeeder::class]);
+        $seller = User::create(['name' => 'Vendedora', 'email' => 'vd@tmhc.mx', 'password' => 'secret123', 'commission_rate' => 5]);
+        $warehouse = Warehouse::create(['code' => 'VHD', 'name' => 'Vista Hermosa', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+        $category = Category::create(['name' => 'Equipo', 'image' => '', 'description' => '']);
+        $gravado = Product::create([
+            'title' => 'Silla', 'barcode' => 'COM-D1', 'sku' => 'COM-D1', 'image' => '', 'description' => '',
+            'buy_price' => 500, 'sell_price' => 1160, 'stock' => 5, 'category_id' => $category->id,
+            'tax_type' => 'inclusive', 'tax_rate' => 16, 'sat_objeto_imp' => '02',
+        ]);
+        $cero = Product::create([
+            'title' => 'Medicamento', 'barcode' => 'COM-D2', 'sku' => 'COM-D2', 'image' => '', 'description' => '',
+            'buy_price' => 300, 'sell_price' => 500, 'stock' => 5, 'category_id' => $category->id,
+            'tax_type' => 'inclusive', 'tax_rate' => 0, 'sat_objeto_imp' => '02',
+        ]);
+
+        // $1,160 - $116 descuento + $116 envío paquetería: IVA $144 + $16,
+        // base comisionable $900 (antes salía $884 por doble resta).
+        $preview = app(LoyaltyService::class)->previewCheckout(
+            ['summary' => ['subtotal_after_promo' => 1160], 'items' => [['product_id' => $gravado->id, 'line_total' => 1160]]],
+            null,
+            ['manual_discount' => 116, 'shipping_cost' => 116],
+        );
+        $this->assertSame(1160, $preview['summary']['grand_total']);
+        $this->assertSame(160, $preview['summary']['tax_total']);
+        $this->assertSame(160.0, $preview['summary']['tax_total_exact']);
+        $this->assertSame(900.0, $preview['summary']['commissionable_base']);
+
+        // Mercancía 0% + envío: el envío sí lleva IVA 16% y no comisiona.
+        $previewCero = app(LoyaltyService::class)->previewCheckout(
+            ['summary' => ['subtotal_after_promo' => 500], 'items' => [['product_id' => $cero->id, 'line_total' => 500]]],
+            null,
+            ['shipping_cost' => 116],
+        );
+        $this->assertSame(616, $previewCero['summary']['grand_total']);
+        $this->assertSame(16, $previewCero['summary']['tax_total']);
+        $this->assertSame(500.0, $previewCero['summary']['commissionable_base']);
+
+        $sale = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-D1',
+            'cash' => 1160, 'change' => 0, 'discount' => 116, 'grand_total' => 1160, 'tax_total' => 160, 'tax_rate' => 16,
+            'shipping_cost' => 116, 'delivery_shipping_cost' => 116, 'shipping_included_in_total' => true,
+            'delivery_type' => 'parcel', 'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $this->assertSame(900.0, (float) $sale->commissionable_base);
+        $this->assertSame(45.0, (float) $sale->commission_amount);
+        $this->assertNotNull($sale->paid_at);
+
+        // Venta legacy (sin snapshot, tax_total pre-descuento $176 = $160+$16):
+        // la base derivada también es $900, no $884 ni menos.
+        DB::table('transactions')->where('id', $sale->id)
+            ->update(['commissionable_base' => null, 'tax_total' => 176]);
+        $this->assertSame(900.0, $sale->fresh()->commissionableBase());
+    }
+
+    public function test_credit_sale_commissions_in_payment_period_and_paid_period_is_closed(): void
+    {
+        $this->seed([PermissionSeeder::class, RoleSeeder::class, UserSeeder::class]);
+        $seller = User::create(['name' => 'Vendedora', 'email' => 'vc@tmhc.mx', 'password' => 'secret123', 'commission_rate' => 5]);
+        $warehouse = Warehouse::create(['code' => 'VHC', 'name' => 'Vista Hermosa', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+        $service = app(CommissionReportService::class);
+
+        // Crédito creado hace 40 días, cobrado hoy: comisiona hoy.
+        $credit = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-C1',
+            'cash' => 0, 'change' => 0, 'discount' => 0, 'grand_total' => 1160, 'tax_total' => 160,
+            'payment_method' => 'pay_later', 'payment_status' => 'unpaid',
+        ]);
+        DB::table('transactions')->where('id', $credit->id)
+            ->update(['created_at' => now()->subDays(40), 'updated_at' => now()->subDays(40)]);
+        $credit->refresh();
+        $this->assertNull($credit->paid_at);
+        $receivable = Receivable::create([
+            'transaction_id' => $credit->id, 'invoice' => $credit->invoice,
+            'total' => 1160, 'paid' => 0, 'status' => 'unpaid',
+        ]);
+        // Cobro real de crédito: el hook del modelo pone paid_at.
+        app(PayReceivableAction::class)->record(
+            $receivable,
+            new PayReceivableData(1160, now()->toDateString(), 'cash'),
+            $seller,
+            null,
+        );
+        $this->assertSame(now()->toDateString(), $credit->fresh()->paid_at->toDateString());
+
+        $currentKey = CommissionReportService::periodFor(now())['key'];
+        $createdKey = CommissionReportService::periodFor(now()->subDays(40))['key'];
+        $this->assertSame(1000.0, $service->report($currentKey)['summary']['commissionable']);
+        if ($createdKey !== $currentKey) {
+            $this->assertSame(0.0, $service->report($createdKey)['summary']['commissionable']);
+        }
+
+        // Periodo ya pagado: el reparto no se puede reescribir.
+        $oldDate = now()->subMonthsNoOverflow(2)->day(10);
+        $old = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-C2',
+            'cash' => 1160, 'change' => 0, 'discount' => 0, 'grand_total' => 1160, 'tax_total' => 160,
+            'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        DB::table('transactions')->where('id', $old->id)
+            ->update(['created_at' => $oldDate, 'updated_at' => $oldDate, 'paid_at' => $oldDate]);
+        $old->refresh();
+        $this->assertSame($oldDate->toDateString(), $old->paid_at->toDateString());
+        try {
+            $service->updateSale($old, [['user_id' => $seller->id, 'share_percent' => 100, 'commission_rate' => 9]]);
+            $this->fail('updateSale debió rechazar un periodo ya pagado');
+        } catch (ValidationException $e) {
+            $this->assertStringContainsString('ya se pagó', $e->errors()['splits'][0]);
+        }
+
+        // Devolución completada hoy de esa venta vieja: no reescribe su
+        // periodo; entra como ajuste negativo en el periodo actual.
+        SalesReturn::create([
+            'transaction_id' => $old->id, 'warehouse_id' => $warehouse->id, 'status' => 'completed',
+            'total_return_amount' => 232, 'notes' => 'prueba', 'code' => 'RET-COM-C2',
+            'completed_at' => now(),
+        ]);
+        $oldKey = CommissionReportService::periodFor(Carbon::parse($oldDate))['key'];
+        $this->assertSame(1000.0, $service->report($oldKey)['summary']['commissionable']);
+        $current = $service->report($currentKey);
+        // $1,000 del crédito cobrado hoy - $200 de ajuste por devolución.
+        $this->assertSame(800.0, $current['summary']['commissionable']);
+        $adjustment = collect($current['sales'])->firstWhere('is_return_adjustment', true);
+        $this->assertNotNull($adjustment);
+        $this->assertSame(-200.0, $adjustment['net']);
+    }
+
 }

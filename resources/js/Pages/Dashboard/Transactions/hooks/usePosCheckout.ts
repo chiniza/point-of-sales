@@ -37,6 +37,8 @@ export default function usePosCheckout({
     defaultCourier = "",
     defaultShippingFee = 0,
     deliveryType = "local",
+    cashierShiftId = null,
+    salespersonId = null,
 }) {
     const { t } = useTranslation();
     const [cashInput, setCashInput] = useState("");
@@ -216,6 +218,11 @@ export default function usePosCheckout({
         if (!navigator.onLine) {
             const payload = {
                 client_uuid: crypto.randomUUID(),
+                // Turno y vendedor del momento de la venta: al sincronizar
+                // la venta se re-atribuye a este turno (misma sucursal) y
+                // la comisión/meta quedan del vendedor, no del turno de sync.
+                cashier_shift_id: cashierShiftId ?? null,
+                salesperson_id: salespersonId ?? null,
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
                 redeem_points: Number(redeemPointsInput || 0),
@@ -381,6 +388,8 @@ export default function usePosCheckout({
         deliveryType,
         defaultCourier,
         isDelivery,
+        cashierShiftId,
+        salespersonId,
         t,
     ]);
 

@@ -205,46 +205,86 @@ class LoyaltyService
         $manualDiscountApplied = min($manualDiscountRequested, $afterLoyalty);
         $baseGrandTotal = max(0, $afterLoyalty - $manualDiscountApplied + $shippingCost);
 
-        // Calculate tax
+        // IVA y base comisionable YA con descuentos: cupón, puntos y
+        // descuento manual se prorratean sobre la mercancía (no sobre el
+        // envío, que los descuentos no pueden tocar). Antes el IVA se
+        // calculaba pre-descuento y la comisión salía baja
+        // ($1,160 − $116: base $884 en vez de $900).
         $taxService = app(TaxService::class);
         $defaultTaxRate = $taxService->getDefaultRate($outlet);
         $items = data_get($pricingPreview, 'items', []);
         $productIds = collect($items)->pluck('product_id')->filter()->unique()->values();
         $productTaxes = Product::whereIn('id', $productIds)->pluck('tax_rate', 'id');
         $productTaxTypes = Product::whereIn('id', $productIds)->pluck('tax_type', 'id');
+        $productObjetoImp = Product::whereIn('id', $productIds)->pluck('sat_objeto_imp', 'id');
+
+        $afterDiscounts = max(0, $afterLoyalty - $manualDiscountApplied);
+        $discountRatio = $subtotalAfterPromo > 0 ? $afterDiscounts / $subtotalAfterPromo : 0.0;
 
         $effectiveRate = 0;
-        $taxTotal = 0;
-        $taxableItems = [];
+        $taxTotalExact = 0.0;
+        $commissionableBase = 0.0;
         // IVA que se SUMA al total: solo líneas con impuesto exclusivo.
         // En TMHC los precios ya traen IVA incluido (tax_type=inclusive),
         // así que su IVA solo se desglosa; sumarlo cobraría el IVA dos
         // veces y el total del POS nunca cuadraría con lo cotizado.
         $additionalTax = 0;
 
-        foreach ($items as $item) {
-            $pid = $item['product_id'] ?? null;
-            $lineTotal = (int) ($item['line_total'] ?? 0);
-            if ($pid && $lineTotal > 0) {
-                $rate = (float) ($productTaxes[$pid] ?? $defaultTaxRate);
-                $type = $productTaxTypes[$pid] ?? 'inclusive';
-                $taxResult = $taxService->calculateLineItem($lineTotal, $type, $rate);
-                $taxTotal += $taxResult['tax_amount'];
-                if ($type !== 'inclusive') {
-                    $additionalTax += $taxResult['tax_amount'];
-                }
-                if ($rate > 0) {
-                    $effectiveRate = $rate;
-                }
-                $taxableItems[] = ['product_id' => $pid, 'line_total' => $lineTotal, 'tax_amount' => $taxResult['tax_amount']];
+        $taxableLines = collect($items)
+            ->filter(fn ($item) => ($item['product_id'] ?? null) && (int) ($item['line_total'] ?? 0) > 0)
+            ->values();
+        $allocated = 0.0;
+        foreach ($taxableLines as $i => $item) {
+            $pid = $item['product_id'];
+            $lineTotal = (int) $item['line_total'];
+            // Última línea absorbe el redondeo: la suma prorrateada es
+            // exactamente lo cobrado por mercancía.
+            $discounted = $i === $taxableLines->count() - 1 && $subtotalAfterPromo > 0
+                ? round($afterDiscounts - $allocated, 2)
+                : round($lineTotal * $discountRatio, 2);
+            $allocated = round($allocated + $discounted, 2);
+            $rate = (float) ($productTaxes[$pid] ?? $defaultTaxRate);
+            $type = $productTaxTypes[$pid] ?? 'inclusive';
+            $objetoImp = $productObjetoImp[$pid] ?: '02';
+
+            if ($objetoImp === '01' || $objetoImp === '04') {
+                // No objeto / no causa: precio completo, sin IVA que desglosar.
+                $net = $discounted;
+                $tax = 0.0;
+            } elseif ($type !== 'inclusive') {
+                $net = $discounted;
+                $tax = round($net * $rate / 100, 2);
+                $additionalTax += (int) round($tax);
+            } else {
+                $net = $rate > 0 ? round($discounted / (1 + $rate / 100), 2) : $discounted;
+                $tax = round($discounted - $net, 2);
+            }
+            // ObjetoImp 03: el precio trae IVA pero no se desglosa; para la
+            // base sin IVA sí se extrae, pero no entra al IVA del ticket.
+            if ($objetoImp !== '03') {
+                $taxTotalExact = round($taxTotalExact + $tax, 2);
+            }
+            $commissionableBase = round($commissionableBase + $net, 2);
+            if ($objetoImp === '02' && $rate > $effectiveRate) {
+                $effectiveRate = $rate;
             }
         }
-
-        // El envío que captura el cajero ya es el monto final (IVA
-        // incluido): su IVA se desglosa, no se suma.
-        if ($shippingCost > 0 && $effectiveRate > 0) {
-            $taxTotal += (int) round($shippingCost - $shippingCost / (1 + $effectiveRate / 100));
+        if ($taxableLines->isEmpty()) {
+            $commissionableBase = (float) $afterDiscounts;
         }
+
+        // El envío paquetería que captura el cajero ya es el monto final
+        // (IVA incluido): su IVA se desglosa a la tasa general (16%),
+        // aunque toda la mercancía sea 0% — es un servicio gravado.
+        $shippingTaxExact = 0.0;
+        if ($shippingCost > 0 && $defaultTaxRate > 0) {
+            $shippingTaxExact = round($shippingCost - $shippingCost / (1 + $defaultTaxRate / 100), 2);
+            $taxTotalExact = round($taxTotalExact + $shippingTaxExact, 2);
+            if ($effectiveRate <= 0) {
+                $effectiveRate = $defaultTaxRate;
+            }
+        }
+        $taxTotal = (int) round($taxTotalExact);
 
         $grandTotal = $baseGrandTotal + $additionalTax;
         $pointsEarnedPreview = $this->calculateEarnPoints(
@@ -267,6 +307,9 @@ class LoyaltyService
                 'manual_discount_total' => $manualDiscountApplied,
                 'shipping_cost' => $shippingCost,
                 'tax_total' => $taxTotal,
+                'tax_total_exact' => $taxTotalExact,
+                'shipping_tax_total_exact' => $shippingTaxExact,
+                'commissionable_base' => $commissionableBase,
                 'tax_rate' => $effectiveRate ?: null,
                 'grand_total' => $grandTotal,
                 'available_loyalty_points' => $availablePoints,
@@ -327,6 +370,30 @@ class LoyaltyService
         ?Customer $customer,
         array $checkoutPreview
     ): ?Customer {
+        // Snapshot fiscal/comisión a centavos del preview de checkout.
+        // Va aquí (y no en CheckoutService) porque finalize se llama en
+        // toda venta, con o sin cliente; afina el snapshot aproximado que
+        // puso el hook de creación con el tax_total entero del ticket.
+        $snapshotBase = data_get($checkoutPreview, 'summary.commissionable_base');
+        if ($snapshotBase !== null) {
+            $updates = [
+                'commissionable_base' => round((float) $snapshotBase, 2),
+                'tax_total_exact' => data_get($checkoutPreview, 'summary.tax_total_exact') !== null
+                    ? round((float) data_get($checkoutPreview, 'summary.tax_total_exact'), 2)
+                    : $transaction->tax_total_exact,
+            ];
+            if (config('features.commissions', true) && $transaction->commission_rate !== null) {
+                $updates['commission_amount'] = round($updates['commissionable_base'] * (float) $transaction->commission_rate / 100, 2);
+            }
+            $transaction->forceFill($updates)->save();
+            // Reparto por defecto (100% al vendedor): mismo monto exacto.
+            $splits = $transaction->commissions()->get();
+            if (isset($updates['commission_amount']) && $splits->count() === 1
+                && (float) $splits->first()->share_percent === 100.0) {
+                $splits->first()->update(['commission_amount' => $updates['commission_amount']]);
+            }
+        }
+
         if (! $customer) {
             return null;
         }

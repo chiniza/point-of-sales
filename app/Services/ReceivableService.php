@@ -116,12 +116,18 @@ class ReceivableService
         }
 
         return $query->where(function ($builder) use ($warehouseIds) {
-            $builder->whereHas('transaction', fn ($transaction) => $transaction->whereIn('warehouse_id', $warehouseIds));
+            $builder
+                ->whereIn('warehouse_id', $warehouseIds)
+                ->orWhereHas('transaction', fn ($transaction) => $transaction->whereIn('warehouse_id', $warehouseIds));
 
             if ($warehouseIds->isEmpty()) {
                 $builder->whereRaw('1 = 0');
             } elseif ($this->singleOutlet()) {
-                $builder->orWhereDoesntHave('transaction');
+                // Legado sin sucursal ni venta; una receivable de renta
+                // trae warehouse_id y ya quedó scopeada arriba.
+                $builder->orWhere(fn ($legacy) => $legacy
+                    ->whereNull('warehouse_id')
+                    ->whereDoesntHave('transaction'));
             }
         });
     }

@@ -89,7 +89,7 @@ class DocumentController extends Controller
             'barcode' => $this->barcode($transaction->invoice),
         ])->setPaper('a4');
 
-        return $pdf->stream("factura-{$transaction->invoice}.pdf");
+        return $pdf->stream("remision-{$transaction->invoice}.pdf");
     }
 
     /**
@@ -110,7 +110,7 @@ class DocumentController extends Controller
             'barcode' => $this->barcode($transaction->invoice),
         ])->setPaper('a4');
 
-        return $pdf->stream("factura-{$transaction->invoice}.pdf", [
+        return $pdf->stream("remision-{$transaction->invoice}.pdf", [
             'Cache-Control' => 'no-store, max-age=0',
         ]);
     }

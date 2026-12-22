@@ -24,8 +24,12 @@ class GoodsReceivingService
         private readonly OutletAccessService $outletAccessService
     ) {}
 
-    public function generateDocumentNumber(): string
+    public function generateDocumentNumber(?int $warehouseId = null): string
     {
+        // Serie de entrada de la sucursal; sin sucursal, folio legado.
+        if ($folio = app(DocumentSeriesService::class)->allocate('entrada', $warehouseId)) {
+            return $folio;
+        }
         $prefix = 'GR-'.now()->format('Ymd').'-';
         $last = GoodsReceiving::where('document_number', 'like', $prefix.'%')
             ->orderByDesc('document_number')
@@ -57,7 +61,7 @@ class GoodsReceivingService
                     'purchase_order_id' => $order->id,
                     'supplier_id' => $order->supplier_id,
                     'warehouse_id' => $order->warehouse_id,
-                    'document_number' => $this->generateDocumentNumber(),
+                    'document_number' => $this->generateDocumentNumber($order->warehouse_id),
                     'notes' => $notes,
                     'received_by' => $userId,
                     'received_at' => now(),

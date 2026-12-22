@@ -97,7 +97,12 @@ trait HandlesPosCheckout
             throw $e;
         }
 
-        if ($transaction->discount > 0 && $transaction->needsDiscountApproval()) {
+        // El estado de aprobación lo decide CheckoutService ANTES de
+        // cobrar (tope/autorización previa, P0-7). No re-evaluar aquí con
+        // Transaction::needsDiscountApproval(): su umbral (>=) no coincide
+        // con el del servicio (> tope) y re-marcaba pending_approval una
+        // venta ya cobrada con descuento exactamente en el tope.
+        if ($result->needsDiscountApproval) {
             $transaction->update([
                 'discount_approval_status' => 'pending',
                 'payment_status' => 'pending_approval',
@@ -106,7 +111,7 @@ trait HandlesPosCheckout
             DiscountApprovalLog::create([
                 'transaction_id' => $transaction->id,
                 'cashier_id' => $request->user()->id,
-                'requested_discount' => $manualDiscount,
+                'requested_discount' => $result->appliedManualDiscount,
                 'status' => 'pending',
             ]);
 

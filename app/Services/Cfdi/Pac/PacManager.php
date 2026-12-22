@@ -6,16 +6,26 @@ class PacManager
 {
     public function driver(): PacDriver
     {
-        $name = (string) config('cfdi.pac.driver', 'simulado');
-
-        return match ($name) {
-            'facturapi', 'finkok', 'ti_sin_problemas' => new UnconfiguredPacDriver($name),
-            default => new SimulatedPacDriver,
+        return match ($this->driverName()) {
+            'simulado' => new SimulatedPacDriver,
+            // Driver desconocido (typo en CFDI_PAC_DRIVER) NO cae a
+            // simulado en silencio: reporta el pendiente explícito.
+            default => new UnconfiguredPacDriver($this->driverName()),
         };
     }
 
     public function driverName(): string
     {
-        return (string) config('cfdi.pac.driver', 'simulado');
+        return strtolower(trim((string) config('cfdi.pac.driver', 'simulado'))) ?: 'simulado';
+    }
+
+    /**
+     * Único pendiente explícito del módulo CFDI: contratar el PAC e
+     * implementar su llamada HTTP en UnconfiguredPacDriver. Mientras
+     * tanto todo CFDI nace pendiente_timbrar, sin UUID inventado.
+     */
+    public function pacPendiente(): bool
+    {
+        return true;
     }
 }

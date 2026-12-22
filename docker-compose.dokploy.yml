@@ -54,7 +54,16 @@ services:
       CACHE_STORE: database
       QUEUE_CONNECTION: database
       FILESYSTEM_DISK: local
-      MAIL_MAILER: log
+      # Correo (envío de CFDI timbrado XML+PDF): log = no envía;
+      # poner MAIL_MAILER=smtp + host/puerto/usuario/clave para enviar.
+      MAIL_MAILER: "${MAIL_MAILER:-log}"
+      MAIL_HOST: "${MAIL_HOST:-127.0.0.1}"
+      MAIL_PORT: "${MAIL_PORT:-2525}"
+      MAIL_USERNAME: "${MAIL_USERNAME:-}"
+      MAIL_PASSWORD: "${MAIL_PASSWORD:-}"
+      MAIL_ENCRYPTION: "${MAIL_ENCRYPTION:-tls}"
+      MAIL_FROM_ADDRESS: "${MAIL_FROM_ADDRESS:-facturacion@tiendahealthcare.com}"
+      MAIL_FROM_NAME: "${MAIL_FROM_NAME:-Tienda Médica Health Care}"
       # SSR de Inertia apagado: la imagen no trae runtime Node.
       INERTIA_SSR_ENABLED: "false"
       # --- Pagos indonesios / WhatsApp: apagados (vacío = desactivado) ---
@@ -70,6 +79,9 @@ services:
       CFDI_EMISOR_NOMBRE: "${CFDI_EMISOR_NOMBRE:-Tienda Médica Health Care}"
       CFDI_EMISOR_REGIMEN: "${CFDI_EMISOR_REGIMEN:-601}"
       CFDI_LUGAR_EXPEDICION: "${CFDI_LUGAR_EXPEDICION:-64620}"
+      CFDI_SERIE: "${CFDI_SERIE:-A}"
+      CFDI_SERIE_GLOBAL: "${CFDI_SERIE_GLOBAL:-G}"
+      CFDI_AUTOFACTURA_DIAS: "${CFDI_AUTOFACTURA_DIAS:-30}"
       FEATURE_DELIVERY_INTEL: "${FEATURE_DELIVERY_INTEL:-true}"
       FEATURE_CFDI: "${FEATURE_CFDI:-true}"
       FEATURE_COMMISSIONS: "${FEATURE_COMMISSIONS:-true}"

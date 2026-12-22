@@ -14,9 +14,13 @@ return [
     'defaults' => [
         'clave_prod_serv' => env('CFDI_CLAVE_PROD_SERV', '01010101'),
         'clave_unidad' => env('CFDI_CLAVE_UNIDAD', 'H87'), // Pieza
+        // Envío por paquetería cobrado al cliente (concepto propio 16%).
+        'clave_envio' => env('CFDI_CLAVE_ENVIO', '78102200'),
         'objeto_imp' => '02',
     ],
-    // PAC: 'simulado' = no timbra, deja la factura pendiente_timbrar.
+    // PAC (ÚNICO pendiente del módulo): 'simulado' = no timbra, deja
+    // la factura pendiente_timbrar sin UUID. El documento de venta
+    // por default es la remisión; factura solo es el CFDI.
     // Opciones reales documentadas en docs/tmhc-mexico.md:
     // facturapi | finkok | ti_sin_problemas
     'pac' => [

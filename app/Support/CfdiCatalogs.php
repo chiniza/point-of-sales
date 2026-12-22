@@ -26,6 +26,21 @@ class CfdiCatalogs
         '626' => 'Régimen Simplificado de Confianza',
     ];
 
+    /**
+     * Tipo de persona por régimen (catálogo SAT c_RegimenFiscal):
+     * 'M' moral, 'F' física, 'MF' ambas. Un régimen que no corresponde
+     * al RFC (12 caracteres = moral, 13 = física) lo rechaza el PAC.
+     */
+    public const REGIMEN_TIPO = [
+        '601' => 'M', '603' => 'M', '605' => 'F', '606' => 'F',
+        '608' => 'F', '610' => 'MF', '611' => 'F', '612' => 'F',
+        '614' => 'F', '615' => 'F', '616' => 'MF', '620' => 'M',
+        '621' => 'F', '622' => 'M', '623' => 'M', '624' => 'M',
+        '625' => 'F', '626' => 'MF',
+    ];
+
+    public const RFC_GENERICOS = ['XAXX010101000', 'XEXX010101000'];
+
     public const USOS_CFDI = [
         'G01' => 'Adquisición de mercancías',
         'G02' => 'Devoluciones, descuentos o bonificaciones',
@@ -103,10 +118,27 @@ class CfdiCatalogs
     public static function rfcValido(string $rfc): bool
     {
         $rfc = strtoupper(trim($rfc));
-        if (in_array($rfc, ['XAXX010101000', 'XEXX010101000'], true)) {
+        if (in_array($rfc, self::RFC_GENERICOS, true)) {
             return true;
         }
 
         return (bool) preg_match('/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/u', $rfc);
+    }
+
+    public static function esRfcGenerico(?string $rfc): bool
+    {
+        return in_array(strtoupper(trim((string) $rfc)), self::RFC_GENERICOS, true);
+    }
+
+    /** ¿El régimen corresponde al tipo de persona del RFC? */
+    public static function regimenCorrespondeARfc(string $regimen, string $rfc): bool
+    {
+        $tipo = self::REGIMEN_TIPO[$regimen] ?? null;
+        if ($tipo === null || self::esRfcGenerico($rfc)) {
+            return $tipo !== null;
+        }
+        $esMoral = mb_strlen(strtoupper(trim($rfc))) === 12;
+
+        return $tipo === 'MF' || ($esMoral && $tipo === 'M') || (! $esMoral && $tipo === 'F');
     }
 }

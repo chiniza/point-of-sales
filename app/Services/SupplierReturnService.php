@@ -20,8 +20,12 @@ class SupplierReturnService
         private readonly OutletAccessService $outletAccessService
     ) {}
 
-    public function generateDocumentNumber(): string
+    public function generateDocumentNumber(?int $warehouseId = null): string
     {
+        // Serie de salida de la sucursal; sin sucursal, folio legado.
+        if ($folio = app(DocumentSeriesService::class)->allocate('salida', $warehouseId)) {
+            return $folio;
+        }
         $prefix = 'SR-'.now()->format('Ymd').'-';
         $last = SupplierReturn::where('document_number', 'like', $prefix.'%')
             ->orderByDesc('document_number')
@@ -49,7 +53,7 @@ class SupplierReturnService
                 'warehouse_id' => $data['warehouse_id'] ?? null,
                 'goods_receiving_id' => $data['goods_receiving_id'] ?? null,
                 'payable_id' => $data['payable_id'] ?? null,
-                'document_number' => $this->generateDocumentNumber(),
+                'document_number' => $this->generateDocumentNumber($data['warehouse_id'] ?? null),
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'created_by' => $userId,

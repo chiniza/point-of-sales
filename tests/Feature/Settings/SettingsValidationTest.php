@@ -43,16 +43,16 @@ class SettingsValidationTest extends TestCase
 
     public function test_web_target_requires_monthly_sales_target(): void
     {
-        $user = $this->userWith(['dashboard-access']);
+        $user = $this->userWith(['store-settings-access', 'store-settings-update']);
 
         $this->actingAs($user)
             ->post(route('settings.target.update'), [])
-            ->assertSessionHasErrors('monthly_sales_target');
+            ->assertSessionHasErrors('targets');
     }
 
     public function test_web_store_profile_requires_name_and_address(): void
     {
-        $user = $this->userWith(['dashboard-access']);
+        $user = $this->userWith(['store-settings-access', 'store-settings-update']);
 
         $this->actingAs($user)
             ->post(route('settings.store.update'), [])
@@ -61,7 +61,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_web_printer_requires_supported_paper_size(): void
     {
-        $user = $this->userWith(['dashboard-access']);
+        $user = $this->userWith(['store-settings-access', 'store-settings-update']);
 
         $this->actingAs($user)
             ->post(route('settings.printer.update'), [
@@ -77,7 +77,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_web_printer_network_mode_requires_host_and_port(): void
     {
-        $user = $this->userWith(['dashboard-access']);
+        $user = $this->userWith(['store-settings-access', 'store-settings-update']);
 
         // network without host/port → both required
         $this->actingAs($user)
@@ -112,7 +112,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_web_printer_network_port_range(): void
     {
-        $user = $this->userWith(['dashboard-access']);
+        $user = $this->userWith(['store-settings-access', 'store-settings-update']);
 
         $this->actingAs($user)
             ->post(route('settings.printer.update'), [
@@ -126,7 +126,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_web_loyalty_requires_fields_and_ordered_tiers(): void
     {
-        $user = $this->userWith(['dashboard-access']);
+        $user = $this->userWith(['store-settings-access', 'store-settings-update']);
 
         $this->actingAs($user)
             ->post(route('settings.loyalty.update'), [])
@@ -154,7 +154,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_api_target_requires_monthly_sales_target(): void
     {
-        Sanctum::actingAs($this->userWith(['dashboard-access']), ['dashboard-access']);
+        Sanctum::actingAs($this->userWith(['store-settings-access', 'store-settings-update']), ['store-settings-access', 'store-settings-update']);
 
         $this->postJson('/api/v1/settings/target', [])
             ->assertStatus(422)
@@ -163,7 +163,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_api_store_profile_requires_name_and_address(): void
     {
-        Sanctum::actingAs($this->userWith(['dashboard-access']), ['dashboard-access']);
+        Sanctum::actingAs($this->userWith(['store-settings-access', 'store-settings-update']), ['store-settings-access', 'store-settings-update']);
 
         $this->postJson('/api/v1/settings/store', [])
             ->assertStatus(422)
@@ -172,7 +172,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_api_printer_requires_supported_paper_size(): void
     {
-        Sanctum::actingAs($this->userWith(['dashboard-access']), ['dashboard-access']);
+        Sanctum::actingAs($this->userWith(['store-settings-access', 'store-settings-update']), ['store-settings-access', 'store-settings-update']);
 
         $this->postJson('/api/v1/settings/printer', [])
             ->assertStatus(422)
@@ -181,7 +181,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_api_printer_network_mode_persists_host_and_port(): void
     {
-        Sanctum::actingAs($this->userWith(['dashboard-access']), ['dashboard-access']);
+        Sanctum::actingAs($this->userWith(['store-settings-access', 'store-settings-update']), ['store-settings-access', 'store-settings-update']);
 
         $this->postJson('/api/v1/settings/printer', [
             'printer_paper_size' => '80mm',
@@ -202,7 +202,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_api_printer_network_mode_requires_host(): void
     {
-        Sanctum::actingAs($this->userWith(['dashboard-access']), ['dashboard-access']);
+        Sanctum::actingAs($this->userWith(['store-settings-access', 'store-settings-update']), ['store-settings-access', 'store-settings-update']);
 
         $this->postJson('/api/v1/settings/printer', [
             'printer_paper_size' => '80mm',
@@ -214,7 +214,7 @@ class SettingsValidationTest extends TestCase
 
     public function test_api_loyalty_requires_fields_and_ordered_tiers(): void
     {
-        Sanctum::actingAs($this->userWith(['dashboard-access']), ['dashboard-access']);
+        Sanctum::actingAs($this->userWith(['store-settings-access', 'store-settings-update']), ['store-settings-access', 'store-settings-update']);
 
         $this->postJson('/api/v1/settings/loyalty', [])
             ->assertStatus(422)

@@ -9,7 +9,7 @@ class CfdiInvoice extends Model
     protected $fillable = [
         'transaction_id', 'customer_id', 'warehouse_id', 'created_by', 'tipo',
         'es_global', 'serie', 'folio', 'fecha', 'emisor_rfc', 'emisor_nombre',
-        'emisor_regimen', 'lugar_expedicion', 'receptor_rfc', 'receptor_nombre',
+        'emisor_regimen', 'lugar_expedicion', 'receptor_rfc', 'receptor_nombre', 'receptor_email',
         'receptor_regimen', 'receptor_cp', 'uso_cfdi', 'metodo_pago', 'forma_pago',
         'moneda', 'subtotal', 'descuento', 'total_impuestos_trasladados', 'total',
         'global_periodicidad', 'global_meses', 'global_anio', 'status', 'uuid',

@@ -7,6 +7,8 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Quotation;
 use App\Models\Setting;
+use App\Services\DocumentTicketService;
+use App\Services\NetworkPrintService;
 use App\Services\OutletAccessService;
 use App\Services\QuotationService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -178,6 +180,35 @@ class QuotationController extends Controller
         ]);
 
         return $pdf->download("cotizacion-{$quotation->folio}.pdf");
+    }
+
+    /** Ticket térmico de la cotización (formato de la sucursal/caja). */
+    public function ticket(Request $request, Quotation $quotation, DocumentTicketService $tickets)
+    {
+        $this->authorizeQuotation($request, $quotation);
+
+        return view('tickets.document', [
+            'ticket' => $tickets->quotation($quotation, $request->query('caja')),
+            'autoPrint' => $request->boolean('print'),
+            'networkUrl' => route('quotations.ticket.network', $quotation),
+        ]);
+    }
+
+    public function ticketNetwork(Request $request, Quotation $quotation, DocumentTicketService $tickets, NetworkPrintService $network)
+    {
+        $this->authorizeQuotation($request, $quotation);
+        $ticket = $tickets->quotation($quotation, $request->input('caja'));
+
+        try {
+            $network->send($ticket['text'], $ticket['outlet'], 5, [
+                'auto_cut' => $ticket['format']['auto_cut'],
+                'open_drawer' => $ticket['format']['open_drawer'] === 'always',
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['printed' => false, 'message' => $e->getMessage()], 502);
+        }
+
+        return response()->json(['printed' => true, 'mode' => 'network']);
     }
 
     /** La cotización es de una sucursal del usuario (o vieja, sin almacén). */

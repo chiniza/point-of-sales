@@ -30,6 +30,7 @@ import {
 import { get } from "@/Services/http";
 import { useAuthorization } from "@/Utils/authorization";
 import { countCartItems } from "./posMath";
+import { matchesProductSearch } from "@/Utils/productSearch";
 
 export default function Index({
     carts = [],
@@ -209,6 +210,8 @@ export default function Index({
         onOfflineCartQueued: offlineCart.clearCart,
         defaultCourier: courierSettings?.name ?? "",
         defaultShippingFee: courierSettings?.defaultFee ?? 0,
+        cashierShiftId: activeCashierShift?.id ?? null,
+        salespersonId: auth?.user?.id ?? null,
     });
 
     usePosShortcuts({
@@ -259,14 +262,7 @@ export default function Index({
             const matchesCategory =
                 normalizedSelectedCategory === null ||
                 Number(product.category_id) === normalizedSelectedCategory;
-            const matchesSearch =
-                !searchQuery ||
-                product.title
-                    .toLowerCase()
-                    .includes(searchQuery.toLowerCase()) ||
-                product.barcode
-                    ?.toLowerCase()
-                    .includes(searchQuery.toLowerCase());
+            const matchesSearch = matchesProductSearch(product, searchQuery);
             return matchesCategory && matchesSearch;
         });
     }, [pricedProducts, normalizedSelectedCategory, searchQuery]);

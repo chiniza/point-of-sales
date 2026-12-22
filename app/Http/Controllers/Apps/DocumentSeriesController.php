@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Http\Controllers\Apps;
+
+use App\Http\Controllers\Controller;
+use App\Models\Warehouse;
+use App\Services\DocumentSeriesService;
+use App\Support\Appearance\Appearance;
+use Illuminate\Http\Request;
+use Inertia\Inertia;
+
+/** Configuración de series/folios por sucursal (prefijo + siguiente número). */
+class DocumentSeriesController extends Controller
+{
+    public function __construct(private readonly DocumentSeriesService $series) {}
+
+    public function index(Request $request)
+    {
+        $warehouses = Warehouse::active()->orderBy('sort_order')->orderBy('name')
+            ->get(['id', 'code', 'name']);
+
+        return Inertia::render(Appearance::page($request->user(), 'Dashboard/Settings/DocumentSeries'), [
+            'warehouses' => $warehouses,
+            'types' => $this->series->types(),
+            'series' => $this->series->listForWarehouses($warehouses),
+        ]);
+    }
+
+    public function update(Request $request, Warehouse $warehouse, string $type)
+    {
+        $data = $request->validate([
+            'prefix' => ['present', 'nullable', 'string', 'max:30'],
+            'next_number' => ['required', 'integer', 'min:1'],
+        ]);
+
+        $series = $this->series->configure(
+            $type,
+            $warehouse->id,
+            (string) ($data['prefix'] ?? ''),
+            (int) $data['next_number'],
+        );
+
+        return back()->with('success', "Serie {$series->document_type} de {$warehouse->name}: siguiente folio {$series->next_folio}.");
+    }
+}

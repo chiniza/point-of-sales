@@ -31,9 +31,9 @@ class AutofacturaController extends Controller
             'total' => ['required', 'numeric', 'min:0'],
             'rfc' => ['required', 'string', 'max:13'],
             'nombre' => ['required', 'string', 'max:300'],
-            'regimen' => ['required', 'string', 'size:3'],
-            'cp' => ['required', 'string', 'size:5'],
-            'uso_cfdi' => ['required', 'string', 'max:4'],
+            'regimen' => ['required', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::REGIMENES))],
+            'cp' => ['required', 'string', 'regex:/^\d{5}$/'],
+            'uso_cfdi' => ['required', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::USOS_CFDI))],
             'email' => ['nullable', 'email'],
         ]);
 
@@ -49,6 +49,7 @@ class AutofacturaController extends Controller
                 'status' => $invoice->status,
                 'uuid' => $invoice->uuid,
                 'total' => (float) $invoice->total,
+                'email' => $invoice->receptor_email,
             ],
         ]);
     }

@@ -118,6 +118,58 @@ class PosApiTest extends TestCase
             ->assertStatus(404);
     }
 
+    public function test_scan_resolves_exact_sku_case_insensitively(): void
+    {
+        $this->openShift();
+
+        $this->postJson('/api/v1/pos/products/scan', ['barcode' => ' sku-pos-001 '])
+            ->assertOk()
+            ->assertJsonPath('data.title', 'Produk Kasir')
+            ->assertJsonPath('data.sku', 'SKU-POS-001')
+            ->assertJsonPath('data.stock', 50);
+    }
+
+    public function test_catalog_search_matches_partial_name_ean_and_sku(): void
+    {
+        $this->openShift();
+
+        foreach (['kasir', 'POS-0', 'sku-pos', 'SKU-POS-001'] as $search) {
+            $this->getJson('/api/v1/pos/products?search='.urlencode($search))
+                ->assertOk()
+                ->assertJsonPath('data.0.id', $this->product->id);
+        }
+    }
+
+    public function test_catalog_search_trims_and_puts_exact_code_first(): void
+    {
+        $this->openShift();
+
+        // Coincide parcial por nombre y es más reciente: sin el orden por
+        // código exacto saldría primero que el producto del SKU buscado.
+        $other = Product::create([
+            'title' => 'SKU-POS-001 oferta',
+            'barcode' => 'POS-002',
+            'sku' => 'SKU-OTRO',
+            'image' => '',
+            'description' => '',
+            'buy_price' => 5000,
+            'sell_price' => 10000,
+            'stock' => 5,
+            'category_id' => $this->category->id,
+            'tax_type' => 'exclusive',
+            'tax_rate' => 0,
+            'min_stock' => 0,
+            'max_stock' => 100,
+            'is_composite' => false,
+        ]);
+        $other->warehouses()->attach($this->warehouse->id, ['stock' => 5]);
+
+        $this->getJson('/api/v1/pos/products?search='.urlencode(' sku-pos-001 '))
+            ->assertOk()
+            ->assertJsonPath('data.0.id', $this->product->id)
+            ->assertJsonPath('data.1.id', $other->id);
+    }
+
     public function test_add_to_cart_and_cart_summary(): void
     {
         $this->openShift();

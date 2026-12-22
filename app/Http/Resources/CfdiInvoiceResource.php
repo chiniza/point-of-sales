@@ -25,6 +25,8 @@ class CfdiInvoiceResource extends JsonResource
             'transaction_id' => $this->transaction_id !== null ? (int) $this->transaction_id : null,
             'transaction' => $this->whenLoaded('transaction', fn () => $this->transaction ? [
                 'id' => $this->transaction->id,
+                // Campo interno `invoice` = folio de la remisión.
+                'documento' => 'remision',
                 'invoice' => $this->transaction->invoice,
                 'grand_total' => (int) $this->transaction->grand_total,
             ] : null),
@@ -45,6 +47,7 @@ class CfdiInvoiceResource extends JsonResource
                 'nombre' => $this->receptor_nombre,
                 'regimen' => $this->receptor_regimen,
                 'cp' => $this->receptor_cp,
+                'email' => $this->receptor_email,
                 'uso_cfdi' => $this->uso_cfdi,
             ],
             'metodo_pago' => $this->metodo_pago,

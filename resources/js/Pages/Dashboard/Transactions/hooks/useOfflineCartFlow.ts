@@ -3,6 +3,7 @@ import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import useBarcodeScanner from "@/Hooks/useBarcodeScanner";
 import type { ProductEntity } from "@/Types";
+import { findProductByCode } from "@/Utils/productSearch";
 import {
     getOfflineCart,
     putOfflineCartItems,
@@ -227,9 +228,8 @@ export default function useOfflineCartFlow({
 
     const handleBarcodeScan = useCallback(
         (barcode: string) => {
-            const product = products.find(
-                (candidate) => candidate.barcode?.toLowerCase() === barcode.toLowerCase()
-            );
+            // Enter del escáner o código tecleado: EAN o SKU exacto.
+            const product = findProductByCode(products, barcode);
 
             if (!product) {
                 toast.error(t("transactions.notFoundProduct", { barcode }));

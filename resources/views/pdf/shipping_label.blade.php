@@ -177,7 +177,7 @@
                     </div>
                 </td>
                 <td width="180pt" style="text-align: right; vertical-align: top;">
-                    <div class="text-muted" style="font-size: 7pt;">NOTA </div>
+                    <div class="text-muted" style="font-size: 7pt;">REMISIÓN</div>
                     <div class="text-bold" style="font-size: 15pt; color: #000; line-height: 1.1;">
                         {{ $transaction->invoice }}</div>
                     <div class="text-small">{{ $formatDate($transaction->created_at) }}</div>

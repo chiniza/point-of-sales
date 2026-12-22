@@ -25,11 +25,30 @@ class CfdiCalculator
                 'transaction_detail_id' => $detail->id,
                 'clave_prod_serv' => $product?->sat_clave_prod_serv ?: config('cfdi.defaults.clave_prod_serv'),
                 'cantidad' => max(1, (int) $detail->qty),
-                'clave_unidad' => $product?->sat_clave_unidad ?: config('cfdi.defaults.clave_unidad'),
-                'descripcion' => $product?->title ?: 'Producto',
+                'clave_unidad' => strtoupper($product?->sat_clave_unidad ?: config('cfdi.defaults.clave_unidad')),
+                'descripcion' => mb_substr(trim($product?->title ?: 'Producto'), 0, 1000),
                 'objeto_imp' => $product?->sat_objeto_imp ?: '02',
                 'tax_rate' => $rate,
                 'gross' => (float) $detail->price, // total de línea con IVA incluido
+            ];
+        }
+
+        // Envío paquetería cobrado al cliente: concepto propio gravado al
+        // 16% aunque la mercancía sea 0%. Sin esto, el ajuste a nivel venta
+        // lo repartía entre productos y el IVA salía a la tasa de ellos.
+        // El descuento no lo toca (en el POS descuenta solo mercancía).
+        $shipping = $transaction->includedShippingCost();
+        if ($shipping > 0) {
+            $lines[] = [
+                'transaction_detail_id' => null,
+                'clave_prod_serv' => config('cfdi.defaults.clave_envio', '78102200'),
+                'cantidad' => 1,
+                'clave_unidad' => 'E48',
+                'descripcion' => 'Envío',
+                'objeto_imp' => '02',
+                'tax_rate' => 0.16,
+                'gross' => $shipping,
+                'exclude_from_adjustment' => true,
             ];
         }
 
@@ -42,20 +61,25 @@ class CfdiCalculator
     public function calculate(array $lines, float $grandTotal): array
     {
         $grossSum = array_sum(array_column($lines, 'gross'));
-        // Ajuste a nivel venta (descuento manual, lealtad, envío) repartido
-        // proporcionalmente para que el total fiscal = total cobrado.
+        // Ajuste a nivel venta (descuento manual, lealtad) repartido
+        // proporcionalmente entre la mercancía para que el total fiscal =
+        // total cobrado. El envío queda fuera: el descuento no lo toca.
         $adjustment = round($grandTotal - $grossSum, 2);
+        $adjustable = array_keys(array_filter($lines, fn ($l) => empty($l['exclude_from_adjustment'])));
+        if (! $adjustable) {
+            $adjustable = array_keys($lines);
+        }
         if ($lines && abs($adjustment) >= 0.01) {
+            $adjustableSum = array_sum(array_map(fn ($i) => $lines[$i]['gross'], $adjustable));
             $allocated = 0.0;
-            $last = count($lines) - 1;
-            foreach ($lines as $i => &$line) {
+            $last = end($adjustable);
+            foreach ($adjustable as $i) {
                 $share = $i === $last
                     ? round($adjustment - $allocated, 2)
-                    : round($adjustment * ($grossSum > 0 ? $line['gross'] / $grossSum : 1 / count($lines)), 2);
-                $line['gross'] = round($line['gross'] + $share, 2);
+                    : round($adjustment * ($adjustableSum > 0 ? $lines[$i]['gross'] / $adjustableSum : 1 / count($adjustable)), 2);
+                $lines[$i]['gross'] = round($lines[$i]['gross'] + $share, 2);
                 $allocated = round($allocated + $share, 2);
             }
-            unset($line);
         }
 
         $items = [];
@@ -64,7 +88,11 @@ class CfdiCalculator
         foreach ($lines as $line) {
             $gross = round((float) $line['gross'], 2);
             $rate = (float) $line['tax_rate'];
-            if (($line['objeto_imp'] ?? '02') === '01') {
+            // Solo ObjetoImp 02 desglosa traslado. 01 (no objeto), 03 (no
+            // obligado al desglose) y 04 (no causa) llevan el importe
+            // completo sin nodo de impuestos; tratarlos como 02 inventaba
+            // un IVA desglosado que el SAT no espera.
+            if (($line['objeto_imp'] ?? '02') !== '02') {
                 $net = $gross;
                 $tax = 0.0;
             } else {
@@ -82,8 +110,8 @@ class CfdiCalculator
                 'importe' => $net,
                 'descuento' => 0.0,
                 'objeto_imp' => $line['objeto_imp'] ?? '02',
-                'tax_rate' => $rate,
-                'tax_base' => $net,
+                'tax_rate' => ($line['objeto_imp'] ?? '02') === '02' ? $rate : 0.0,
+                'tax_base' => ($line['objeto_imp'] ?? '02') === '02' ? $net : 0.0,
                 'tax_importe' => $tax,
             ];
             $subtotal = round($subtotal + $net, 2);
@@ -103,7 +131,7 @@ class CfdiCalculator
     {
         $groups = [];
         foreach ($items as $item) {
-            if (($item['objeto_imp'] ?? '02') === '01') {
+            if (($item['objeto_imp'] ?? '02') !== '02') {
                 continue;
             }
             $key = number_format((float) $item['tax_rate'], 6, '.', '');

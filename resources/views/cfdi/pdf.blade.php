@@ -16,7 +16,10 @@ td.num, th.num { text-align: right; }
 <h1>{{ $invoice->emisor_nombre }}</h1>
 <div class="muted">RFC {{ $invoice->emisor_rfc }} · Régimen {{ $invoice->emisor_regimen }} · CP {{ $invoice->lugar_expedicion }}</div>
 <h2>CFDI {{ $invoice->tipo === 'P' ? 'Complemento de pago' : ($invoice->es_global ? 'Factura global' : 'Factura') }} {{ $invoice->serie }}-{{ $invoice->folio }}</h2>
-@if($invoice->isTimbrada())
+@if($invoice->status === 'cancelada')
+<p><span class="badge">CANCELADA{{ $invoice->cancel_motivo ? ' · motivo '.$invoice->cancel_motivo : '' }}</span></p>
+@if($invoice->uuid)<p>UUID: <strong>{{ $invoice->uuid }}</strong></p>@endif
+@elseif($invoice->isTimbrada())
 <p>UUID: <strong>{{ $invoice->uuid }}</strong></p>
 @else
 <p><span class="badge">PENDIENTE DE TIMBRAR — sin validez fiscal</span></p>
@@ -27,11 +30,14 @@ Régimen {{ $invoice->receptor_regimen }} · CP {{ $invoice->receptor_cp }} · U
 
 @if($invoice->tipo === 'P')
 <table>
-<tr><th>Documento</th><th class="num">Saldo anterior</th><th class="num">Pagado</th><th class="num">Saldo insoluto</th></tr>
+<tr><th>Documento</th><th>Fecha de pago</th><th>Forma</th><th class="num">Parcialidad</th><th class="num">Saldo anterior</th><th class="num">Pagado</th><th class="num">Saldo insoluto</th></tr>
 @foreach($invoice->payments as $payment)
 @foreach($payment->documents as $doc)
 <tr>
 <td>{{ $doc->serie }}-{{ $doc->folio }} {{ $doc->uuid_documento ?? '(pendiente de timbrar)' }}</td>
+<td>{{ $payment->fecha_pago?->format('d/m/Y') }}</td>
+<td>{{ $payment->forma_pago }}</td>
+<td class="num">{{ $doc->num_parcialidad }}</td>
 <td class="num">${{ number_format($doc->imp_saldo_ant, 2) }}</td>
 <td class="num">${{ number_format($doc->imp_pagado, 2) }}</td>
 <td class="num">${{ number_format($doc->imp_saldo_insoluto, 2) }}</td>
@@ -47,9 +53,9 @@ Régimen {{ $invoice->receptor_regimen }} · CP {{ $invoice->receptor_cp }} · U
 <td>{{ $item->clave_prod_serv }}</td>
 <td>{{ $item->descripcion }}</td>
 <td class="num">{{ rtrim(rtrim(number_format($item->cantidad, 4), '0'), '.') }} {{ $item->clave_unidad }}</td>
-<td class="num">${{ number_format($item->valor_unitario, 2) }}</td>
+<td class="num">${{ rtrim(rtrim(number_format($item->valor_unitario, 6), '0'), '.') }}</td>
 <td class="num">${{ number_format($item->importe, 2) }}</td>
-<td class="num">{{ $item->tax_rate > 0 ? '16%' : '0%' }} ${{ number_format($item->tax_importe, 2) }}</td>
+<td class="num">{{ $item->objeto_imp === '02' ? rtrim(rtrim(number_format($item->tax_rate * 100, 2), '0'), '.').'%' : 'Objeto '.$item->objeto_imp }} ${{ number_format($item->tax_importe, 2) }}</td>
 </tr>
 @endforeach
 </table>

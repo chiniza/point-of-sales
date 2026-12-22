@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\V1\AuditLogController as V1AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
 use App\Http\Controllers\Api\V1\AutofacturaController as V1AutofacturaController;
 use App\Http\Controllers\Api\V1\BankAccountController as V1BankAccountController;
+use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CashierShiftController as V1CashierShiftController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CfdiInvoiceController as V1CfdiInvoiceController;
@@ -16,6 +17,7 @@ use App\Http\Controllers\Api\V1\CustomerSegmentController as V1CustomerSegmentCo
 use App\Http\Controllers\Api\V1\CustomerVoucherController as V1CustomerVoucherController;
 use App\Http\Controllers\Api\V1\DeliveryReportController as V1DeliveryReportController;
 use App\Http\Controllers\Api\V1\DiscountApprovalController as V1DiscountApprovalController;
+use App\Http\Controllers\Api\V1\DocumentSeriesController as V1DocumentSeriesController;
 use App\Http\Controllers\Api\V1\GoodsReceivingController as V1GoodsReceivingController;
 use App\Http\Controllers\Api\V1\MemberController as V1MemberController;
 use App\Http\Controllers\Api\V1\OutletController as V1OutletController;
@@ -30,13 +32,12 @@ use App\Http\Controllers\Api\V1\Pos\SyncController as PosSyncController;
 use App\Http\Controllers\Api\V1\Pos\TransactionController as PosTransactionController;
 use App\Http\Controllers\Api\V1\PriceListController as V1PriceListController;
 use App\Http\Controllers\Api\V1\PricingRuleController as V1PricingRuleController;
-use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfitReportController as V1ProfitReportController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController as V1PurchaseOrderController;
 use App\Http\Controllers\Api\V1\QuotationController as V1QuotationController;
-use App\Http\Controllers\Api\V1\RentalController as V1RentalController;
 use App\Http\Controllers\Api\V1\ReceivableController as V1ReceivableController;
+use App\Http\Controllers\Api\V1\RentalController as V1RentalController;
 use App\Http\Controllers\Api\V1\RoleController as V1RoleController;
 use App\Http\Controllers\Api\V1\SalesReportController as V1SalesReportController;
 use App\Http\Controllers\Api\V1\SalesReturnController as V1SalesReturnController;
@@ -157,9 +158,9 @@ Route::prefix('v1')->group(function () {
 
         Route::apiResource('suppliers', SupplierController::class)
             ->middlewareFor(['index', 'show'], 'abilities:suppliers-access')
-            ->middlewareFor('store', 'abilities:suppliers-access')
-            ->middlewareFor('update', 'abilities:suppliers-access')
-            ->middlewareFor('destroy', 'abilities:suppliers-access')
+            ->middlewareFor('store', 'abilities:suppliers-create')
+            ->middlewareFor('update', 'abilities:suppliers-update')
+            ->middlewareFor('destroy', 'abilities:suppliers-delete')
             ->names([
                 'index' => 'api.suppliers.index',
                 'store' => 'api.suppliers.store',
@@ -207,7 +208,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/transactions/{invoice}/status', [V1TransactionController::class, 'status'])->name('api.transactions.status');
             Route::get('/transactions/{invoice}/qr', [V1TransactionController::class, 'qrImage'])->name('api.transactions.qr');
             Route::post('/transactions/{transaction}/confirm-payment', [V1TransactionController::class, 'confirmPayment'])
-                ->middleware('api_step_up')->name('api.transactions.confirm-payment');
+                ->middleware(['abilities:transactions-confirm-payment', 'api_step_up'])->name('api.transactions.confirm-payment');
             Route::patch('/transactions/{transaction}/delivery', [V1TransactionController::class, 'updateDelivery'])->name('api.transactions.delivery.update');
         });
 
@@ -223,11 +224,15 @@ Route::prefix('v1')->group(function () {
 
         Route::middleware('abilities:sales-returns-access')->group(function () {
             Route::get('/sales-returns', [V1SalesReturnController::class, 'listReturns'])->name('api.sales-returns.index');
-            Route::get('/sales-returns/create/{transaction}', [V1SalesReturnController::class, 'createFor'])->name('api.sales-returns.create');
+            Route::get('/sales-returns/create/{transaction}', [V1SalesReturnController::class, 'createFor'])
+                ->middleware('abilities:sales-returns-create')->name('api.sales-returns.create');
             Route::get('/sales-returns/{salesReturn}', [V1SalesReturnController::class, 'showReturn'])->name('api.sales-returns.show');
-            Route::post('/sales-returns', [V1SalesReturnController::class, 'createReturn'])->name('api.sales-returns.store');
-            Route::put('/sales-returns/{salesReturn}', [V1SalesReturnController::class, 'updateReturn'])->name('api.sales-returns.update');
-            Route::post('/sales-returns/{salesReturn}/complete', [V1SalesReturnController::class, 'completeReturn'])->name('api.sales-returns.complete');
+            Route::post('/sales-returns', [V1SalesReturnController::class, 'createReturn'])
+                ->middleware('abilities:sales-returns-create')->name('api.sales-returns.store');
+            Route::put('/sales-returns/{salesReturn}', [V1SalesReturnController::class, 'updateReturn'])
+                ->middleware('abilities:sales-returns-create')->name('api.sales-returns.update');
+            Route::post('/sales-returns/{salesReturn}/complete', [V1SalesReturnController::class, 'completeReturn'])
+                ->middleware('abilities:sales-returns-complete')->name('api.sales-returns.complete');
         });
 
         Route::middleware('abilities:discounts-approve')->group(function () {
@@ -256,6 +261,8 @@ Route::prefix('v1')->group(function () {
             Route::get('/rentals/summary', [V1RentalController::class, 'summary'])->middleware('feature:rentals')->name('api.rentals.summary');
             Route::get('/rentals/{rental}', [V1RentalController::class, 'show'])->middleware('feature:rentals')->name('api.rentals.show');
             Route::get('/rentals/{rental}/contract', [V1RentalController::class, 'contract'])->middleware('feature:rentals')->name('api.rentals.contract');
+            Route::get('/rentals/{rental}/ticket', [V1RentalController::class, 'ticket'])->middleware('feature:rentals')->name('api.rentals.ticket');
+            Route::post('/rentals/{rental}/ticket/network', [V1RentalController::class, 'ticketNetwork'])->middleware('feature:rentals')->name('api.rentals.ticket.network');
         });
         Route::post('/rentals/units', [V1RentalController::class, 'storeUnit'])->middleware(['feature:rentals', 'abilities:rentals-create'])->name('api.rentals.units.store');
         Route::match(['put', 'patch'], '/rentals/units/{unit}', [V1RentalController::class, 'updateUnit'])->middleware(['feature:rentals', 'abilities:rentals-update'])->name('api.rentals.units.update');
@@ -281,8 +288,10 @@ Route::prefix('v1')->group(function () {
         // Inventory: stock transfers
         Route::middleware('abilities:stock-transfers-access')->group(function () {
             Route::get('/stock-transfers', [V1StockTransferController::class, 'listTransfers'])->name('api.stock-transfers.index');
-            Route::get('/stock-transfers/create', [V1StockTransferController::class, 'createData'])->name('api.stock-transfers.create');
-            Route::post('/stock-transfers', [V1StockTransferController::class, 'storeTransfer'])->name('api.stock-transfers.store');
+            Route::get('/stock-transfers/create', [V1StockTransferController::class, 'createData'])
+                ->middleware('abilities:stock-transfers-create')->name('api.stock-transfers.create');
+            Route::post('/stock-transfers', [V1StockTransferController::class, 'storeTransfer'])
+                ->middleware('abilities:stock-transfers-create')->name('api.stock-transfers.store');
             Route::get('/stock-transfers/{stockTransfer}', [V1StockTransferController::class, 'showTransfer'])->name('api.stock-transfers.show');
             Route::post('/stock-transfers/{stockTransfer}/send', [V1StockTransferController::class, 'sendTransfer'])
                 ->middleware('abilities:stock-transfers-send')->name('api.stock-transfers.send');
@@ -420,7 +429,6 @@ Route::prefix('v1')->group(function () {
             Route::get('/crm-reminders', [V1CrmReminderController::class, 'listReminders'])->name('api.crm-reminders.index');
         });
 
-
         // Admin: outbound webhooks (event API)
         Route::get('/webhooks', [V1WebhookEndpointController::class, 'index'])->middleware('abilities:webhooks-access')->name('api.webhooks.index');
         Route::post('/webhooks', [V1WebhookEndpointController::class, 'store'])->middleware('abilities:webhooks-create')->name('api.webhooks.store');
@@ -462,17 +470,19 @@ Route::prefix('v1')->group(function () {
         Route::get('/settings/payments', [V1PaymentSettingController::class, 'editPaymentSettings'])->middleware('abilities:payment-settings-access')->name('api.settings.payments.show');
         Route::put('/settings/payments', [V1PaymentSettingController::class, 'updatePaymentSettings'])->middleware(['abilities:payment-settings-update', 'api_step_up'])->name('api.settings.payments.update');
 
-        // Admin: store/target/printer/loyalty settings
-        Route::middleware('abilities:dashboard-access')->group(function () {
-            Route::get('/settings/target', [V1SettingController::class, 'showTarget'])->middleware('feature:seller_targets')->name('api.settings.target.show');
-            Route::post('/settings/target', [V1SettingController::class, 'updateTarget'])->middleware('feature:seller_targets')->name('api.settings.target.update');
-            Route::get('/settings/store', [V1SettingController::class, 'storeProfile'])->name('api.settings.store.show');
-            Route::post('/settings/store', [V1SettingController::class, 'updateStoreProfile'])->name('api.settings.store.update');
-            Route::get('/settings/printer', [V1SettingController::class, 'showPrinter'])->name('api.settings.printer.show');
-            Route::post('/settings/printer', [V1SettingController::class, 'updatePrinter'])->name('api.settings.printer.update');
-            Route::get('/settings/loyalty', [V1SettingController::class, 'showLoyalty'])->name('api.settings.loyalty.show');
-            Route::post('/settings/loyalty', [V1SettingController::class, 'updateLoyalty'])->name('api.settings.loyalty.update');
-        });
+        // Admin: store/target/printer/loyalty settings (permiso propio, P0-6;
+        // dashboard-access lo tiene el cajero y no basta)
+        Route::get('/settings/target', [V1SettingController::class, 'showTarget'])->middleware(['feature:seller_targets', 'abilities:store-settings-access'])->name('api.settings.target.show');
+        Route::post('/settings/target', [V1SettingController::class, 'updateTarget'])->middleware(['feature:seller_targets', 'abilities:store-settings-update'])->name('api.settings.target.update');
+        Route::get('/settings/store', [V1SettingController::class, 'storeProfile'])->middleware('abilities:store-settings-access')->name('api.settings.store.show');
+        Route::post('/settings/store', [V1SettingController::class, 'updateStoreProfile'])->middleware('abilities:store-settings-update')->name('api.settings.store.update');
+        Route::get('/settings/printer', [V1SettingController::class, 'showPrinter'])->middleware('abilities:store-settings-access')->name('api.settings.printer.show');
+        Route::post('/settings/printer', [V1SettingController::class, 'updatePrinter'])->middleware('abilities:store-settings-update')->name('api.settings.printer.update');
+        Route::get('/settings/loyalty', [V1SettingController::class, 'showLoyalty'])->middleware('abilities:store-settings-access')->name('api.settings.loyalty.show');
+        Route::post('/settings/loyalty', [V1SettingController::class, 'updateLoyalty'])->middleware('abilities:store-settings-update')->name('api.settings.loyalty.update');
+        // Series/folios por sucursal (prefijo + siguiente número por tipo)
+        Route::get('/settings/document-series', [V1DocumentSeriesController::class, 'index'])->middleware('abilities:store-settings-access')->name('api.settings.document-series.index');
+        Route::put('/settings/document-series/{warehouse}/{type}', [V1DocumentSeriesController::class, 'update'])->middleware('abilities:store-settings-update')->name('api.settings.document-series.update');
 
         // Admin: whatsapp settings
         Route::middleware('abilities:whatsapp-settings-access')->group(function () {

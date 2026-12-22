@@ -10,11 +10,12 @@ import PrintInvoiceView from "@/Components/Receipt/PrintInvoiceView";
 import PrintPaymentModal from "@/Components/Receipt/PrintPaymentModal";
 import { useAuthorization } from "@/Utils/authorization";
 import {
-    hasCachedPrinter,
-    kickDrawer,
-    printReceipt,
+    NoThermalPrinterError,
+    hasGrantedPrinter,
+    printReceiptDirect,
     setPrinterMode,
 } from "@/Utils/escpos";
+import { getLocalCaja, resolveTicketFormat } from "@/Utils/ticketFormat";
 import toast from "react-hot-toast";
 import {
     formatCurrency,
@@ -37,7 +38,11 @@ export default function Print({ transaction }) {
     const canConfirmPayment = can("transactions-confirm-payment");
 
     const printerMode = printerSettings?.mode === "network" ? "network" : "usb";
-    const isNetworkPrinter = printerMode === "network";
+    const localCaja = getLocalCaja();
+    const ticketFormat = resolveTicketFormat(
+        printerSettings?.ticketFormats || printerSettings?.ticketFormat,
+        localCaja
+    );
 
     useEffect(() => {
         setPrinterMode(printerMode);
@@ -183,6 +188,10 @@ export default function Print({ transaction }) {
             store_name: store.name,
             store_address: store.address,
             store_phone: store.phone,
+            branch_name: printerSettings?.outletName || null,
+            logo_url: store.logo,
+            header_text: ticketFormat.header_text || storeProfile?.ticketHeader || "",
+            footer_text: ticketFormat.footer_text || storeProfile?.ticketFooter || "",
             invoice: transaction.invoice,
             created_at: `${formatDate(transaction.created_at)}, ${formatTime(transaction.created_at)}`,
             cashier: transaction.cashier?.name,
@@ -211,6 +220,9 @@ export default function Print({ transaction }) {
             grand_total: Number(transaction.grand_total || 0),
             payment_method_label: paymentMethodLabel,
             cash_received: isNonCash ? null : Number(transaction.cash || 0),
+            is_cash:
+                !isNonCash ||
+                (transaction.tenders || []).some((tender) => tender.method === "cash"),
             change: Number(transaction.change || 0),
             note: transaction.note,
             footer: t("receipt.thankYouExclaim"),
@@ -225,11 +237,17 @@ export default function Print({ transaction }) {
         voucherDiscountTotal,
         paymentMethodLabel,
         isNonCash,
+        printerSettings?.outletName,
+        storeProfile?.ticketHeader,
+        storeProfile?.ticketFooter,
+        ticketFormat.header_text,
+        ticketFormat.footer_text,
         t,
     ]);
 
-    const openThermalFallback = async (popup) => {
-        const target = popup || window.open("", "_blank", "width=400,height=600");
+    // Respaldo SOLO cuando no hay térmica conectada: diálogo del navegador.
+    const openThermalFallback = async () => {
+        const target = window.open("", "_blank", "width=400,height=600");
         if (!target) {
             throw new Error(t("transactions.popupBlocked"));
         }
@@ -253,81 +271,71 @@ export default function Print({ transaction }) {
     const networkOptions = {
         networkRoute: "transactions.print.network",
         invoice: transaction?.invoice,
+        payload: { caja: localCaja || null },
+        format: ticketFormat,
     };
 
     const handleThermalPrint = async () => {
-        const paperSize = printMode === "thermal58" ? "58mm" : "80mm";
-
-        // Network mode prints server-side; the browser dialog fallback is usb-only.
-        if (isNetworkPrinter) {
-            try {
-                await printReceipt(receiptData, paperSize, networkOptions);
-                toast.success(t("transactions.printedToThermal"));
-                if (!isNonCash) {
-                    await kickDrawer(networkOptions).catch((error) => {
-                        const message = error instanceof Error ? error.message : "";
-                        toast.error(t("transactions.drawerOpenFailed", { message }));
-                    });
-                }
-            } catch (error) {
-                const message = error instanceof Error ? error.message : "";
-                toast.error(message || t("transactions.printPreviewFailed"));
-            }
-
-            return;
-        }
-
-        const fallbackWindow = window.open("", "_blank", "width=400,height=600");
-
+        // El tamaño lo define el formato de la caja/sucursal; la pestaña
+        // 58/80 solo cambia la vista previa si el usuario la tocó.
+        const format =
+            printMode === "thermal58" || printMode === "thermal80"
+                ? {
+                      ...ticketFormat,
+                      paper_size: (printMode === "thermal58"
+                          ? "58mm"
+                          : "80mm") as "58mm" | "80mm",
+                      chars_per_line: 0,
+                  }
+                : ticketFormat;
         try {
-            await printReceipt(receiptData, paperSize);
-            fallbackWindow?.close();
+            // Directo a la térmica (red o WebUSB), sin página de impresión.
+            await printReceiptDirect(receiptData, {
+                ...networkOptions,
+                format,
+                allowRequest: true,
+            });
             toast.success(t("transactions.printedToThermal"));
-            if (!isNonCash) {
-                await kickDrawer().catch((error) => {
-                    const message = error instanceof Error ? error.message : "";
-                    toast.error(t("transactions.drawerOpenFailed", { message }));
-                });
-            }
         } catch (error) {
-            const message = error instanceof Error ? error.message : "";
-            toast.error(t("transactions.openingPrintDialog", { message }));
-            try {
-                await openThermalFallback(fallbackWindow);
-            } catch (fallbackError) {
-                const message = fallbackError instanceof Error ? fallbackError.message : "";
-                toast.error(message || t("transactions.printPreviewFailed"));
+            if (error instanceof NoThermalPrinterError) {
+                toast.error(t("receipt.noThermalFallback"));
+                try {
+                    await openThermalFallback();
+                } catch (fallbackError) {
+                    const message =
+                        fallbackError instanceof Error ? fallbackError.message : "";
+                    toast.error(message || t("transactions.printPreviewFailed"));
+                }
+                return;
             }
+            const message = error instanceof Error ? error.message : "";
+            toast.error(message || t("transactions.printPreviewFailed"));
         }
     };
 
     useEffect(() => {
         if (!printerSettings?.autoPrint) return;
-        if (!isNetworkPrinter && !hasCachedPrinter()) return;
         if (!transaction?.details?.length) return;
         if (showQris) return;
         (async () => {
+            if (!(await hasGrantedPrinter())) {
+                toast.error(t("receipt.connectThermal"));
+                return;
+            }
             try {
-                if (isNetworkPrinter) {
-                    await printReceipt(receiptData, printerSettings.paperSize, networkOptions);
-                } else {
-                    await printReceipt(receiptData, printerSettings.paperSize);
-                }
+                await printReceiptDirect(receiptData, networkOptions);
                 toast.success(t("transactions.printedAuto"));
-                if (!isNonCash) {
-                    await (isNetworkPrinter
-                        ? kickDrawer(networkOptions)
-                        : kickDrawer()).catch((error) => {
-                        toast.error(t("transactions.drawerOpenFailed", { message: error.message }));
-                    });
-                }
             } catch (error) {
+                if (error instanceof NoThermalPrinterError) {
+                    toast.error(t("receipt.connectThermal"));
+                    return;
+                }
                 const message = error instanceof Error ? error.message : "";
                 toast.error(t("transactions.autoPrintFailed", { message }));
             }
         })();
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [transaction?.id, printerSettings?.autoPrint, receiptData, isNetworkPrinter]);
+    }, [transaction?.id, printerSettings?.autoPrint]);
 
     const handleConfirmPayment = () => {
         setIsConfirming(true);
@@ -388,6 +396,9 @@ export default function Print({ transaction }) {
                                         storePhone={store.phone}
                                         storeEmail={store.email}
                                         storeWebsite={store.website}
+                                        format={ticketFormat}
+                                        storeLogo={store.logo}
+                                        branchName={printerSettings?.outletName}
                                     />
                                 ) : (
                                     <ThermalReceipt58mm
@@ -396,6 +407,9 @@ export default function Print({ transaction }) {
                                         storePhone={store.phone}
                                         storeEmail={store.email}
                                         storeWebsite={store.website}
+                                        format={ticketFormat}
+                                        storeLogo={store.logo}
+                                        branchName={printerSettings?.outletName}
                                     />
                                 )}
                             </div>

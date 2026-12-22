@@ -13,6 +13,7 @@ import Select from '@/Themes/Modern/Components/UI/Select';
 import { IconArrowLeft, IconCheck, IconDeviceFloppy } from '@tabler/icons-react';
 import { formatCurrency, formatDateTime } from '@/Utils/format';
 import { salesReturnStatus, statusMeta } from '@/Utils/status';
+import { salesReturnPreview } from '@/Utils/salesReturnPreview';
 import { modernTone } from '@/Utils/modernTone';
 import toast from 'react-hot-toast';
 import { useTranslation } from 'react-i18next';
@@ -57,6 +58,7 @@ export default function SalesReturnForm({
                 restock_to_inventory: detail.draft_item?.restock_to_inventory ?? true,
                 exchange_product_id: detail.draft_item?.exchange_product_id ?? null,
                 exchange_qty: detail.draft_item?.exchange_qty ?? 0,
+                exchange_unit_price: detail.draft_item?.exchange_unit_price ?? null,
             })),
         [transaction.details],
     );
@@ -96,7 +98,6 @@ export default function SalesReturnForm({
                 exchange_qty: 0,
             };
             const qtyReturn = Number(current.qty_return || 0);
-            const subtotal = qtyReturn * Number(detail.price || 0);
             const exchangeQty = Number(current.exchange_qty || 0);
 
             return {
@@ -106,7 +107,7 @@ export default function SalesReturnForm({
                 restock_to_inventory: Boolean(current.restock_to_inventory),
                 exchange_product_id: current.exchange_product_id ?? null,
                 exchange_qty: exchangeQty,
-                subtotal,
+                exchange_unit_price: current.exchange_unit_price ?? null,
             };
         });
     }, [form.data.items, transaction.details]);
@@ -114,29 +115,14 @@ export default function SalesReturnForm({
     const summary = useMemo(() => {
         const selectedItems = itemStates.filter((item) => item.qty_return > 0);
         const totalItems = selectedItems.reduce((carry, item) => carry + item.qty_return, 0);
-        const exchangeTotal = selectedItems.reduce((carry, item) => {
-            const product = (transaction.exchange_products || []).find(
-                (candidate) => candidate.id === item.exchange_product_id,
-            );
-
-            return carry + item.exchange_qty * (Number(product?.sell_price || 0) - Number(item.price || 0));
-        }, 0);
-        const totalAmount =
-            selectedItems.reduce((carry, item) => carry + item.subtotal, 0) + exchangeTotal;
+        // Misma fórmula del servidor (SalesReturnService): prorrateo del
+        // total de línea neto de descuentos de orden, acumulado contra
+        // devoluciones previas, menos reemplazo topado a sell_price.
+        const preview = salesReturnPreview(transaction, selectedItems);
         const restockQty = selectedItems.reduce(
             (carry, item) => carry + (item.restock_to_inventory ? item.qty_return : 0),
             0,
         );
-
-        let receivableAfter = null;
-        let settlementAmount = 0;
-
-        if (transaction.payment_method === 'pay_later' && transaction.receivable) {
-            receivableAfter = Math.max(0, Number(transaction.receivable.total || 0) - totalAmount);
-            settlementAmount = Math.max(0, Number(transaction.receivable.paid || 0) - receivableAfter);
-        } else if (transaction.payment_status === 'paid') {
-            settlementAmount = totalAmount;
-        }
 
         const effectiveReturnType =
             !transaction.customer && form.data.return_type === 'store_credit'
@@ -146,29 +132,28 @@ export default function SalesReturnForm({
         return {
             selectedItemsCount: selectedItems.length,
             totalItems,
-            totalAmount,
+            totalAmount: preview.totalAmount,
+            subtotalByDetail: preview.subtotalByDetail,
             restockQty,
-            receivableAfter,
-            refundAmount: effectiveReturnType === 'refund_cash' ? settlementAmount : 0,
-            creditedAmount: effectiveReturnType === 'store_credit' ? settlementAmount : 0,
+            receivableAfter: preview.receivableAfter,
+            refundAmount: effectiveReturnType === 'refund_cash' ? preview.settlementAmount : 0,
+            creditedAmount: effectiveReturnType === 'store_credit' ? preview.settlementAmount : 0,
             hasSelectedItems: selectedItems.length > 0,
         };
-    }, [
-        itemStates,
-        form.data.return_type,
-        transaction.customer,
-        transaction.exchange_products,
-        transaction.payment_method,
-        transaction.payment_status,
-        transaction.receivable,
-    ]);
+    }, [itemStates, form.data.return_type, transaction]);
 
     const updateItem = (transactionDetailId, key, value) => {
         form.setData(
             'items',
             form.data.items.map((item) =>
                 item.transaction_detail_id === transactionDetailId
-                    ? { ...item, [key]: value }
+                    ? {
+                          ...item,
+                          [key]: value,
+                          // Otro reemplazo: el precio negociado del
+                          // anterior no aplica; manda su sell_price.
+                          ...(key === 'exchange_product_id' ? { exchange_unit_price: null } : {}),
+                      }
                     : item,
             ),
         );
@@ -362,7 +347,7 @@ export default function SalesReturnForm({
                                                 <span className="text-sm text-[var(--m-faint)]">{item.exchange_qty || '-'}</span>
                                             )}
                                         </Table.Td>
-                                        <Table.Td>{formatCurrency(item.subtotal)}</Table.Td>
+                                        <Table.Td>{formatCurrency(summary.subtotalByDetail.get(item.id) ?? 0)}</Table.Td>
                                     </Table.Tr>
                                 ))}
                             </Table.Tbody>

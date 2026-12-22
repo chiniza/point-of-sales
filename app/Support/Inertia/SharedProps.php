@@ -15,6 +15,7 @@ use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
 use App\Services\PayableAgingService;
 use App\Services\ReceivableService;
+use App\Services\TicketFormatService;
 use App\Support\Appearance\Appearance;
 use App\Support\ProductionSecurityBaseline;
 use Closure;
@@ -249,7 +250,6 @@ class SharedProps
         });
     }
 
-
     private function storeProfile(?Outlet $outlet): array
     {
         $storeProfile = [
@@ -266,14 +266,16 @@ class SharedProps
             return $storeProfile;
         }
 
-        $logo = Setting::getForOutlet('store_logo', $outlet);
-        if ($logo && ! str_starts_with($logo, 'http') && ! str_starts_with($logo, '/storage')) {
-            $logo = asset('storage/'.ltrim($logo, '/'));
-        }
+        $asset = fn ($path) => $path && ! str_starts_with($path, 'http') && ! str_starts_with($path, '/storage')
+            ? asset('storage/'.ltrim($path, '/'))
+            : $path;
+        $logo = $asset(Setting::getForOutlet('store_logo', $outlet));
+        $icon = $asset(Setting::get('brand_icon') ?: Setting::get('brand_favicon'));
 
         return [
             'name' => Setting::get('brand_app_name') ?: Setting::getForOutlet('store_name', $outlet, config('app.name', 'Tienda')),
             'logo' => $logo,
+            'icon' => $icon,
             'address' => Setting::getForOutlet('store_address', $outlet, ''),
             'phone' => Setting::getForOutlet('store_phone', $outlet, ''),
             'email' => Setting::getForOutlet('store_email', $outlet, ''),
@@ -281,7 +283,7 @@ class SharedProps
             'city' => Setting::getForOutlet('store_city', $outlet, ''),
             'primaryColor' => Setting::get('brand_primary_color', '#0053E2'),
             'accentColor' => Setting::get('brand_accent_color', '#FF7700'),
-            'favicon' => Setting::get('brand_favicon'),
+            'favicon' => $icon,
             'loginTitle' => Setting::get('brand_login_title', ''),
             'loginSubtitle' => Setting::get('brand_login_subtitle', ''),
             'ticketHeader' => Setting::get('brand_ticket_header', ''),
@@ -301,12 +303,19 @@ class SharedProps
             ];
         }
 
+        $ticketFormats = app(TicketFormatService::class)->allForOutlet($outlet);
+
         return [
             'autoPrint' => Setting::getBoolForOutlet('printer_auto_print', $outlet, false),
-            'paperSize' => Setting::getForOutlet('printer_paper_size', $outlet, '80mm'),
+            'paperSize' => $ticketFormats['default']['paper_size'],
             'mode' => Setting::getForOutlet('printer_mode', $outlet, 'usb'),
             'host' => Setting::getForOutlet('printer_host', $outlet),
             'port' => (int) Setting::getForOutlet('printer_port', $outlet, 9100),
+            'outletId' => $outlet?->id,
+            'outletName' => $outlet?->name,
+            // El navegador resuelve el perfil de SU caja (localStorage).
+            'ticketFormat' => $ticketFormats['default'],
+            'ticketFormats' => $ticketFormats,
         ];
     }
 

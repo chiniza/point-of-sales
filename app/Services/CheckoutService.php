@@ -7,9 +7,12 @@ use App\Models\Cart;
 use App\Models\Product;
 use App\Models\ProductBatch;
 use App\Models\ProductWarehouse;
+use App\Models\Quotation;
 use App\Models\Receivable;
+use App\Models\Setting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
+use App\Models\User;
 use App\Support\Checkout\CheckoutContext;
 use App\Support\Checkout\CheckoutResult;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,22 +41,39 @@ class CheckoutService
                 lockForUpdate: true,
             );
 
-            $carts = Cart::with(['product'])
+            $carts = Cart::with(['product.units'])
                 ->where('cashier_id', $ctx->userId)
                 ->active()
                 ->when($ctx->onlyCartIds, fn ($q, $ids) => $q->whereIn('id', $ids))
+                ->orderBy('id')
+                ->lockForUpdate()
                 ->get();
 
             if ($carts->isEmpty()) {
                 abort(422, 'Carrito vacío.');
             }
 
+            $this->validateCartLines($carts);
+
+            // Cotización (P0-3): lock + revalidación completa al
+            // cobrar. El descuento sale de la cotización bloqueada,
+            // nunca del input/query editable del POS; un descuento
+            // manual distinto en el request se ignora en esta venta.
+            $quotation = $this->quotationService->lockAndValidateForCheckout(
+                $carts,
+                $ctx->customer,
+                $activeShift->warehouse_id,
+            );
+            $manualDiscount = $quotation
+                ? (int) $quotation->discount
+                : max(0, $ctx->manualDiscount);
+
             $pricingPreview = $this->pricingService->previewCart($carts, $ctx->customer, null, $ctx->outlet);
             $checkoutPreview = $this->loyaltyService->previewCheckout(
                 $pricingPreview,
                 $ctx->customer,
                 [
-                    'manual_discount' => $ctx->manualDiscount,
+                    'manual_discount' => $manualDiscount,
                     'shipping_cost' => ($ctx->delivery['delivery_type'] ?? null) === 'local' ? 0 : $ctx->shippingCost,
                     'redeem_points' => $ctx->requestedRedeemPoints,
                     'voucher' => $ctx->voucher,
@@ -67,6 +87,16 @@ class CheckoutService
             $loyaltyDiscount = (int) data_get($checkoutPreview, 'summary.loyalty_discount_total', 0);
             $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
+
+            // Tope de descuento manual ANTES de cobrar (P0-7): o está
+            // dentro del tope, o lo autoriza quien puede aprobar
+            // descuentos; ya no se cobra primero y se aprueba después.
+            $discountApproverId = $this->assertManualDiscountAllowed(
+                $appliedManualDiscount,
+                $subtotalAfterPromo,
+                $ctx->userId,
+                $quotation,
+            );
 
             if ($ctx->isPayLater) {
                 if (! $ctx->customer || ! $ctx->customer->allowsCredit()) {
@@ -110,10 +140,17 @@ class CheckoutService
                 'cashier_shift_id' => $activeShift->id,
                 'warehouse_id' => $activeShift->warehouse_id,
                 'customer_id' => $ctx->customer?->id,
-                'invoice' => 'TRX-'.strtoupper(Str::random(10)),
+                // Folio de la serie de ticket de venta de la sucursal
+                // del turno (atómico, con lock, dentro de esta misma
+                // transacción). Sin sucursal: folio aleatorio legado.
+                'invoice' => app(DocumentSeriesService::class)->allocate('venta', $activeShift->warehouse_id)
+                    ?? 'TRX-'.strtoupper(Str::random(10)),
                 'cash' => $ctx->useTenders ? $tenderCash : $ctx->cashAmount,
                 'change' => $ctx->useTenders ? $tenderChange : max(0, $ctx->cashAmount - $grandTotal),
                 'discount' => $appliedManualDiscount,
+                'discount_approval_status' => $discountApproverId ? 'approved' : null,
+                'discount_approved_by' => $discountApproverId,
+                'discount_approved_at' => $discountApproverId ? now() : null,
                 'loyalty_points_redeemed' => (int) data_get($checkoutPreview, 'summary.applied_redeem_points', 0),
                 'loyalty_discount_total' => $loyaltyDiscount,
                 'customer_voucher_discount' => $voucherDiscount,
@@ -156,7 +193,6 @@ class CheckoutService
             // convertida y ligada a esta transacción.
             $this->quotationService->markConverted($carts->pluck('quotation_id'), $transaction);
 
-
             Cart::where('cashier_id', $ctx->userId)
                 ->active()
                 ->when($ctx->onlyCartIds, fn ($q, $ids) => $q->whereIn('id', $ids))
@@ -168,6 +204,7 @@ class CheckoutService
                 Receivable::create([
                     'customer_id' => $ctx->customer?->id,
                     'transaction_id' => $transaction->id,
+                    'warehouse_id' => $activeShift->warehouse_id,
                     'invoice' => $transaction->invoice,
                     'total' => $grandTotal,
                     'paid' => 0,
@@ -176,7 +213,9 @@ class CheckoutService
                 ]);
             }
 
-            $needsDiscountApproval = $appliedManualDiscount > 0 && $transaction->needsDiscountApproval();
+            // El descuento ya pasó el tope/aprobación previa arriba:
+            // nunca queda pendiente de aprobación después de cobrar.
+            $needsDiscountApproval = false;
 
             return new CheckoutResult(
                 transaction: $transaction->fresh(['customer']),
@@ -220,7 +259,7 @@ class CheckoutService
                 'product_id' => $cart->product_id,
                 'unit_id' => $cart->unit_id,
                 'conversion_factor' => $cart->conversion_factor,
-                'qty' => $cart->qty,
+                'qty' => (int) $cart->qty,
                 'note' => $cart->note,
                 'base_unit_price' => $baseUnitPrice,
                 'unit_price' => $unitPrice,
@@ -233,18 +272,16 @@ class CheckoutService
                 'pricing_group_label' => data_get($pricingItem, 'pricing_group_label'),
             ]);
 
-
             $product = Product::find($cart->product_id);
 
             // HPP follows base-unit cost: cart qty is in the selling unit, buy_price is per base unit.
             if ($product->is_composite) {
                 $totalBuyPrice = $product->components->sum(
                     fn ($component) => $component->buy_price * (float) $component->pivot->qty
-                ) * $cart->qty;
+                ) * $cart->qty * (float) ($cart->conversion_factor ?? 1);
             } else {
                 $totalBuyPrice = $product->buy_price * $cart->qty * (float) ($cart->conversion_factor ?? 1);
             }
-
 
             $lineShare = $subtotalAfterPromo > 0 ? $lineTotal / $subtotalAfterPromo : 0;
             $allocatedManualDiscount = (int) round($appliedManualDiscount * $lineShare);
@@ -259,14 +296,14 @@ class CheckoutService
             if ($product->is_composite) {
                 $product->load('components');
                 foreach ($product->components as $component) {
-                    $componentQty = (int) round((float) $component->pivot->qty * $cart->qty);
+                    $componentQty = (int) round((float) $component->pivot->qty * $cart->qty * (float) ($cart->conversion_factor ?? 1));
                     $pw = $warehouseId
                         ? ProductWarehouse::where([
                             'product_id' => $component->id,
                             'warehouse_id' => $warehouseId,
                         ])->lockForUpdate()->first()
                         : null;
-                    $available = $pw ? (int) $pw->stock : (int) $component->stock;
+                    $available = $this->availableStock($pw, $warehouseId, (int) $component->stock);
                     if ($available < $componentQty) {
                         throw ValidationException::withMessages([
                             'stock' => "Existencia del componente {$component->title} es insuficiente. Disponible: {$available}.",
@@ -300,7 +337,7 @@ class CheckoutService
                         'warehouse_id' => $warehouseId,
                     ])->lockForUpdate()->first()
                     : null;
-                $available = $pw ? (int) $pw->stock : (int) $product->stock;
+                $available = $this->availableStock($pw, $warehouseId, (int) $product->stock);
                 if ($available < $baseQty) {
                     throw ValidationException::withMessages([
                         'stock' => "Existencia {$product->title} es insuficiente. Disponible: {$available}.",
@@ -364,5 +401,149 @@ class CheckoutService
                 }
             }
         }
+    }
+
+    /**
+     * Stock vendible en la sucursal del turno (P0-4): sin fila
+     * product_warehouse en esa sucursal el disponible es 0, nunca el
+     * agregado global (que incluye stock de la otra sucursal). Solo
+     * un turno legado sin almacén usa el global, porque no hay
+     * sucursal contra la cual validar.
+     */
+    private function availableStock(?ProductWarehouse $pivot, ?int $warehouseId, int $globalStock): int
+    {
+        return $warehouseId ? (int) ($pivot?->stock ?? 0) : $globalStock;
+    }
+
+    /**
+     * Cantidades cobrables según el modelo (P0-8): carts.qty,
+     * transaction_details.qty y el stock son enteros, así que una
+     * cantidad fraccionaria (0.5, 1.9) o una conversión que no da
+     * piezas enteras se rechaza antes de cobrar en vez de cobrar
+     * $0/1 y descontar 2. La unidad y su conversión deben ser las
+     * configuradas para el producto (no editables en el carrito).
+     */
+    private function validateCartLines($carts): void
+    {
+        foreach ($carts as $cart) {
+            $product = $cart->product;
+            if (! $product) {
+                throw ValidationException::withMessages([
+                    'cart' => 'Hay un producto que ya no existe en el catálogo. Quítalo del carrito.',
+                ]);
+            }
+
+            $qty = (float) $cart->qty;
+            if ($qty <= 0 || abs($qty - round($qty)) > 0.000001) {
+                throw ValidationException::withMessages([
+                    'qty' => "La cantidad de {$product->title} debe ser un número entero mayor a cero.",
+                ]);
+            }
+
+            $factor = (float) ($cart->conversion_factor ?? 1);
+            if ($factor <= 0) {
+                throw ValidationException::withMessages([
+                    'qty' => "La unidad de venta de {$product->title} no es válida. Quítalo del carrito y vuelve a agregarlo.",
+                ]);
+            }
+
+            if ($cart->unit_id) {
+                $unit = $product->relationLoaded('units')
+                    ? $product->units->firstWhere('id', (int) $cart->unit_id)
+                    : $product->units()->whereKey($cart->unit_id)->first();
+                if (! $unit || abs((float) $unit->pivot->conversion_factor - $factor) > 0.0001) {
+                    throw ValidationException::withMessages([
+                        'qty' => "La unidad de venta de {$product->title} no coincide con la configurada. Quítalo del carrito y vuelve a agregarlo.",
+                    ]);
+                }
+            }
+
+            if ($product->is_composite) {
+                $product->loadMissing('components');
+                foreach ($product->components as $component) {
+                    $needed = (float) $component->pivot->qty * $qty * $factor;
+                    if (abs($needed - round($needed)) > 0.000001) {
+                        throw ValidationException::withMessages([
+                            'qty' => "La cantidad de {$product->title} no da piezas enteras de sus componentes.",
+                        ]);
+                    }
+                }
+            } elseif (abs($qty * $factor - round($qty * $factor)) > 0.000001) {
+                throw ValidationException::withMessages([
+                    'qty' => "La cantidad de {$product->title} en esa unidad no da piezas enteras. Vende piezas completas o la unidad completa.",
+                ]);
+            }
+        }
+    }
+
+    /**
+     * Tope seguro de descuento manual, antes de cobrar (P0-7).
+     *
+     * - Config existente: discount_approval_threshold (monto) y
+     *   discount_approval_percent_threshold (% del subtotal después
+     *   de promociones) son el máximo sin aprobación previa; si
+     *   están configurados, mandan ellos.
+     * - Default conservador documentado: sin configuración (ambos
+     *   en 0, como nace el sistema) el máximo sin aprobación es
+     *   10% del subtotal. Antes era ilimitado hasta 100%.
+     * - Quien tiene el permiso discounts-approve (gerente/super-admin
+     *   en los roles sembrados) puede autorizar arriba del tope al
+     *   cobrar; en una cotización también cuenta como aprobación
+     *   previa que quien la creó tenga ese permiso.
+     *
+     * Devuelve el id de quien autorizó si el descuento rebasó el
+     * tope pero quedó aprobado (se registra en la transacción), o
+     * null si estaba dentro del tope.
+     */
+    private function assertManualDiscountAllowed(int $appliedDiscount, int $subtotalAfterPromo, int $userId, ?Quotation $quotation): ?int
+    {
+        if ($appliedDiscount <= 0) {
+            return null;
+        }
+
+        $amountCap = Setting::getInt('discount_approval_threshold', 0);
+        $percentCap = Setting::getInt('discount_approval_percent_threshold', 0);
+        if ($amountCap <= 0 && $percentCap <= 0) {
+            $percentCap = 10;
+        }
+
+        $percent = $subtotalAfterPromo > 0
+            ? $appliedDiscount / $subtotalAfterPromo * 100
+            : 100.0;
+        $overAmount = $amountCap > 0 && $appliedDiscount > $amountCap;
+        $overPercent = $percentCap > 0 && $percent > $percentCap + 0.000001;
+
+        if (! $overAmount && ! $overPercent) {
+            return null;
+        }
+
+        if ($this->canApproveDiscount($userId)) {
+            return $userId;
+        }
+        if ($quotation?->created_by && $this->canApproveDiscount((int) $quotation->created_by)) {
+            return (int) $quotation->created_by;
+        }
+
+        $caps = [];
+        if ($amountCap > 0) {
+            $caps[] = 'máximo $'.number_format($amountCap);
+        }
+        if ($percentCap > 0) {
+            $caps[] = 'máximo '.$percentCap.'% del subtotal';
+        }
+
+        throw ValidationException::withMessages([
+            'discount' => 'El descuento de $'.number_format($appliedDiscount)
+                .' supera el tope sin aprobación previa ('.implode(', ', $caps).'). '
+                .'Reduce el descuento o pide a un gerente que autorice/cobre la venta.',
+        ]);
+    }
+
+    private function canApproveDiscount(int $userId): bool
+    {
+        $user = User::find($userId);
+
+        return $user !== null
+            && ($user->can('discounts-approve') || $user->hasRole(['super-admin', 'manager']));
     }
 }

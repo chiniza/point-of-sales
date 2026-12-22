@@ -2,7 +2,7 @@
     $fontFamily = "'Inter', 'Helvetica', 'Arial', sans-serif";
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="es">
 
 <head>
     <meta charset="UTF-8">
@@ -187,7 +187,7 @@
             </div>
         </td>
         <td style="width:40%; vertical-align:middle; text-align:right;">
-            <div class="badge">NOTA</div>
+            <div class="badge">REMISIÓN</div>
             <div style="font-size:25px;font-weight:700; margin-top:8px;">{{ $transaction->invoice }}</div>
             <div style="font-size:12px;color:#475569; margin-top:6px;">
                 {{ \Carbon\Carbon::parse($transaction->created_at)->format('d M Y H:i') }}
@@ -220,7 +220,8 @@
                 <div style="color:#64748b;font-weight:600;">Cajero</div>
                 <div style="font-weight:700; margin-top:2px;">{{ $transaction->cashier->name ?? '-' }}</div>
                 <div style="margin-top:6px;">
-                    <div><strong>Estado:</strong> {{ ['paid' => 'Pagado', 'pending' => 'Pendiente', 'unpaid' => 'Sin pagar', 'partial' => 'Parcial', 'failed' => 'Fallido', 'expired' => 'Vencido', 'overdue' => 'Vencido'][$transaction->payment_status] ?? $transaction->payment_status }}</div>
+                    @php $estadoPago = $transaction->payment_status?->value ?? $transaction->payment_status; @endphp
+                    <div><strong>Estado:</strong> {{ ['paid' => 'Pagado', 'pending' => 'Pendiente', 'unpaid' => 'Sin pagar', 'partial' => 'Parcial', 'failed' => 'Fallido', 'expired' => 'Vencido', 'overdue' => 'Vencido'][$estadoPago] ?? $estadoPago }}</div>
                     <div><strong>Método:</strong> {{ $transaction->payment_method }}</div>
                     @if ($transaction->receivable && $transaction->receivable->due_date)
                         <div><strong>Vencimiento:</strong> {{ $transaction->receivable->due_date }}</div>
@@ -249,7 +250,7 @@
                                 Promo: {{ $detail->pricing_group_label ?: $detail->pricing_rule_name }}
                             </div>
                         @endif
-                        @if ($detail->modifiers->isNotEmpty())
+                        @if ($detail->modifiers?->isNotEmpty())
                             @foreach ($detail->modifiers as $modifier)
                                 <div style="font-size: 10px; color: #6b7280; padding-left: 8px;">
                                     + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}$ {{ number_format(abs((int) $modifier->price_delta), 0, '.', ',') }})@endif
@@ -334,7 +335,7 @@
                     </tr>
                     @if (($transaction->tax_total ?? 0) > 0)
                         <tr>
-                            <td style="color:#475569;">PPN {{ number_format($transaction->tax_rate ?? 11, 0) }}%</td>
+                            <td style="color:#475569;">IVA {{ number_format($transaction->tax_rate ?? 11, 0) }}%</td>
                             <td class="right" style="font-weight:600;">
                                 + {{ number_format($transaction->tax_total, 0, '.', ',') }}
                             </td>

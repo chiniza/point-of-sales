@@ -1,7 +1,15 @@
 import i18n from "@/i18n";
 import axios from "axios";
+import {
+    buildTicketLines,
+    normalizeTicketFormat,
+    shouldOpenDrawer,
+    type TicketData,
+    type TicketFormat,
+} from "@/Utils/ticketFormat";
 // ponytail: raw ESC/POS byte generator — no heavy lib, 58mm/80mm + cutter + drawer kick
-// Upgrade path: image/logo support, codepage mapping if store sells non-ASCII heavy.
+// El contenido sale de buildTicketLines (ticketFormat.ts): la vista previa
+// del editor y el papel muestran exactamente las mismas líneas.
 
 const ESC = 0x1b;
 const GS = 0x1d;
@@ -10,76 +18,135 @@ function textBytes(text) {
     return Array.from(new TextEncoder().encode(text));
 }
 
-function buildReceiptBytes(data, paperSize = "80mm") {
-    const width = paperSize === "58mm" ? 32 : 48;
-    const bytes = [];
-
-    // Init: ESC @, codepage off, no upside down
-    bytes.push(ESC, 0x40);
-
-    const center = (text) => {
-        const pad = Math.max(0, Math.floor((width - text.length) / 2));
-        bytes.push(...textBytes(" ".repeat(pad) + text + "\n"));
+function receiptLabels() {
+    return {
+        seller: i18n.t("common.labels.cashier"),
+        customer: i18n.t("customers.title"),
+        type: i18n.t("common.labels.type"),
+        subtotal: i18n.t("common.labels.subtotal"),
+        discount: i18n.t("common.labels.discount"),
+        tax: i18n.t("transactions.taxLabel"),
+        shipping: i18n.t("transactions.shipping"),
+        total: i18n.t("receipt.total"),
+        pay: i18n.t("receipt.pay"),
+        cash: i18n.t("transactions.paymentMethods.cash"),
+        change: i18n.t("receipt.change"),
+        deliveryData: i18n.t("receipt.deliveryData"),
+        tracking: i18n.t("receipt.tracking"),
+        shippingCost: i18n.t("receipt.shippingCost"),
+        includedInTotal: i18n.t("receipt.includedInTotal"),
+        notIncludedInTotal: i18n.t("receipt.notIncludedInTotal"),
     };
-    const leftRight = (l, r) => {
-        const space = Math.max(1, width - l.length - r.length);
-        bytes.push(...textBytes(l + " ".repeat(space) + r + "\n"));
-    };
-    const line = () => {
-        bytes.push(...textBytes("-".repeat(width) + "\n"));
-    };
-    const emphasize = (on) => {
-        bytes.push(ESC, 0x45, on ? 0x01 : 0x00);
-    };
+}
 
-    emphasize(true);
-    center(data.store_name || "Tienda");
-    emphasize(false);
-    if (data.store_address) center(data.store_address.slice(0, width));
-    if (data.store_phone) center(`Tel: ${data.store_phone}`);
-    line();
-    leftRight(`#${data.invoice}`, data.created_at || "");
-    if (data.cashier) leftRight(i18n.t("common.labels.cashier"), data.cashier);
-    if (data.customer_name) leftRight(i18n.t("customers.title"), data.customer_name);
-    if (data.order_type_label) leftRight(i18n.t("common.labels.type"), data.order_type_label);
-    line();
-
-    for (const item of data.items || []) {
-        const name = `${item.qty}x ${item.name}`.slice(0, width);
-        bytes.push(...textBytes(name + "\n"));
-        leftRight("", data.money(item.price));
-    }
-
-    line();
-    leftRight(i18n.t("common.labels.subtotal"), data.money(data.subtotal));
-    if (data.discount_total > 0) leftRight(i18n.t("common.labels.discount"), `-${data.money(data.discount_total)}`);
-    if (data.tax_total > 0) leftRight(i18n.t("transactions.taxLabel"), data.money(data.tax_total));
-    if (data.shipping_cost > 0) leftRight(i18n.t("transactions.shipping"), data.money(data.shipping_cost));
-    emphasize(true);
-    leftRight(i18n.t("receipt.total"), data.money(data.grand_total));
-    emphasize(false);
-    line();
-    if (data.payment_method_label) leftRight(i18n.t("receipt.pay"), data.payment_method_label);
-    if (data.cash_received != null) leftRight(i18n.t("transactions.paymentMethods.cash"), data.money(data.cash_received));
-    if (data.change > 0) leftRight(i18n.t("receipt.change"), data.money(data.change));
-    if (data.delivery) {
-        line();
-        bytes.push(...textBytes(`${i18n.t("receipt.deliveryData")}: ${data.delivery.type_label || ""}\n`));
-        for (const l of [data.delivery.recipient_name, data.delivery.recipient_phone, data.delivery.street,
-            [data.delivery.colonia, data.delivery.municipio, data.delivery.estado, data.delivery.cp].filter(Boolean).join(", "),
-            data.delivery.carrier, data.delivery.tracking ? `${i18n.t("receipt.tracking")}: ${data.delivery.tracking}` : null]) {
-            if (l) bytes.push(...textBytes(String(l).slice(0, width * 2) + "\n"));
+function buildReceiptBytes(
+    data: TicketData,
+    paperSize = "80mm",
+    formatInput?: Partial<TicketFormat> | null
+) {
+    const format = normalizeTicketFormat(
+        formatInput || { paper_size: paperSize === "58mm" ? "58mm" : "80mm" }
+    );
+    const bytes = [ESC, 0x40];
+    let bold = false;
+    for (const line of buildTicketLines(
+        { ...data, labels: { ...receiptLabels(), ...data.labels } },
+        format
+    )) {
+        if (Boolean(line.bold) !== bold) {
+            bold = Boolean(line.bold);
+            bytes.push(ESC, 0x45, bold ? 0x01 : 0x00);
         }
-        if (data.delivery.shipping_cost > 0) leftRight(i18n.t("receipt.shippingCost"), `${data.money(data.delivery.shipping_cost)} (${data.delivery.included ? i18n.t("receipt.includedInTotal") : i18n.t("receipt.notIncludedInTotal")})`);
+        bytes.push(...textBytes(line.text + "\n"));
     }
-    if (data.note) bytes.push(...textBytes(`Nota: ${data.note.slice(0, width * 2)}\n`));
-    line();
-    center(data.footer || i18n.t("receipt.thankYouExclaim"));
+    if (bold) bytes.push(ESC, 0x45, 0x00);
     bytes.push(...textBytes("\n\n"));
-
-    // Cut: GS V 66 0
-    bytes.push(GS, 0x56, 0x42, 0x00);
+    if (shouldOpenDrawer(format, Boolean(data.is_cash))) {
+        bytes.push(...drawerKickBytes());
+    }
+    if (format.auto_cut) {
+        // Cut: GS V 66 0
+        bytes.push(GS, 0x56, 0x42, 0x00);
+    }
     return new Uint8Array(bytes);
+}
+
+/**
+ * Logo como raster ESC/POS (GS v 0) desde píxeles en escala de grises.
+ * Puro y testeable; el navegador aporta los píxeles vía canvas.
+ */
+export function rasterBytesFromPixels(
+    gray: ArrayLike<number>,
+    width: number,
+    height: number
+): Uint8Array {
+    const bytesPerRow = Math.ceil(width / 8);
+    const bytes = [
+        GS, 0x76, 0x30, 0x00,
+        bytesPerRow & 0xff, (bytesPerRow >> 8) & 0xff,
+        height & 0xff, (height >> 8) & 0xff,
+    ];
+    for (let y = 0; y < height; y++) {
+        for (let byteIndex = 0; byteIndex < bytesPerRow; byteIndex++) {
+            let byte = 0;
+            for (let bit = 0; bit < 8; bit++) {
+                const x = byteIndex * 8 + bit;
+                if (x < width && gray[y * width + x] < 160) {
+                    byte |= 0x80 >> bit;
+                }
+            }
+            bytes.push(byte);
+        }
+    }
+    return new Uint8Array(bytes);
+}
+
+/** Logo centrado para la térmica; null si no se puede cargar/dibujar. */
+async function logoRasterBytes(
+    logoUrl: string,
+    paperSize: string
+): Promise<Uint8Array | null> {
+    try {
+        if (typeof document === "undefined") return null;
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        await new Promise((resolve, reject) => {
+            img.onload = resolve;
+            img.onerror = reject;
+            img.src = logoUrl;
+        });
+        const maxDots = paperSize === "58mm" ? 384 : 576;
+        const width = Math.min(maxDots / 2, img.naturalWidth || maxDots / 2);
+        const height = Math.max(
+            1,
+            Math.round(((img.naturalHeight || width) / (img.naturalWidth || width)) * width)
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) return null;
+        ctx.fillStyle = "#fff";
+        ctx.fillRect(0, 0, width, height);
+        ctx.drawImage(img, 0, 0, width, height);
+        const pixels = ctx.getImageData(0, 0, width, height).data;
+        const gray = new Uint8Array(width * height);
+        for (let i = 0; i < gray.length; i++) {
+            gray[i] =
+                0.299 * pixels[i * 4] +
+                0.587 * pixels[i * 4 + 1] +
+                0.114 * pixels[i * 4 + 2];
+        }
+        // Centrar: ESC a 1 ... raster ... ESC a 0
+        const raster = rasterBytesFromPixels(gray, width, height);
+        const out = new Uint8Array(raster.length + 6);
+        out.set([ESC, 0x61, 0x01], 0);
+        out.set(raster, 3);
+        out.set([ESC, 0x61, 0x00], raster.length + 3);
+        return out;
+    } catch {
+        return null;
+    }
 }
 
 function drawerKickBytes(pin = 2) {
@@ -213,12 +280,83 @@ export async function printBytes(bytes, options: NetworkPrintOptions = {}) {
     }
 }
 
-export async function printReceipt(data, paperSize, options: NetworkPrintOptions = {}) {
+export interface PrintReceiptOptions extends NetworkPrintOptions {
+    format?: Partial<TicketFormat> | null;
+}
+
+export async function printReceipt(
+    data: TicketData,
+    paperSize,
+    options: PrintReceiptOptions = {}
+) {
     if (printerMode === "network" && options.networkRoute && options.invoice) {
         return printViaNetwork(options.networkRoute, options.invoice, options.payload);
     }
 
-    await printBytes(buildReceiptBytes(data, paperSize), options);
+    const format = normalizeTicketFormat(
+        options.format || { paper_size: paperSize === "58mm" ? "58mm" : "80mm" }
+    );
+    let bytes = buildReceiptBytes(data, format.paper_size, format);
+    if (format.show_logo && data.logo_url) {
+        const logo = await logoRasterBytes(data.logo_url, format.paper_size);
+        if (logo) {
+            // Tras ESC @ (init) va el logo, luego el resto del ticket.
+            const merged = new Uint8Array(bytes.length + logo.length);
+            merged.set(bytes.subarray(0, 2), 0);
+            merged.set(logo, 2);
+            merged.set(bytes.subarray(2), 2 + logo.length);
+            bytes = merged;
+        }
+    }
+    await printBytes(bytes, options);
+}
+
+/** Sin térmica conectada: el llamador decide el respaldo (diálogo). */
+export class NoThermalPrinterError extends Error {}
+
+/** ¿Hay una térmica ya autorizada/conectada sin pedir selector? */
+export async function hasGrantedPrinter(): Promise<boolean> {
+    if (printerMode === "network") return true;
+    if (hasCachedPrinter()) return true;
+    if (!navigator.usb) return false;
+    try {
+        return (await navigator.usb.getDevices()).length > 0;
+    } catch {
+        return false;
+    }
+}
+
+/**
+ * Impresión directa a la térmica, sin página/diálogo del navegador.
+ * - Red: servidor. - USB: impresora ya autorizada; con allowRequest
+ * (gesto del usuario) abre el selector WebUSB si aún no hay ninguna.
+ * Lanza NoThermalPrinterError si no hay térmica: solo entonces el
+ * llamador ofrece el respaldo con window.print().
+ */
+export async function printReceiptDirect(
+    data: TicketData,
+    options: PrintReceiptOptions & { allowRequest?: boolean } = {}
+): Promise<"network" | "usb"> {
+    const format = normalizeTicketFormat(options.format);
+    if (printerMode === "network") {
+        if (!options.networkRoute || !options.invoice) {
+            throw new NoThermalPrinterError(i18n.t("receipt.printerNotConnected"));
+        }
+        await printViaNetwork(options.networkRoute, options.invoice, options.payload);
+        return "network";
+    }
+    if (!(await hasGrantedPrinter())) {
+        if (!options.allowRequest || !navigator.usb) {
+            throw new NoThermalPrinterError(i18n.t("receipt.printerNotConnected"));
+        }
+        try {
+            await requestPrinter();
+        } catch {
+            throw new NoThermalPrinterError(i18n.t("receipt.printerNotConnected"));
+        }
+    }
+    await printReceipt(data, format.paper_size, { ...options, format });
+    return "usb";
 }
 
 export async function kickDrawer(options: NetworkPrintOptions = {}) {

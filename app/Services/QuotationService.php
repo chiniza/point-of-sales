@@ -40,10 +40,11 @@ class QuotationService
         return DB::transaction(function () use ($userId, $customer, $lines, $validUntil, $note, $discount, $warehouseId) {
             $priced = $this->priceLines($customer, $lines, $discount, $this->outletForWarehouse($warehouseId));
             $quotation = Quotation::create([
-                // Folio temporal único; el definitivo sale del id para que
-                // nunca se repita (con count()+1 se repetía al borrar o
-                // al crear dos cotizaciones al mismo tiempo).
-                'folio' => 'COT-TMP-'.Str::uuid(),
+                // Folio de la serie de la sucursal que cotiza (atómico,
+                // con lock). Sin sucursal: temporal único y abajo el
+                // legado COT-fecha-id.
+                'folio' => app(DocumentSeriesService::class)->allocate('cotizacion', $warehouseId)
+                    ?? 'COT-TMP-'.Str::uuid(),
                 'customer_id' => $customer?->id,
                 'warehouse_id' => $warehouseId,
                 'price_list_id' => $priced['price_list_id'],
@@ -56,9 +57,11 @@ class QuotationService
                 'total' => $priced['total'],
                 'note' => $note,
             ]);
-            $quotation->update([
-                'folio' => 'COT-'.now()->format('Ymd').'-'.str_pad((string) $quotation->id, 4, '0', STR_PAD_LEFT),
-            ]);
+            if (str_starts_with($quotation->folio, 'COT-TMP-')) {
+                $quotation->update([
+                    'folio' => 'COT-'.now()->format('Ymd').'-'.str_pad((string) $quotation->id, 4, '0', STR_PAD_LEFT),
+                ]);
+            }
             $quotation->items()->createMany($priced['items']);
 
             // Cotización automática por WhatsApp desde la sucursal que
@@ -120,11 +123,13 @@ class QuotationService
      */
     public function update(Quotation $quotation, ?Customer $customer, array $lines, ?string $validUntil, ?string $note, int $discount): Quotation
     {
-        if ($quotation->status === 'convertida') {
-            throw ValidationException::withMessages(['status' => 'Una cotización convertida ya no se puede editar.']);
-        }
-
         return DB::transaction(function () use ($quotation, $customer, $lines, $validUntil, $note, $discount) {
+            // Lock: editar no puede intercalarse con un cobro en curso
+            // que ya bloqueó la cotización para revalidarla (P0-3).
+            $quotation = Quotation::whereKey($quotation->id)->lockForUpdate()->firstOrFail();
+            if ($quotation->status === 'convertida' || $quotation->converted_transaction_id !== null) {
+                throw ValidationException::withMessages(['status' => 'Una cotización convertida ya no se puede editar.']);
+            }
             $priced = $this->priceLines($customer, $lines, $discount, $this->outletForWarehouse($quotation->warehouse_id));
             $quotation->update([
                 'customer_id' => $customer?->id,
@@ -156,66 +161,71 @@ class QuotationService
             throw ValidationException::withMessages(['status' => 'Vencida se calcula sola con la fecha de vigencia; ajusta la vigencia si necesitas cambiarla.']);
         }
 
-        $current = $quotation->effective_status;
-        if ($status === $current) {
+        return DB::transaction(function () use ($quotation, $status) {
+            $quotation = Quotation::whereKey($quotation->id)->lockForUpdate()->firstOrFail();
+            $current = $quotation->effective_status;
+            if ($status === $current) {
+                return $quotation;
+            }
+            if (! in_array($status, Quotation::TRANSITIONS[$current] ?? [], true)) {
+                throw ValidationException::withMessages([
+                    'status' => "Una cotización {$current} no puede pasar a {$status}.",
+                ]);
+            }
+            if ($current === 'vencida' && $quotation->valid_until?->lt(today())) {
+                throw ValidationException::withMessages([
+                    'status' => 'La vigencia ya venció: edita la cotización y extiende la vigencia para reactivarla.',
+                ]);
+            }
+
+            $quotation->update(['status' => $status]);
+
             return $quotation;
-        }
-        if (! in_array($status, Quotation::TRANSITIONS[$current] ?? [], true)) {
-            throw ValidationException::withMessages([
-                'status' => "Una cotización {$current} no puede pasar a {$status}.",
-            ]);
-        }
-        if ($current === 'vencida' && $quotation->valid_until?->lt(today())) {
-            throw ValidationException::withMessages([
-                'status' => 'La vigencia ya venció: edita la cotización y extiende la vigencia para reactivarla.',
-            ]);
-        }
-
-        $quotation->update(['status' => $status]);
-
-        return $quotation;
+        });
     }
 
     /**
      * Convertir a venta: carga las partidas al carrito del POS con el
      * precio cotizado bloqueado (price_override). La cotización NO se
      * marca convertida aquí; eso lo hace el checkout al cobrar.
+     *
+     * Cargar el carrito no reserva la cotización: dos cajeros pueden
+     * cargarla, pero el cobro bloquea la fila y revalida
+     * (lockAndValidateForCheckout), así solo el primer cobro convierte
+     * y el segundo se rechaza sin vender (P0-3).
      */
     public function convertToCart(User $user, Quotation $quotation): Quotation
     {
-        if ($quotation->status === 'convertida') {
-            throw ValidationException::withMessages(['status' => 'Esta cotización ya fue convertida a venta.']);
-        }
-        if ($quotation->effective_status === 'vencida') {
-            throw ValidationException::withMessages([
-                'status' => "La cotización {$quotation->folio} venció el {$quotation->valid_until?->format('d/m/Y')}. Extiende la vigencia para poder cobrarla.",
-            ]);
-        }
-
-        $quotation->loadMissing('items.product');
-        $missing = $quotation->items->filter(fn ($item) => ! $item->product);
-        if ($missing->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'status' => 'Hay productos que ya no existen en el catálogo: '
-                    .$missing->pluck('description')->implode(', ')
-                    .'. Edita la cotización para quitarlos.',
-            ]);
-        }
-        $inactive = $quotation->items->filter(fn ($item) => ! $item->product->is_active);
-        if ($inactive->isNotEmpty()) {
-            throw ValidationException::withMessages([
-                'status' => 'Hay productos inactivos: '
-                    .$inactive->pluck('description')->implode(', ')
-                    .'. Actívalos o edita la cotización.',
-            ]);
-        }
-
+        $this->assertChargeable($quotation);
         $shift = $this->cashierShiftService->getActiveShiftForUser($user->id);
         if (! $shift) {
             throw ValidationException::withMessages(['status' => 'Abre tu turno de caja en el POS para convertir la cotización a venta.']);
         }
 
-        DB::transaction(function () use ($user, $quotation, $shift) {
+        return DB::transaction(function () use ($user, $quotation, $shift) {
+            // Mismo orden de locks que el checkout (carritos ->
+            // cotización) para no interbloquearse con un cobro.
+            Cart::where('cashier_id', $user->id)->active()->orderBy('id')->lockForUpdate()->get();
+            $quotation = Quotation::whereKey($quotation->id)->lockForUpdate()->firstOrFail();
+            $this->assertChargeable($quotation);
+            $quotation->loadMissing('items.product');
+            $missing = $quotation->items->filter(fn ($item) => ! $item->product);
+            if ($missing->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Hay productos que ya no existen en el catálogo: '
+                        .$missing->pluck('description')->implode(', ')
+                        .'. Edita la cotización para quitarlos.',
+                ]);
+            }
+            $inactive = $quotation->items->filter(fn ($item) => ! $item->product->is_active);
+            if ($inactive->isNotEmpty()) {
+                throw ValidationException::withMessages([
+                    'status' => 'Hay productos inactivos: '
+                        .$inactive->pluck('description')->implode(', ')
+                        .'. Actívalos o edita la cotización.',
+                ]);
+            }
+
             Cart::where('cashier_id', $user->id)->active()->delete();
             foreach ($quotation->items as $item) {
                 Cart::create([
@@ -230,14 +240,146 @@ class QuotationService
                     'price_override' => $item->unit_price,
                 ]);
             }
-        });
 
-        return $quotation->fresh();
+            return $quotation->fresh();
+        });
+    }
+
+    /**
+     * Revalidación al cobrar (P0-3), dentro de la transacción del
+     * checkout: bloquea la fila de la cotización y exige que el
+     * carrito sea exactamente lo cotizado — mismo cliente, misma
+     * sucursal, mismas partidas/productos/precios/cantidades, vigente
+     * y sin convertir. Editar/borrar la cotización ya cargada, subir
+     * una cantidad conservando el precio especial, agregar productos
+     * ajenos o mezclar dos cotizaciones se rechaza aquí; el descuento
+     * que cobra el checkout sale de la cotización bloqueada, nunca
+     * del query/input del cliente.
+     *
+     * Devuelve la cotización bloqueada, o null si el carrito no viene
+     * de una cotización.
+     *
+     * @param  iterable<Cart>  $carts
+     */
+    public function lockAndValidateForCheckout(iterable $carts, ?Customer $customer, ?int $warehouseId): ?Quotation
+    {
+        $carts = collect($carts)->values();
+
+        // Precio bloqueado sin cotización (p. ej. la cotización se
+        // borró y el FK dejó quotation_id en null): nunca se cobra un
+        // price_override huérfano.
+        if ($carts->contains(fn (Cart $cart) => $cart->price_override !== null && ! $cart->quotation_id)) {
+            throw ValidationException::withMessages([
+                'quotation' => 'El carrito trae un precio de cotización que ya no existe. Vacía el carrito y vuelve a cargar la cotización.',
+            ]);
+        }
+
+        $ids = $carts->pluck('quotation_id')->filter()->unique()->values();
+        if ($ids->isEmpty()) {
+            return null;
+        }
+        if ($ids->count() > 1) {
+            throw ValidationException::withMessages([
+                'quotation' => 'No se pueden cobrar dos cotizaciones en una misma venta. Cobra una por una.',
+            ]);
+        }
+        if ($carts->contains(fn (Cart $cart) => ! $cart->quotation_id)) {
+            throw ValidationException::withMessages([
+                'quotation' => 'La venta de una cotización no puede llevar productos ajenos a ella. Quítalos del carrito o cobra la cotización por separado.',
+            ]);
+        }
+
+        $quotation = Quotation::whereKey($ids->first())->lockForUpdate()->first();
+        if (! $quotation) {
+            throw ValidationException::withMessages([
+                'quotation' => 'La cotización del carrito ya no existe. Vacía el carrito y vuelve a cargarla.',
+            ]);
+        }
+        $this->assertChargeable($quotation);
+
+        if ((int) ($quotation->customer_id ?? 0) !== (int) ($customer?->id ?? 0)) {
+            throw ValidationException::withMessages([
+                'quotation' => "La cotización {$quotation->folio} es de otro cliente. Cobra con el cliente cotizado o vuelve a cotizar.",
+            ]);
+        }
+        if ($quotation->warehouse_id !== null && $warehouseId !== null
+            && (int) $quotation->warehouse_id !== $warehouseId) {
+            throw ValidationException::withMessages([
+                'quotation' => "La cotización {$quotation->folio} es de otra sucursal. Cóbala en la sucursal que la cotizó.",
+            ]);
+        }
+
+        $quotation->loadMissing('items.product');
+        $inactive = $quotation->items->filter(fn ($item) => ! $item->product || ! $item->product->is_active);
+        if ($inactive->isNotEmpty()) {
+            throw ValidationException::withMessages([
+                'quotation' => 'Hay productos inactivos o que ya no existen: '
+                    .$inactive->pluck('description')->implode(', ')
+                    .'. Edita la cotización y vuelve a cargarla.',
+            ]);
+        }
+
+        // Partidas exactas: producto + precio cotizado => cantidad.
+        $expected = [];
+        foreach ($quotation->items as $item) {
+            $key = (int) $item->product_id.'|'.(int) $item->unit_price;
+            $expected[$key] = ($expected[$key] ?? 0) + (int) $item->qty;
+        }
+        $actual = [];
+        foreach ($carts as $cart) {
+            // El precio cotizado es por unidad base: una línea con
+            // conversión (caja x12) a precio de pieza no es lo cotizado.
+            if (abs((float) ($cart->conversion_factor ?? 1) - 1.0) > 0.0001
+                || $cart->price_override === null) {
+                throw ValidationException::withMessages([
+                    'quotation' => 'El carrito ya no coincide con la cotización. Vuelve a cargarla desde Cotizaciones.',
+                ]);
+            }
+            $key = (int) $cart->product_id.'|'.(int) $cart->price_override;
+            $actual[$key] = ($actual[$key] ?? 0) + (int) $cart->qty;
+        }
+        ksort($expected);
+        ksort($actual);
+        if ($expected !== $actual) {
+            throw ValidationException::withMessages([
+                'quotation' => "El carrito ya no coincide con la cotización {$quotation->folio} (partidas, precios o cantidades cambiaron). Vuelve a cargarla desde Cotizaciones.",
+            ]);
+        }
+
+        $gross = (int) $quotation->items->sum(fn ($item) => (int) $item->unit_price * (int) $item->qty);
+        if ((int) $quotation->discount < 0 || (int) $quotation->discount > $gross) {
+            throw ValidationException::withMessages([
+                'quotation' => "El descuento de la cotización {$quotation->folio} no es válido. Edítala y vuelve a cargarla.",
+            ]);
+        }
+
+        return $quotation;
+    }
+
+    /** Estado/vigencia cobrables; `aceptada` no vence (regla actual del modelo). */
+    private function assertChargeable(Quotation $quotation): void
+    {
+        if ($quotation->status === 'convertida' || $quotation->converted_transaction_id !== null) {
+            throw ValidationException::withMessages(['status' => 'Esta cotización ya fue convertida a venta.']);
+        }
+        if (! in_array($quotation->status, ['borrador', 'enviada', 'aceptada'], true)) {
+            throw ValidationException::withMessages([
+                'status' => "Una cotización {$quotation->status} no se puede cobrar.",
+            ]);
+        }
+        if ($quotation->isExpired()) {
+            throw ValidationException::withMessages([
+                'status' => "La cotización {$quotation->folio} venció el {$quotation->valid_until?->format('d/m/Y')}. Extiende la vigencia para poder cobrarla.",
+            ]);
+        }
     }
 
     /**
      * El checkout completó la venta de estas cotizaciones: ahora sí
-     * quedan convertidas y ligadas a la transacción.
+     * quedan convertidas y ligadas a la transacción. La actualización
+     * es condicional: si otra venta ya la convirtió, se lanza error y
+     * la transacción del checkout se revierte completa (sin doble
+     * cobro ni doble descuento de stock).
      *
      * @param  iterable<int>  $quotationIds
      */
@@ -248,20 +390,33 @@ class QuotationService
             return;
         }
 
-        Quotation::whereIn('id', $ids)
+        $updated = Quotation::whereIn('id', $ids)
             ->where('status', '!=', 'convertida')
+            ->whereNull('converted_transaction_id')
             ->update([
                 'status' => 'convertida',
                 'converted_transaction_id' => $transaction->id,
             ]);
+
+        if ($updated !== $ids->count()) {
+            throw ValidationException::withMessages([
+                'quotation' => 'Esta cotización ya fue convertida a venta.',
+            ]);
+        }
     }
 
     public function delete(Quotation $quotation): void
     {
-        if ($quotation->status === 'convertida') {
-            throw ValidationException::withMessages(['status' => 'Una cotización convertida no se puede eliminar.']);
-        }
-        $quotation->delete();
+        DB::transaction(function () use ($quotation) {
+            $locked = Quotation::whereKey($quotation->id)->lockForUpdate()->first();
+            if (! $locked) {
+                return;
+            }
+            if ($locked->status === 'convertida' || $locked->converted_transaction_id !== null) {
+                throw ValidationException::withMessages(['status' => 'Una cotización convertida no se puede eliminar.']);
+            }
+            $locked->delete();
+        });
     }
 
     private function outletForWarehouse(?int $warehouseId): ?Outlet

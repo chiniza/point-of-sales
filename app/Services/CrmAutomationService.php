@@ -218,7 +218,7 @@ class CrmAutomationService
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => 'invoice-share-transaction-'.$transaction->id],
             [
-                'name' => 'Compartir factura '.$transaction->invoice,
+                'name' => 'Compartir remisión '.$transaction->invoice,
                 'outlet_id' => $outlet?->id,
                 'type' => CustomerCampaign::TYPE_INVOICE_SHARE,
                 'status' => CustomerCampaign::STATUS_READY,
@@ -229,7 +229,7 @@ class CrmAutomationService
                     'transaction_id' => $transaction->id,
                     'invoice' => $transaction->invoice,
                 ]],
-                'message_template' => 'Factura {{invoice}}: {{url}}',
+                'message_template' => 'Remisión {{invoice}}: {{url}}',
                 'processed_at' => now(),
                 'created_by' => $userId,
             ]
@@ -248,8 +248,8 @@ class CrmAutomationService
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
                 'status' => CustomerCampaignLog::STATUS_READY_TO_SEND,
                 'payload' => [
-                    'message' => 'Factura '.$transaction->invoice.': '.$shareUrl,
-                    'whatsapp_url' => $this->whatsappLink($transaction->customer?->no_telp, 'Factura '.$transaction->invoice.': '.$shareUrl),
+                    'message' => 'Remisión '.$transaction->invoice.': '.$shareUrl,
+                    'whatsapp_url' => $this->whatsappLink($transaction->customer?->no_telp, 'Remisión '.$transaction->invoice.': '.$shareUrl),
                     'outlet_id' => $outlet?->id,
                     'invoice' => $transaction->invoice,
                 ],
@@ -276,7 +276,7 @@ class CrmAutomationService
                     'receivable_id' => $receivable->id,
                     'invoice' => $receivable->invoice,
                 ]],
-                'message_template' => 'Factura {{invoice}} con saldo {{remaining}}, vence el {{due_date}}',
+                'message_template' => 'Remisión {{invoice}} con saldo {{remaining}}, vence el {{due_date}}',
                 'processed_at' => now(),
                 'created_by' => $userId,
             ]
@@ -351,7 +351,7 @@ class CrmAutomationService
             contextPrefix: 'due-soon',
             name: 'Recordatorio de vencimiento en 3 días '.$at->format('d M Y'),
             audienceFilters: ['receivable_status' => 'due_soon'],
-            template: 'Recordatorio: la factura {{invoice}} vence el {{due_date}}',
+            template: 'Recordatorio: la remisión {{invoice}} vence el {{due_date}}',
             reason: 'vencimiento próximo',
         );
     }
@@ -484,7 +484,7 @@ class CrmAutomationService
         foreach ($receivables as $receivable) {
             $branch = $outlet ? " Sucursal {$outlet->name}." : '';
             $message = sprintf(
-                'Hola, recordatorio de %s para la factura %s.%s Saldo pendiente: $%s. Vence el %s.',
+                'Hola, recordatorio de %s para la remisión %s.%s Saldo pendiente: $%s. Vence el %s.',
                 $reason,
                 $receivable->invoice,
                 $branch,

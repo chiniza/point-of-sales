@@ -4,6 +4,7 @@ import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import useBarcodeScanner from "@/Hooks/useBarcodeScanner";
 import type { ProductEntity } from "@/Types";
+import { findProductByCode } from "@/Utils/productSearch";
 
 type CartUnit = { unit_id?: number; code?: string; sell_price?: number };
 type CartExtras = { modifier_ids?: number[]; note?: string | null };
@@ -92,9 +93,8 @@ export default function usePosCart({
 
     const handleBarcodeScan = useCallback(
         (barcode) => {
-            const product = products.find(
-                (p) => p.barcode?.toLowerCase() === barcode.toLowerCase()
-            );
+            // Enter del escáner o código tecleado: EAN o SKU exacto.
+            const product = findProductByCode(products, barcode);
 
             if (product) {
                 if (product.track_stock === false || product.stock > 0) {

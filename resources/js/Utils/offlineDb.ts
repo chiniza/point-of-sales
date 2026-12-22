@@ -56,6 +56,71 @@ function normalizeQueueRecord(record) {
 /** A record stops auto-retrying once it reaches this many attempts. */
 export const OFFLINE_MAX_ATTEMPTS = 8;
 
+/**
+ * Server accepts at most 50 transactions per sync request
+ * (SyncTransactionsRequest). Queues larger than that must be flushed in
+ * chunks or they would never sync (P0-2).
+ */
+export const OFFLINE_SYNC_BATCH_SIZE = 50;
+
+/** Split queue rows into sequential sync batches of at most `size`. */
+export function chunkOfflineQueue(rows, size = OFFLINE_SYNC_BATCH_SIZE) {
+    const batchSize = Math.max(1, Math.floor(size) || OFFLINE_SYNC_BATCH_SIZE);
+    const chunks = [];
+
+    for (let i = 0; i < rows.length; i += batchSize) {
+        chunks.push(rows.slice(i, i + batchSize));
+    }
+
+    return chunks;
+}
+
+/** Warehouse id encoded in the offline scope key (`userId:warehouseId`). */
+export function warehouseIdFromScopeKey(scopeKey) {
+    const warehouseId = Number(String(scopeKey ?? "").split(":")[1]);
+
+    return Number.isInteger(warehouseId) && warehouseId > 0 ? warehouseId : null;
+}
+
+/**
+ * Salesperson id encoded in the offline scope key (`userId:warehouseId`).
+ * The POS has no salesperson selector: the seller is the cashier in
+ * session (same default the server applies online), frozen at sale time.
+ */
+export function salespersonIdFromScopeKey(scopeKey) {
+    const salespersonId = Number(String(scopeKey ?? "").split(":")[0]);
+
+    return Number.isInteger(salespersonId) && salespersonId > 0
+        ? salespersonId
+        : null;
+}
+
+/**
+ * Payload for one queued row, preserving where/when/who sold:
+ * warehouse and salesperson from the scope key and sold_at from the
+ * queue timestamp when the payload itself does not carry them (legacy
+ * queued rows included). cashier_shift_id cannot be derived after the
+ * fact: it is captured in the payload at queue time (usePosCheckout).
+ */
+export function withOfflineSaleContext(row, scopeKey = null) {
+    const data = { ...(row.data ?? {}) };
+    const effectiveScopeKey = row.scope_key ?? scopeKey;
+
+    if (data.warehouse_id == null) {
+        const warehouseId = warehouseIdFromScopeKey(effectiveScopeKey);
+        if (warehouseId !== null) data.warehouse_id = warehouseId;
+    }
+    if (data.salesperson_id == null) {
+        const salespersonId = salespersonIdFromScopeKey(effectiveScopeKey);
+        if (salespersonId !== null) data.salesperson_id = salespersonId;
+    }
+    if (!data.sold_at && row.created_at) {
+        data.sold_at = row.created_at;
+    }
+
+    return data;
+}
+
 const BACKOFF_BASE_MS = 30_000;
 const BACKOFF_CAP_MS = 600_000;
 
@@ -151,12 +216,20 @@ export async function getCachedCustomers() {
 
 export async function queueTransaction(transactionData, scopeKey = null) {
     const db = await dbPromise;
+    const queuedAt = new Date().toISOString();
+    // Stamp branch + sale date at queue time so sync can preserve them
+    // instead of booking the sale into the sync-time branch/date.
+    const data = withOfflineSaleContext(
+        { data: transactionData, scope_key: scopeKey, created_at: queuedAt },
+        scopeKey
+    );
+
     return db.add(
         "pending_transactions",
         normalizeQueueRecord({
-            data: transactionData,
+            data,
             scope_key: scopeKey,
-            created_at: new Date().toISOString(),
+            created_at: queuedAt,
         })
     );
 }

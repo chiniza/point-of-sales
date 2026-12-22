@@ -105,8 +105,18 @@ declare module '@inertiajs/core' {
             sales_returns_count?: number;
             [key: string]: unknown;
         } | null;
-        storeProfile?: { name?: string; logo?: string | null; address?: string; phone?: string; email?: string; website?: string; city?: string };
-        printerSettings?: Record<string, unknown>;
+        storeProfile?: { name?: string; logo?: string | null; address?: string; phone?: string; email?: string; website?: string; city?: string; ticketHeader?: string; ticketFooter?: string };
+        printerSettings?: {
+            autoPrint?: boolean;
+            paperSize?: string;
+            mode?: string;
+            host?: string | null;
+            port?: number;
+            outletId?: number | null;
+            outletName?: string | null;
+            ticketFormat?: import("@/Utils/ticketFormat").TicketFormat;
+            ticketFormats?: import("@/Utils/ticketFormat").TicketFormats;
+        };
         pendingApprovalCount?: number;
         pendingDineOrdersCount?: number;
         seo?: {

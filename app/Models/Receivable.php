@@ -13,6 +13,7 @@ class Receivable extends Model
     protected $fillable = [
         'customer_id',
         'transaction_id',
+        'warehouse_id',
         'invoice',
         'total',
         'paid',
@@ -42,6 +43,11 @@ class Receivable extends Model
     public function transaction()
     {
         return $this->belongsTo(Transaction::class);
+    }
+
+    public function warehouse()
+    {
+        return $this->belongsTo(Warehouse::class);
     }
 
     public function payments()

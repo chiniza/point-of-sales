@@ -187,14 +187,21 @@ class SalesReturnTest extends TestCase
             'refund_amount' => 60000,
             'cashier_shift_id' => $shift->id,
         ]);
+        // Sin fila pivot previa se crea en la sucursal de la venta (0 -> 1);
+        // la mutación refleja el stock de sucursal.
+        $this->assertDatabaseHas('product_warehouse', [
+            'product_id' => $product->id,
+            'warehouse_id' => $warehouse->id,
+            'stock' => 1,
+        ]);
         $this->assertDatabaseHas('stock_mutations', [
             'product_id' => $product->id,
             'reference_type' => 'sales_return',
             'reference_id' => $salesReturn->id,
             'mutation_type' => 'in',
             'qty' => 1,
-            'stock_before' => 4,
-            'stock_after' => 5,
+            'stock_before' => 0,
+            'stock_after' => 1,
             'warehouse_id' => $warehouse->id,
         ]);
         $this->assertDatabaseHas('profits', [
@@ -257,7 +264,8 @@ class SalesReturnTest extends TestCase
             ->actingAs($user)
             ->post(route('sales-returns.complete', $salesReturn));
 
-        $second->assertSessionHasErrors();
+        // Idempotente: el segundo completar no errora ni repite efectos.
+        $second->assertSessionDoesntHaveErrors();
         $this->assertSame(5, $product->fresh()->stock);
         $this->assertDatabaseCount('stock_mutations', 1);
         $this->assertDatabaseCount('profits', 2);
@@ -469,8 +477,8 @@ class SalesReturnTest extends TestCase
             'reference_id' => $salesReturn->id,
             'mutation_type' => 'in',
             'qty' => 12,
-            'stock_before' => 4,
-            'stock_after' => 16,
+            'stock_before' => 0,
+            'stock_after' => 12,
         ]);
 
         // Margin reversal: (720000 - 45000*12) x 1 = 180000
@@ -521,6 +529,7 @@ class SalesReturnTest extends TestCase
             'sort_order' => 0,
         ]);
         $transaction->update(['warehouse_id' => $warehouse->id]);
+        $warehouse->products()->attach($replacement->id, ['stock' => 6]);
 
         $salesReturn = SalesReturn::create([
             'code' => 'SR-EX-001',
@@ -554,6 +563,17 @@ class SalesReturnTest extends TestCase
 
         $this->assertSame(5, $product->fresh()->stock);
         $this->assertSame(5, $replacement->fresh()->stock);
+        // Neto recalculado al completar: 60000 devuelto - 70000 reemplazo.
+        $this->assertDatabaseHas('sales_returns', [
+            'id' => $salesReturn->id,
+            'total_return_amount' => -10000,
+            'refund_amount' => 0,
+        ]);
+        $this->assertDatabaseHas('product_warehouse', [
+            'product_id' => $replacement->id,
+            'warehouse_id' => $warehouse->id,
+            'stock' => 5,
+        ]);
 
         $this->assertDatabaseHas('stock_mutations', [
             'product_id' => $replacement->id,

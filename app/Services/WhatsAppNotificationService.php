@@ -117,8 +117,8 @@ class WhatsAppNotificationService
         ], true);
 
         return "Hola, gracias por tu compra en {$store}.{$branch}\n"
-            ."Ticket {$transaction->invoice} por $".number_format((float) $transaction->grand_total, 2, '.', ',').".\n"
-            ."Ver tu ticket: {$link}";
+            ."Remisión {$transaction->invoice} por $".number_format((float) $transaction->grand_total, 2, '.', ',').".\n"
+            ."Ver tu remisión: {$link}";
     }
 
     public function quotationMessage(Quotation $quotation, ?Outlet $outlet = null): string

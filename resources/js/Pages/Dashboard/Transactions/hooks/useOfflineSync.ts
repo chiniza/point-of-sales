@@ -14,6 +14,8 @@ import {
     overrideQueueData,
     backoffDelayMs,
     canAutoRetry,
+    chunkOfflineQueue,
+    withOfflineSaleContext,
     OFFLINE_MAX_ATTEMPTS,
 } from "@/Utils/offlineDb";
 
@@ -68,110 +70,130 @@ export default function useOfflineSync(offlineScopeKey) {
                 return;
             }
 
-            const attemptAt = new Date().toISOString();
-            await Promise.all(
-                sendable.map((row) =>
-                    updatePendingTransaction(row.id, {
-                        status: "syncing",
-                        attempts: (row.attempts ?? 0) + 1,
-                        last_attempt_at: attemptAt,
-                        next_attempt_at: new Date(
-                            Date.now() +
-                                backoffDelayMs((row.attempts ?? 0) + 1)
-                        ).toISOString(),
-                    })
-                )
-            );
+            // Server accepts at most 50 per request: flush larger queues
+            // in sequential chunks. A transport failure stops the flush so
+            // later chunks do not burn retry attempts while unreachable.
+            let synced = 0;
+            let lastSuccessAt = null;
 
-            let data;
-            try {
-                ({ data } = await syncOfflineTransactions(
-                    sendable.map((row) => ({
-                        ...row.data,
-                        queue_id: row.id,
-                    }))
-                ));
-            } catch (error) {
-                // Axios-style error: response.data.message carries the server reason.
-                const requestError = error as {
-                    response?: { data?: { message?: string } };
-                };
-                const reason =
-                    requestError.response?.data?.message ||
-                    t("transactions.serverUnavailableRetry");
+            for (const chunk of chunkOfflineQueue(sendable)) {
+                const attemptAt = new Date().toISOString();
                 await Promise.all(
-                    sendable.map((row) =>
+                    chunk.map((row) =>
                         updatePendingTransaction(row.id, {
-                            status: "failed",
-                            last_error: reason,
-                            last_attempt_at: new Date().toISOString(),
+                            status: "syncing",
+                            attempts: (row.attempts ?? 0) + 1,
+                            last_attempt_at: attemptAt,
                             next_attempt_at: new Date(
                                 Date.now() +
-                                    backoffDelayMs(
-                                        (row.attempts ?? 0) + 1
-                                    )
+                                    backoffDelayMs((row.attempts ?? 0) + 1)
                             ).toISOString(),
                         })
                     )
                 );
-                await refresh();
 
-                return;
-            }
-
-            const results = data?.data?.results || [];
-            let synced = 0;
-            let lastSuccessAt = null;
-
-            for (let i = 0; i < sendable.length; i++) {
-                const result = results[i];
-                const row = sendable[i];
-                const now = new Date().toISOString();
-
-                if (!result) {
-                    await updatePendingTransaction(row.id, {
-                        status: "failed",
-                        last_error: t("transactions.incompleteSyncResult"),
-                        last_attempt_at: now,
-                        next_attempt_at: new Date(
-                            Date.now() + backoffDelayMs((row.attempts ?? 0) + 1)
-                        ).toISOString(),
-                    });
-                    continue;
+                let data;
+                try {
+                    ({ data } = await syncOfflineTransactions(
+                        chunk.map((row) => ({
+                            ...withOfflineSaleContext(row, offlineScopeKey),
+                            queue_id: row.id,
+                        }))
+                    ));
+                } catch (error) {
+                    // Axios-style error: response.data.message carries the server reason.
+                    const requestError = error as {
+                        response?: { data?: { message?: string } };
+                    };
+                    const reason =
+                        requestError.response?.data?.message ||
+                        t("transactions.serverUnavailableRetry");
+                    await Promise.all(
+                        chunk.map((row) =>
+                            updatePendingTransaction(row.id, {
+                                status: "failed",
+                                last_error: reason,
+                                last_attempt_at: new Date().toISOString(),
+                                next_attempt_at: new Date(
+                                    Date.now() +
+                                        backoffDelayMs(
+                                            (row.attempts ?? 0) + 1
+                                        )
+                                ).toISOString(),
+                            })
+                        )
+                    );
+                    break;
                 }
 
-                if (
-                    ["synced", "pending_approval", "duplicate"].includes(
-                        result.status
-                    )
-                ) {
-                    await updatePendingTransaction(row.id, {
-                        status:
-                            result.status === "pending_approval"
-                                ? "synced"
-                                : result.status,
-                        synced_at: now,
-                        last_attempt_at: now,
-                        last_error: null,
-                        next_attempt_at: null,
-                    });
-                    await removePendingTransaction(row.id);
-                    synced++;
-                    lastSuccessAt = now;
-                } else {
-                    await updatePendingTransaction(row.id, {
-                        status: result.status === "conflict" ? "conflict" : "failed",
-                        last_error: result.reason || t("transactions.unknownError"),
-                        last_attempt_at: now,
-                        next_attempt_at: new Date(
-                            Date.now() + backoffDelayMs((row.attempts ?? 0) + 1)
-                        ).toISOString(),
-                    });
-                    toast.error(
-                        t("transactions.syncFailed", {
-                            message: result.reason || t("transactions.unknownError"),
-                        })
-                    );
+                const results = data?.data?.results || [];
+                const resultsByUuid = new Map(
+                    results
+                        .filter((result) => result?.client_uuid)
+                        .map((result) => [result.client_uuid, result])
+                );
+
+                for (let i = 0; i < chunk.length; i++) {
+                    const row = chunk[i];
+                    const result =
+                        resultsByUuid.get(row.data?.client_uuid ?? row.client_uuid) ??
+                        results[i];
+                    const now = new Date().toISOString();
+
+                    if (!result) {
+                        await updatePendingTransaction(row.id, {
+                            status: "failed",
+                            last_error: t("transactions.incompleteSyncResult"),
+                            last_attempt_at: now,
+                            next_attempt_at: new Date(
+                                Date.now() + backoffDelayMs((row.attempts ?? 0) + 1)
+                            ).toISOString(),
+                        });
+                        continue;
+                    }
+
+                    if (
+                        ["synced", "pending_approval", "duplicate"].includes(
+                            result.status
+                        )
+                    ) {
+                        await updatePendingTransaction(row.id, {
+                            status:
+                                result.status === "pending_approval"
+                                    ? "synced"
+                                    : result.status,
+                            synced_at: now,
+                            last_attempt_at: now,
+                            last_error: null,
+                            next_attempt_at: null,
+                        });
+                        await removePendingTransaction(row.id);
+                        synced++;
+                        lastSuccessAt = now;
+                    } else {
+                        // Payment mismatch is deterministic (collected amount
+                        // vs server total): stop auto-retrying, keep the
+                        // record for explicit adjustment + manual retry.
+                        const paymentMismatch = result.code === "payment_mismatch";
+                        await updatePendingTransaction(row.id, {
+                            status: result.status === "conflict" ? "conflict" : "failed",
+                            attempts: paymentMismatch
+                                ? OFFLINE_MAX_ATTEMPTS
+                                : (row.attempts ?? 0) + 1,
+                            last_error: result.reason || t("transactions.unknownError"),
+                            last_attempt_at: now,
+                            next_attempt_at: paymentMismatch
+                                ? null
+                                : new Date(
+                                      Date.now() + backoffDelayMs((row.attempts ?? 0) + 1)
+                                  ).toISOString(),
+                        });
+                        toast.error(
+                            t("transactions.syncFailed", {
+                                message: result.reason || t("transactions.unknownError"),
+                            })
+                        );
+                    }
                 }
             }
 
@@ -260,7 +282,13 @@ export default function useOfflineSync(offlineScopeKey) {
         if (!navigator.onLine) return;
 
         const pendingAt = queueRecords
-            .filter((row) => ["pending", "failed"].includes(row.status))
+            // Exhausted records (incl. payment mismatches) wait for manual
+            // retry; scheduling them would spin the flush loop.
+            .filter(
+                (row) =>
+                    ["pending", "failed"].includes(row.status) &&
+                    (row.attempts ?? 0) < OFFLINE_MAX_ATTEMPTS
+            )
             .map((row) => {
                 const next = Date.parse(row.next_attempt_at || "");
 

@@ -86,17 +86,34 @@ No se borró código; nacen desactivados y el POS funciona sin ellos
 - `SESSION_SECURE_COOKIE=false` mientras sea HTTP por IP; al poner dominio
   con HTTPS, cambiar a `true` y actualizar `APP_URL`.
 
+## Remisión vs factura (terminología, orden de Michell 2026-12-22)
+
+- **Remisión** = documento de venta por default: ticket térmico, PDF de
+  venta, historial, portal público, WhatsApp, CRM y reportes dicen
+  remisión. El campo interno sigue llamándose `transactions.invoice`
+  (folio de la remisión) para no romper API/tablas; en la API se aclara
+  con `documento: "remision"` donde aplica.
+- **Factura** = solo el CFDI 4.0 timbrado o pendiente de timbrar
+  (individual, global, REP, autofactura). Nada más se llama factura.
+
 ## Facturación CFDI 4.0 (2026-12-22, PAC pendiente)
 
-Módulo construido dejando **solo pendiente el PAC**: sin credenciales no se
-timbra nada, ninguna factura inventa UUID y todas nacen
-`pendiente_timbrar` con su XML generado.
+Módulo construido dejando **solo pendiente el PAC** (contratarlo +
+implementar su llamada HTTP): sin credenciales no se timbra nada,
+ninguna factura inventa UUID y todas nacen `pendiente_timbrar` con su
+XML generado. Al timbrar, el XML + PDF se envían solos al correo del
+receptor (`receptor_email`, capturado al facturar/autofacturar; requiere
+SMTP en `MAIL_*`, en el compose nace `log` = no envía).
 
 ### Qué quedó
 
 - **Datos fiscales del receptor** en `customers`: `rfc`, `razon_social`,
   `regimen_fiscal`, `uso_cfdi`, `codigo_postal_fiscal`, `email_facturacion`.
-  Se capturan al facturar una venta y quedan guardados en el cliente.
+  Se capturan al facturar una remisión y quedan guardados en el cliente,
+  salvo RFC genérico o cliente Venta a Público (nunca se pisan). Se
+  valida: RFC, régimen según tipo de persona (moral/física), genérico
+  solo 616+S01, usos D solo físicas, CP fiscal, método/forma de pago
+  (PUE sin 99, PPD siempre 99) y emisor completo antes de generar.
 - **Claves SAT por producto**: `sat_clave_prod_serv` (default `01010101`),
   `sat_clave_unidad` (default `H87` Pieza), `sat_objeto_imp` (default `02`).
   Hay que asignar la clave real por producto antes de timbrar en producción.
@@ -107,16 +124,25 @@ timbra nada, ninguna factura inventa UUID y todas nacen
   El total fiscal siempre iguala el total cobrado; descuentos a nivel venta
   se reparten proporcionalmente entre conceptos. El XML va sin
   Sello/Certificado: eso lo agrega el PAC al timbrar.
-- **Factura global** del día: tickets pagados sin facturar a RFC genérico
-  `XAXX010101000`, uso `S01`, régimen `616`, nodo `InformacionGlobal`,
-  un concepto por ticket y tasa. Un ticket en global no se factura
-  individual hasta cancelar la global (motivo 04); cancelar libera tickets.
-- **Cancelación** con motivo SAT 01–04 (01 exige UUID sustituto). Sin PAC
-  solo cancela facturas no timbradas; una timbrada exige PAC.
-- **Complemento de pago (REP)** para facturas PPD: parcialidades, saldos
-  anterior/pagado/insoluto, desglose IVA proporcional, XML `pago20`.
-- **Autofactura pública** en `/autofactura`: folio del ticket + total,
-  plazo configurable (`CFDI_AUTOFACTURA_DIAS`, default 30).
+- **Factura global** del periodo: remisiones pagadas sin facturar a RFC
+  genérico `XAXX010101000`, uso `S01`, régimen `616`, nodo
+  `InformacionGlobal`, un concepto por remisión y grupo fiscal. La
+  periodicidad agrupa su rango real (diario/semanal/quincenal/mensual/
+  bimestral con Meses 13-18) y la forma de pago es la de mayor monto.
+  Una remisión en global no se factura individual hasta cancelar la
+  global (motivo 04); cancelar libera las remisiones.
+- **Cancelación** con motivo SAT 01–04 (01 exige UUID sustituto válido).
+  Sin timbrar es anulación local (no se le pide nada al PAC, funcione el
+  driver que funcione); una timbrada exige PAC. Con REP vivos no se
+  cancela la factura relacionada.
+- **Complemento de pago (REP)** para facturas PPD **timbradas** (sin UUID
+  se rechaza): parcialidades, saldos anterior/pagado/insoluto, desglose
+  IVA por tasa (16/8/0), XML `pago20`, forma de pago sin 99 y fecha no
+  futura. Cancelar un REP libera el saldo.
+- **Autofactura pública** en `/autofactura` y API: folio de la remisión +
+  total, plazo desde el cobro configurable (`CFDI_AUTOFACTURA_DIAS`,
+  default 30), correo guardado en la factura para enviar XML+PDF al
+  timbrar.
 - **Driver PAC desacoplado** (`app/Services/Cfdi/Pac/`): `simulado`
   (default, no timbra) y esqueleto `facturapi` / `finkok` /
   `ti_sin_problemas` que sin credenciales reporta el pendiente y con
@@ -161,8 +187,8 @@ Documentación OpenAPI automática con Scramble en `/docs/api`
 | Productos | CRUD `/products` con `sat_clave_prod_serv/unidad/objeto_imp` y `price_list_prices` mapa `{price_list_id: precio\|null}` (null borra; respuesta trae `price_list_prices` + `price_lists[]`). Listas en sí: `/settings/price-lists` + `/items` | `products-*`, `price-lists-*` |
 | Clientes | CRUD `/customers` con `price_list_id`, `credit_limit`, datos fiscales (`rfc`, `razon_social`, `regimen_fiscal`, `uso_cfdi`, `codigo_postal_fiscal`, `email_facturacion`); respuesta con `price_list`, `allows_credit`, `outstanding_credit`; filtro `?price_list_id=`, búsqueda por RFC | `customers-*` |
 | Cotizaciones | `GET/POST /quotations`, `GET/PUT/DELETE /quotations/{id}`, `PATCH /quotations/{id}/status`, `POST /quotations/{id}/convert` (carga al carrito POS, requiere turno), `POST /quotations/from-cart`, `GET /quotations/{id}/pdf` | `quotations-access/create/update/convert` (delete usa `update`: no existe `quotations-delete`) |
-| CFDI | `GET /cfdi`, `GET /cfdi/{id}`, `POST /cfdi` (facturar venta), `POST /cfdi/global`, `POST /cfdi/{id}/cancel`, `POST /cfdi/{id}/payment` (REP), `POST /cfdi/{id}/retry-stamp`, `GET /cfdi/{id}/xml\|pdf`, `GET /cfdi/catalogs`, `GET /cfdi/pending-transactions` | `cfdi-access/create/cancel` |
-| Autofactura | `GET/POST /autofactura` pública (sin auth, throttle 20/10 por min), folio de ticket + total | — |
+| CFDI | `GET /cfdi`, `GET /cfdi/{id}`, `POST /cfdi` (facturar remisión), `POST /cfdi/global`, `POST /cfdi/{id}/cancel`, `POST /cfdi/{id}/payment` (REP, solo timbrada), `POST /cfdi/{id}/retry-stamp`, `GET /cfdi/{id}/xml\|pdf`, `GET /cfdi/catalogs` (incluye `pac_pendiente`, `emisor_configurado`), `GET /cfdi/pending-transactions` (remisiones sin facturar) | `cfdi-access/create/cancel` |
+| Autofactura | `GET/POST /autofactura` pública (sin auth, throttle 20/10 por min), folio de remisión + total | — |
 | Comisiones | `GET /reports/commissions?period=YYYY-MM-DD&seller_id=` (quincenal), `PUT /reports/commissions/rates`, `POST /reports/commissions/transactions/{id}` (reparto = 100%). Vendedor al vender: `salesperson_id` opcional en `POST /pos/checkout` y en sync offline; default cajero | `commissions-access/update`, `pos-access` |
 | Metas | `GET /settings/target?month=YYYY-MM` (avance por vendedor con IVA incluido, sin envío; meta tal cual configurada), `POST /settings/target` con `{targets:[{id,monthly_sales_target}]}` (acepta legacy `{monthly_sales_target}`) | `dashboard-access` |
 | Envíos | Datos de entrega en checkout POS/sync (`order_type=delivery` + `delivery_*`, `recipient_*`, `tracking_number`), `PATCH /transactions/{id}/delivery`, ranking `GET /reports/delivery-destinations?from=&to=` | `pos-access`, `transactions-access`, `reports-access` |

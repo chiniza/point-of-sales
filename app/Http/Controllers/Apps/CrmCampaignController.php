@@ -171,7 +171,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $campaign)
-            ->with('success', 'Campaña para compartir la factura de la transacción se creó correctamente.');
+            ->with('success', 'Campaña para compartir la remisión de la transacción se creó correctamente.');
     }
 
     public function shareReceivable(Receivable $receivable, Request $request)

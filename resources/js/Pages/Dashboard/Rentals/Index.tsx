@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Head, router, useForm } from "@inertiajs/react";
 import toast from "react-hot-toast";
-import { IconFileTypePdf, IconPlus } from "@tabler/icons-react";
+import { IconFileTypePdf, IconPlus, IconPrinter } from "@tabler/icons-react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import PageHeader from "@/Components/UI/PageHeader";
 import Button from "@/Components/UI/Button";
@@ -17,14 +17,47 @@ const fmt = (v) => (v ? new Date(v).toLocaleString("es-MX", { day: "2-digit", mo
 export default function RentalsIndex({ units = [], rentals = [], summary = {} as any, products = [], customers = [], warehouses = [] }: any) {
     const [tab, setTab] = useState("rentals");
     const [returning, setReturning] = useState(null);
+    const [printOnSave, setPrintOnSave] = useState(true);
 
     const unitForm = useForm({ product_id: "", warehouse_id: warehouses[0]?.id || "", serial_number: "", daily_rate: "", weekly_rate: "", monthly_rate: "", deposit_amount: "", late_fee_per_day: "", condition_notes: "" });
     const rentalForm = useForm({ rental_unit_id: "", customer_id: "", due_at: "", rate_type: "dia", notes: "" });
     const returnForm = useForm({ warehouse_return_id: "", damage_charge: "", return_condition: "", to_maintenance: false });
 
     const submitUnit = (e) => { e.preventDefault(); unitForm.post(route("rentals.units.store"), { onSuccess: () => { toast.success("Unidad registrada"); unitForm.reset(); }, onError: () => toast.error("Revisa la unidad") }); };
-    const submitRental = (e) => { e.preventDefault(); rentalForm.post(route("rentals.store"), { onSuccess: () => { toast.success("Renta creada"); rentalForm.reset(); }, onError: (err) => toast.error(Object.values(err)[0] || "Revisa la renta") }); };
-    const submitReturn = (e) => { e.preventDefault(); returnForm.post(route("rentals.return", returning.id), { onSuccess: () => { toast.success("Devolución registrada"); setReturning(null); returnForm.reset(); }, onError: () => toast.error("Revisa la devolución") }); };
+    // Ticket al crear/devolver: se abre la pestaña en el clic (si no, el
+    // navegador bloquea el popup) y al guardar se carga el ticket con
+    // auto-impresión. El botón Ticket de cada renta reimprime.
+    const ticketUrl = (id) => `${route("rentals.ticket", id)}?print=1`;
+    const submitRental = (e) => {
+        e.preventDefault();
+        const win = printOnSave ? window.open("", "_blank") : null;
+        rentalForm.post(route("rentals.store"), {
+            onSuccess: (page: any) => {
+                toast.success("Renta creada"); rentalForm.reset();
+                const newest = page.props.rentals?.[0];
+                if (win && newest) win.location.href = ticketUrl(newest.id); else win?.close();
+            },
+            onError: (err) => { win?.close(); toast.error(Object.values(err)[0] || "Revisa la renta"); },
+        });
+    };
+    const submitReturn = (e) => {
+        e.preventDefault();
+        const win = printOnSave ? window.open("", "_blank") : null;
+        const id = returning.id;
+        returnForm.post(route("rentals.return", id), {
+            onSuccess: () => {
+                toast.success("Devolución registrada"); setReturning(null); returnForm.reset();
+                if (win) win.location.href = ticketUrl(id);
+            },
+            onError: () => { win?.close(); toast.error("Revisa la devolución"); },
+        });
+    };
+    const printCheckbox = (
+        <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={printOnSave} onChange={(e) => setPrintOnSave(e.target.checked)} />
+            Imprimir ticket al guardar
+        </label>
+    );
 
     const available = units.filter((u) => u.status === "disponible");
 
@@ -70,7 +103,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                         <Field label="Fecha de devolución" error={rentalForm.errors.due_at}>
                             <Input type="datetime-local" value={rentalForm.data.due_at} onChange={(e) => rentalForm.setData("due_at", e.target.value)} />
                         </Field>
-                        <div className="flex items-end"><Button type="submit" disabled={rentalForm.processing}><IconPlus size={16} /> Rentar</Button></div>
+                        <div className="flex items-end gap-3"><Button type="submit" disabled={rentalForm.processing}><IconPlus size={16} /> Rentar</Button>{printCheckbox}</div>
                     </form>
 
                     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
@@ -90,6 +123,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                                         <td><Badge tone={TONES[r.effective_status] || "slate"}>{r.effective_status}</Badge></td>
                                         <td className="p-3 whitespace-nowrap">
                                             <a className="inline-flex items-center gap-1 text-primary-600 mr-3" href={route("rentals.contract", r.id)} target="_blank" rel="noreferrer"><IconFileTypePdf size={16} /> Contrato</a>
+                                            <a className="inline-flex items-center gap-1 text-primary-600 mr-3" href={ticketUrl(r.id)} target="_blank" rel="noreferrer"><IconPrinter size={16} /> Ticket</a>
                                             {r.status === "activa" && <Button size="sm" onClick={() => { setReturning(r); returnForm.setData("warehouse_return_id", r.warehouse_out_id); }}>Devolver</Button>}
                                         </td>
                                     </tr>
@@ -115,7 +149,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                             </Field>
                             <div className="flex items-end gap-2">
                                 <Button type="submit" disabled={returnForm.processing}>Registrar devolución</Button>
-                                <Button type="button" variant="secondary" onClick={() => setReturning(null)}>Cancelar</Button>
+                                <Button type="button" variant="secondary" onClick={() => setReturning(null)}>Cancelar</Button>{printCheckbox}
                             </div>
                             <p className="md:col-span-4 text-xs text-slate-500">El cargo por atraso se calcula solo por días vencidos y se descuenta del depósito junto con el daño.</p>
                         </form>

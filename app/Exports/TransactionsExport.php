@@ -65,7 +65,7 @@ class TransactionsExport implements FromCollection, ShouldAutoSize, WithHeadings
 
     public function headings(): array
     {
-        return ['Folio', 'Fecha', 'Cajero', 'Cliente', 'Método', 'Estatus', 'Subtotal', 'Descuento', 'Envío', 'IVA', 'Total general'];
+        return ['Folio de remisión', 'Fecha', 'Cajero', 'Cliente', 'Método', 'Estatus', 'Subtotal', 'Descuento', 'Envío', 'IVA', 'Total general'];
     }
 
     public function map($transaction): array

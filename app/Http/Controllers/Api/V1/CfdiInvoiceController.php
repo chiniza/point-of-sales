@@ -8,6 +8,7 @@ use App\Http\Traits\ApiResponder;
 use App\Models\CfdiInvoice;
 use App\Models\Transaction;
 use App\Services\Cfdi\CfdiInvoiceService;
+use App\Services\Cfdi\Pac\PacManager;
 use App\Support\CfdiCatalogs;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -35,6 +36,9 @@ class CfdiInvoiceController extends Controller
             'motivos_cancelacion' => CfdiCatalogs::MOTIVOS_CANCELACION,
             'periodicidades_global' => CfdiCatalogs::PERIODICIDADES_GLOBAL,
             'pac_driver' => config('cfdi.pac.driver'),
+            // Único pendiente del módulo: contratar PAC + su llamada HTTP.
+            'pac_pendiente' => app(PacManager::class)->pacPendiente(),
+            'emisor_configurado' => filled(config('cfdi.emisor.rfc')),
         ]);
     }
 
@@ -57,7 +61,7 @@ class CfdiInvoiceController extends Controller
         return $this->paginated($invoices, CfdiInvoiceResource::collection($invoices));
     }
 
-    /** GET /api/v1/cfdi/pending-transactions — ventas pagadas sin factura. */
+    /** GET /api/v1/cfdi/pending-transactions — remisiones pagadas sin factura CFDI. */
     public function pendingTransactions(): JsonResponse
     {
         $pendientes = Transaction::query()
@@ -67,7 +71,7 @@ class CfdiInvoiceController extends Controller
             ->with('customer:id,name,rfc,razon_social,regimen_fiscal,uso_cfdi,codigo_postal_fiscal,email_facturacion')
             ->latest()
             ->limit(50)
-            ->get(['id', 'invoice', 'grand_total', 'payment_method', 'customer_id', 'created_at']);
+            ->get(['id', 'invoice', 'grand_total', 'payment_method', 'customer_id', 'warehouse_id', 'paid_at', 'created_at']);
 
         return $this->ok($pendientes);
     }
@@ -85,12 +89,12 @@ class CfdiInvoiceController extends Controller
             'transaction_id' => ['required', 'exists:transactions,id'],
             'rfc' => ['required', 'string', 'max:13'],
             'nombre' => ['required', 'string', 'max:300'],
-            'regimen' => ['required', 'string', 'size:3'],
-            'cp' => ['required', 'string', 'size:5'],
-            'uso_cfdi' => ['required', 'string', 'max:4'],
+            'regimen' => ['required', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::REGIMENES))],
+            'cp' => ['required', 'string', 'regex:/^\d{5}$/'],
+            'uso_cfdi' => ['required', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::USOS_CFDI))],
             'email' => ['nullable', 'email'],
             'metodo_pago' => ['nullable', 'in:PUE,PPD'],
-            'forma_pago' => ['nullable', 'string', 'size:2'],
+            'forma_pago' => ['nullable', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::FORMAS_PAGO))],
         ]);
 
         $invoice = $this->service->createFromTransaction(
@@ -109,7 +113,7 @@ class CfdiInvoiceController extends Controller
     {
         $data = $request->validate([
             'fecha' => ['required', 'date'],
-            'periodicidad' => ['nullable', 'string', 'size:2'],
+            'periodicidad' => ['nullable', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::PERIODICIDADES_GLOBAL))],
             'warehouse_id' => ['nullable', 'exists:warehouses,id'],
         ]);
 
@@ -127,8 +131,8 @@ class CfdiInvoiceController extends Controller
     public function cancel(Request $request, CfdiInvoice $cfdiInvoice): JsonResponse
     {
         $data = $request->validate([
-            'motivo' => ['required', 'string', 'size:2'],
-            'folio_sustitucion' => ['nullable', 'string', 'size:36'],
+            'motivo' => ['required', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::MOTIVOS_CANCELACION))],
+            'folio_sustitucion' => ['nullable', 'string', 'uuid'],
         ]);
         $invoice = $this->service->cancel($cfdiInvoice, $data['motivo'], $data['folio_sustitucion'] ?? null);
 
@@ -140,8 +144,8 @@ class CfdiInvoiceController extends Controller
     {
         $data = $request->validate([
             'monto' => ['required', 'numeric', 'min:0.01'],
-            'forma_pago' => ['required', 'string', 'size:2'],
-            'fecha_pago' => ['nullable', 'date'],
+            'forma_pago' => ['required', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::FORMAS_PAGO))],
+            'fecha_pago' => ['nullable', 'date', 'before_or_equal:today'],
             'num_operacion' => ['nullable', 'string', 'max:100'],
         ]);
         $rep = $this->service->registerPayment($cfdiInvoice, $data, $request->user()?->id);

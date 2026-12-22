@@ -24,7 +24,7 @@ use Tests\TestCase;
  *   update     => {module}-edit (products/customers/categories)
  *                 {module}-update (warehouses)
  *   destroy    => {module}-delete
- *   suppliers  => suppliers-access for every verb
+ *   suppliers  => suppliers-access (read), -create/-update/-delete (write)
  *   pos/*      => pos-access for every verb
  *   auth/*     => authentication only, no abilities
  */
@@ -160,17 +160,17 @@ class AbilityMatrixTest extends TestCase
             ]],
             'warehouses destroy' => ['DELETE', '/api/v1/warehouses/{warehouse}', 'warehouses-delete', []],
 
-            // Suppliers (every verb uses suppliers-access)
+            // Suppliers (write verbs have their own abilities, P0-6)
             'suppliers index' => ['GET', '/api/v1/suppliers', 'suppliers-access', []],
-            'suppliers store' => ['POST', '/api/v1/suppliers', 'suppliers-access', [
+            'suppliers store' => ['POST', '/api/v1/suppliers', 'suppliers-create', [
                 'name' => 'Supplier Baru Matriks',
                 'phone' => '021000002',
             ]],
             'suppliers show' => ['GET', '/api/v1/suppliers/{supplier}', 'suppliers-access', []],
-            'suppliers update' => ['PUT', '/api/v1/suppliers/{supplier}', 'suppliers-access', [
+            'suppliers update' => ['PUT', '/api/v1/suppliers/{supplier}', 'suppliers-update', [
                 'phone' => '021000003',
             ]],
-            'suppliers destroy' => ['DELETE', '/api/v1/suppliers/{supplier}', 'suppliers-access', []],
+            'suppliers destroy' => ['DELETE', '/api/v1/suppliers/{supplier}', 'suppliers-delete', []],
 
             // POS (every verb uses pos-access)
             'pos shift read' => ['GET', '/api/v1/pos/shift', 'pos-access', []],

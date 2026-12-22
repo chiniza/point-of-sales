@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Pos;
 
+use App\Rules\ValidSalesperson;
 use Illuminate\Foundation\Http\FormRequest;
 
 class CheckoutRequest extends FormRequest
@@ -9,6 +10,16 @@ class CheckoutRequest extends FormRequest
     public function authorize(): bool
     {
         return true;
+    }
+
+    protected function prepareForValidation(): void
+    {
+        // El descuento no viaja por query string (P0-3): solo cuenta
+        // el del cuerpo del POST, y en ventas de cotización el
+        // CheckoutService lo reemplaza por el de la cotización.
+        if ($this->query->has('discount') && ! $this->getInputSource()->has('discount')) {
+            $this->merge(['discount' => null]);
+        }
     }
 
     public function rules(): array
@@ -22,7 +33,7 @@ class CheckoutRequest extends FormRequest
                 'required_if:payment_method,pay_later',
             ],
             'customer_voucher_id' => ['nullable', 'integer', 'exists:customer_vouchers,id'],
-            'salesperson_id' => ['nullable', 'integer', 'exists:users,id'],
+            'salesperson_id' => ['nullable', 'integer', 'exists:users,id', new ValidSalesperson],
             'discount' => ['nullable', 'integer', 'min:0'],
             'shipping_cost' => ['nullable', 'integer', 'min:0'],
             'courier' => ['nullable', 'string', 'max:100'],

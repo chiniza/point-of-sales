@@ -15,8 +15,12 @@ class StockOpnameService
         private readonly StockMutationService $stockMutationService,
     ) {}
 
-    public function generateCode(): string
+    public function generateCode(?int $warehouseId = null): string
     {
+        // Serie de conteo (opname) de la sucursal; sin sucursal, legado.
+        if ($folio = app(DocumentSeriesService::class)->allocate('opname', $warehouseId)) {
+            return $folio;
+        }
         do {
             $code = 'SO-'.now()->format('YmdHis').'-'.Str::upper(Str::random(4));
         } while (StockOpname::where('code', $code)->exists());

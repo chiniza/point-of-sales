@@ -17,10 +17,13 @@ import {
     printReceipt,
     kickDrawer,
 } from '@/Utils/escpos';
+import TicketFormatEditor from "@/Components/Settings/TicketFormatEditor";
+import { getLocalCaja, resolveTicketFormat } from "@/Utils/ticketFormat";
 
-export default function Printer({ settings }) {
+export default function Printer({ settings, outlets = [], selectedOutletId = null, ticketFormats, ticketStore }) {
     const { t } = useTranslation();
     const { data, setData, post, processing, errors } = useForm({
+        outlet_id: selectedOutletId,
         printer_auto_print: settings.printer_auto_print || false,
         printer_paper_size: settings.printer_paper_size || '80mm',
         printer_mode: settings.printer_mode || 'usb',
@@ -63,8 +66,12 @@ export default function Printer({ settings }) {
                     payment_method_label: t('transactions.paymentMethods.cash'),
                     cash_received: 1000,
                     change: 0,
+                    is_cash: true,
+                    branch_name: ticketStore?.branch,
+                    logo_url: ticketStore?.logo,
                 },
                 data.printer_paper_size,
+                { format: resolveTicketFormat(ticketFormats, getLocalCaja()) }
             );
             toast.success(t('settings.printer.testSent'));
         } catch (error) {
@@ -221,6 +228,12 @@ export default function Printer({ settings }) {
                             </Button>
                         </div>
                     </form>
+                <TicketFormatEditor
+                    outlets={outlets}
+                    selectedOutletId={selectedOutletId}
+                    ticketFormats={ticketFormats}
+                    ticketStore={ticketStore}
+                />
                 </Card>
             </div>
         </>

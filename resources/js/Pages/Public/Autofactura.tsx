@@ -21,8 +21,8 @@ export default function Autofactura({ catalogs, dias, factura }) {
         <main className="mx-auto max-w-xl p-6">
             <Head title="Autofactura — Tienda Médica Health Care" />
             <PageHeader
-                title="Factura tu ticket"
-                description={`Tienda Médica Health Care. Tienes ${dias} días desde tu compra para facturar tu ticket.`}
+                title="Factura tu remisión"
+                description={`Tienda Médica Health Care. Tienes ${dias} días desde tu compra para facturar tu remisión (el folio viene en tu ticket).`}
             />
 
             {factura ? (
@@ -32,8 +32,10 @@ export default function Autofactura({ catalogs, dias, factura }) {
                     </p>
                     <p className="mt-1 text-sm">
                         {factura.uuid
-                            ? `UUID: ${factura.uuid}`
-                            : "Quedó pendiente de timbrar; te la enviamos en cuanto se timbre."}
+                            ? `UUID: ${factura.uuid}${factura.email ? ` — te enviamos el XML y PDF a ${factura.email}.` : ""}`
+                            : factura.email
+                              ? `Quedó pendiente de timbrar; en cuanto se timbre te enviamos el XML y PDF a ${factura.email}.`
+                              : "Quedó pendiente de timbrar. Guarda el folio de la factura para pedir tu XML y PDF en tienda."}
                     </p>
                 </div>
             ) : (
@@ -47,8 +49,8 @@ export default function Autofactura({ catalogs, dias, factura }) {
                     {Object.values(errors || {}).map((e, i) => (
                         <p key={i} className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{String(e)}</p>
                     ))}
-                    <Input placeholder="Folio del ticket" value={form.data.folio_ticket} onChange={(e) => form.setData("folio_ticket", e.target.value)} required />
-                    <Input placeholder="Total del ticket" type="number" step="0.01" min="0" value={form.data.total} onChange={(e) => form.setData("total", e.target.value)} required />
+                    <Input placeholder="Folio de la remisión (en tu ticket)" value={form.data.folio_ticket} onChange={(e) => form.setData("folio_ticket", e.target.value)} required />
+                    <Input placeholder="Total de la remisión" type="number" step="0.01" min="0" value={form.data.total} onChange={(e) => form.setData("total", e.target.value)} required />
                     <Input placeholder="RFC" value={form.data.rfc} onChange={(e) => form.setData("rfc", e.target.value.toUpperCase())} required />
                     <Input placeholder="Razón social (como en tu constancia)" value={form.data.nombre} onChange={(e) => form.setData("nombre", e.target.value)} required />
                     <Select value={form.data.regimen} onChange={(e) => form.setData("regimen", e.target.value)}>

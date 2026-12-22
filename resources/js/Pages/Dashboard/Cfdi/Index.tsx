@@ -9,6 +9,7 @@ import Badge from "@/Components/UI/Badge";
 import Pagination from "@/Components/App/Pagination";
 import Table from "@/Components/UI/Table";
 import DateInput from "@/Components/UI/DateInput";
+import hasAnyPermission from "@/Utils/Permission";
 
 const money = (v) =>
     `$${Number(v || 0).toLocaleString("es-MX", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -21,8 +22,17 @@ const statusLabel = {
     borrador: "Borrador",
 };
 
-export default function Index({ invoices, pendientes, catalogs }) {
-    const { errors } = usePage().props;
+const todayLocal = () => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+
+export default function Index({ invoices, pendientes, catalogs, filters }) {
+    const { errors, auth } = usePage().props;
+    const canCreate = hasAnyPermission(["cfdi-create"], null, auth);
+    const canCancel = hasAnyPermission(["cfdi-cancel"], null, auth);
+    const [search, setSearch] = useState(filters?.search || "");
+    const [status, setStatus] = useState(filters?.status || "");
     const [selected, setSelected] = useState(null);
     const [cancelFor, setCancelFor] = useState(null);
     const [paymentFor, setPaymentFor] = useState(null);
@@ -39,14 +49,14 @@ export default function Index({ invoices, pendientes, catalogs }) {
         forma_pago: "",
     });
     const globalForm = useForm({
-        fecha: new Date().toISOString().slice(0, 10),
+        fecha: todayLocal(),
         periodicidad: "01",
     });
     const cancelForm = useForm({ motivo: "02", folio_sustitucion: "" });
     const paymentForm = useForm({
         monto: "",
         forma_pago: "03",
-        fecha_pago: new Date().toISOString().slice(0, 10),
+        fecha_pago: todayLocal(),
         num_operacion: "",
     });
 
@@ -72,8 +82,13 @@ export default function Index({ invoices, pendientes, catalogs }) {
             <div className="space-y-6 p-4">
                 <PageHeader
                     title="Facturación CFDI 4.0"
-                    description={`PAC: ${catalogs.pacDriver}. Sin PAC contratado las facturas quedan pendientes de timbrar, sin UUID.`}
+                    description={`PAC: ${catalogs.pacDriver} (pendiente de contratar: único pendiente del módulo). Sin PAC las facturas quedan pendientes de timbrar, sin UUID. El documento de venta por default es la remisión; factura solo es este CFDI.`}
                 />
+                {!catalogs.emisorConfigurado && (
+                    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-800">
+                        Falta configurar el RFC del emisor (CFDI_EMISOR_RFC): no se puede generar ninguna factura hasta llenarlo en el entorno.
+                    </div>
+                )}
                 {errorList.length > 0 && (
                     <div className="rounded-xl border border-red-300 bg-red-50 p-4 text-red-800">
                         {errorList.map((e, i) => (
@@ -84,7 +99,7 @@ export default function Index({ invoices, pendientes, catalogs }) {
 
                 <div className="grid gap-6 xl:grid-cols-2">
                     <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                        <h2 className="mb-3 font-semibold">Facturar una venta</h2>
+                        <h2 className="mb-3 font-semibold">Facturar una remisión</h2>
                         <Select
                             value={selected?.id || ""}
                             onChange={(e) => {
@@ -92,10 +107,10 @@ export default function Index({ invoices, pendientes, catalogs }) {
                                 if (sale) pickSale(sale);
                             }}
                         >
-                            <option value="">Elige una venta pagada sin facturar…</option>
+                            <option value="">Elige una remisión pagada sin facturar…</option>
                             {pendientes.map((p) => (
                                 <option key={p.id} value={p.id}>
-                                    {p.invoice} · {money(p.grand_total)} · {p.customer?.name || "Venta a público"}
+                                    Remisión {p.invoice} · {money(p.grand_total)} · {p.customer?.name || "Venta a público"}
                                 </option>
                             ))}
                         </Select>
@@ -115,7 +130,7 @@ export default function Index({ invoices, pendientes, catalogs }) {
                             <Select value={form.data.uso_cfdi} onChange={(e) => form.setData("uso_cfdi", e.target.value)}>
                                 {Object.entries(catalogs.usos || {}).map(([value, label]) => (<option key={value} value={value}>{value} — {String(label)}</option>))}
                             </Select>
-                            <Input placeholder="Correo para enviar la factura" type="email" value={form.data.email} onChange={(e) => form.setData("email", e.target.value)} />
+                            <Input placeholder="Correo para enviar la factura timbrada (XML + PDF)" type="email" value={form.data.email} onChange={(e) => form.setData("email", e.target.value)} />
                             <Select value={form.data.metodo_pago} onChange={(e) => form.setData("metodo_pago", e.target.value)}>
                                 {Object.entries(catalogs.metodosPago || {}).map(([value, label]) => (<option key={value} value={value}>{value} — {String(label)}</option>))}
                             </Select>
@@ -130,9 +145,9 @@ export default function Index({ invoices, pendientes, catalogs }) {
                     </section>
 
                     <section className="rounded-xl border border-slate-200 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
-                        <h2 className="mb-3 font-semibold">Factura global del día</h2>
+                        <h2 className="mb-3 font-semibold">Factura global del periodo</h2>
                         <p className="mb-3 text-sm text-slate-500">
-                            Agrupa los tickets pagados sin facturar a RFC genérico XAXX010101000 (público en general).
+                            Agrupa las remisiones pagadas sin facturar del periodo elegido (diario, semanal, quincenal, mensual o bimestral) a RFC genérico XAXX010101000 (público en general).
                         </p>
                         <form
                             className="flex flex-wrap gap-3"
@@ -156,6 +171,20 @@ export default function Index({ invoices, pendientes, catalogs }) {
                 </div>
 
                 <section className="overflow-x-auto rounded-xl border border-slate-200 bg-white dark:border-slate-800 dark:bg-slate-900">
+                    <form
+                        className="flex flex-wrap gap-3 p-4"
+                        onSubmit={(e) => {
+                            e.preventDefault();
+                            router.get(route("cfdi.index"), { search, status }, { preserveState: true });
+                        }}
+                    >
+                        <Input placeholder="Buscar folio, RFC, receptor o UUID" value={search} onChange={(e) => setSearch(e.target.value)} />
+                        <Select value={status} onChange={(e) => setStatus(e.target.value)}>
+                            <option value="">Todos los estados</option>
+                            {Object.entries(statusLabel).map(([value, label]) => (<option key={value} value={value}>{label}</option>))}
+                        </Select>
+                        <Button type="submit">Buscar</Button>
+                    </form>
                     <Table>
                         <Table.Thead>
                             <Table.Tr>
@@ -183,15 +212,18 @@ export default function Index({ invoices, pendientes, catalogs }) {
                                     <Table.Td>
                                         <a className="underline" href={route("cfdi.xml", inv.id)}>XML</a>
                                         <a className="underline" href={route("cfdi.pdf", inv.id)}>PDF</a>
-                                        {inv.status === "pendiente_timbrar" && (
+                                        {canCreate && (inv.status === "pendiente_timbrar" || inv.status === "error") && (
                                             <Button type="button" onClick={() => router.post(route("cfdi.retry-stamp", inv.id), {}, { preserveScroll: true })}>
                                                 Timbrar
                                             </Button>
                                         )}
-                                        {inv.metodo_pago === "PPD" && inv.tipo === "I" && inv.status !== "cancelada" && (
-                                            <Button type="button" onClick={() => setPaymentFor(inv)}>Registrar pago</Button>
+                                        {canCreate && inv.metodo_pago === "PPD" && inv.tipo === "I" && inv.status === "timbrada" && (
+                                            <Button type="button" onClick={() => setPaymentFor(inv)}>Registrar pago (REP)</Button>
                                         )}
-                                        {inv.status !== "cancelada" && (
+                                        {inv.metodo_pago === "PPD" && inv.tipo === "I" && inv.status !== "timbrada" && inv.status !== "cancelada" && (
+                                            <span className="text-xs text-slate-500">REP al timbrar</span>
+                                        )}
+                                        {canCancel && inv.status !== "cancelada" && (
                                             <Button type="button" onClick={() => setCancelFor(inv)}>Cancelar</Button>
                                         )}
                                     </Table.Td>

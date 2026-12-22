@@ -91,6 +91,24 @@ describe("ProductGrid card", () => {
         expect(container.textContent).toContain("18.000");
     });
 
+    it("busca parcial por nombre, EAN y SKU", () => {
+        const silla = {
+            ...product,
+            id: 3,
+            title: "Silla de Ruedas",
+            barcode: "7501234567890",
+            sku: "TMHC-SIL-001",
+        };
+        for (const query of ["silla", "750123", "sil-001"]) {
+            const { container, unmount } = renderGrid([product, silla], {
+                searchQuery: query,
+            });
+            expect(container.textContent).toContain("Silla de Ruedas");
+            expect(container.textContent).not.toContain("Espresso");
+            unmount();
+        }
+    });
+
     it("buscador acepta tecleo y Enter de escáner", () => {
         const onSearchChange = vi.fn();
         const onSearch = vi.fn();

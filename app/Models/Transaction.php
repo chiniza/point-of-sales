@@ -7,6 +7,8 @@ use App\Enums\PaymentStatus;
 use App\Models\Concerns\HasDateRangeScope;
 use App\Models\Concerns\HasWarehouseScope;
 use App\Services\WhatsAppNotificationService;
+use Carbon\Carbon;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -45,10 +47,46 @@ class Transaction extends Model
             }
         });
 
+        static::updating(function ($transaction) {
+            // paid_at = fecha de cobro completo. Este hook cubre checkout
+            // (creación), confirmación de transferencia, webhooks y cobro
+            // de crédito (PayReceivableAction actualiza payment_status),
+            // sin tocar cada flujo. Si el cobro viene de una cuenta por
+            // cobrar, manda la fecha del último pago aplicado registrado,
+            // no la fecha en que se capturó/aprobó.
+            if (! $transaction->isDirty('payment_status') || $transaction->isDirty('paid_at')) {
+                return;
+            }
+            $new = $transaction->payment_status instanceof PaymentStatus
+                ? $transaction->payment_status->value
+                : $transaction->payment_status;
+            $old = $transaction->getOriginal('payment_status');
+            $old = $old instanceof PaymentStatus ? $old->value : $old;
+            if ($new === PaymentStatus::Paid->value && $old !== PaymentStatus::Paid->value) {
+                $transaction->paid_at = $transaction->receivablePaymentDate() ?? now();
+            } elseif ($new !== PaymentStatus::Paid->value && $old === PaymentStatus::Paid->value) {
+                // Dejó de estar pagada (ej. pago rechazado): sin fecha de
+                // cobro hasta que se pague completa otra vez.
+                $transaction->paid_at = null;
+            }
+        });
+
         static::creating(function ($transaction) {
             // Comisión de vendedor: por defecto el cajero en sesión; se guarda
             // snapshot del % para que cambios futuros no alteren ventas pasadas.
             $transaction->salesperson_id ??= $transaction->cashier_id;
+            $status = $transaction->payment_status instanceof PaymentStatus
+                ? $transaction->payment_status->value
+                : $transaction->payment_status;
+            if ($status === PaymentStatus::Paid->value && empty($transaction->paid_at)) {
+                $transaction->paid_at = $transaction->created_at ?? now();
+            }
+            // Snapshot de base con la semántica nueva de tax_total (IVA ya
+            // con descuento e incluye el IVA del envío paquetería). El
+            // checkout lo afina a centavos en LoyaltyService::finalizeTransaction.
+            if ($transaction->commissionable_base === null) {
+                $transaction->commissionable_base = $transaction->deriveCommissionableBase();
+            }
             if (! config('features.commissions', true)) {
                 // Módulo apagado: sin snapshot ni reparto; datos dormidos.
                 $transaction->commission_rate = null;
@@ -97,6 +135,9 @@ class Transaction extends Model
         'commission_rate',
         'commission_amount',
         'commission_is_shared',
+        'commissionable_base',
+        'tax_total_exact',
+        'paid_at',
         'payment_method',
         'payment_status',
         'payment_reference',
@@ -135,6 +176,9 @@ class Transaction extends Model
         'commission_rate' => 'decimal:2',
         'commission_amount' => 'decimal:2',
         'commission_is_shared' => 'boolean',
+        'commissionable_base' => 'decimal:2',
+        'tax_total_exact' => 'decimal:2',
+        'paid_at' => 'datetime',
         'bank_account_id' => 'integer',
         'tax_rate' => 'decimal:2',
         'tax_total' => 'integer',
@@ -143,10 +187,92 @@ class Transaction extends Model
         'order_type' => OrderType::class,
     ];
 
-    /** Base comisionable: subtotal sin IVA (precios con IVA incluido; 0% = precio completo), sin envío. Descuentos ya vienen en grand_total. */
+    /**
+     * Envío que sí sumó al total cobrado (paquetería). El local se registra
+     * en delivery_shipping_cost pero no suma y shipping_cost queda en 0;
+     * si alguien captura shipping_cost en una venta local, no se resta.
+     */
+    public function includedShippingCost(): float
+    {
+        if ($this->shipping_included_in_total) {
+            return (float) max($this->shipping_cost ?? 0, $this->delivery_shipping_cost ?? 0);
+        }
+        if (($this->delivery_type ?? null) === 'local') {
+            return 0.0;
+        }
+
+        return (float) ($this->shipping_cost ?? 0);
+    }
+
+    /**
+     * Base comisionable: mercancía sin IVA (precios con IVA incluido;
+     * 0% = precio completo), sin envío y ya con descuentos.
+     *
+     * Con snapshot (ventas nuevas) manda el snapshot. Sin snapshot es una
+     * venta legacy cuyo tax_total era pre-descuento e incluía el IVA del
+     * envío a la tasa efectiva del ticket: se prorratea el IVA de
+     * mercancía por el descuento y el IVA del envío no se resta dos veces.
+     * Ej. $1,160 − $116 descuento, tax_total legacy $160 → base $900.
+     */
     public function commissionableBase(): float
     {
-        return max(0, (float) ($this->grand_total ?? 0) - (float) ($this->tax_total ?? 0) - (float) ($this->shipping_cost ?? 0));
+        if ($this->commissionable_base !== null) {
+            return max(0, (float) $this->commissionable_base);
+        }
+
+        $shipping = $this->includedShippingCost();
+        $merchGross = max(0, (float) ($this->grand_total ?? 0) - $shipping);
+        $rate = (float) ($this->tax_rate ?? 0);
+        $shippingTax = $rate > 0 ? $shipping - $shipping / (1 + $rate / 100) : 0.0;
+        $merchTaxPreDiscount = max(0, (float) ($this->tax_total ?? 0) - $shippingTax);
+        $discounts = (float) ($this->discount ?? 0)
+            + (float) ($this->loyalty_discount_total ?? 0)
+            + (float) ($this->customer_voucher_discount ?? 0);
+        $merchTax = $discounts > 0 && $merchGross + $discounts > 0
+            ? $merchTaxPreDiscount * $merchGross / ($merchGross + $discounts)
+            : $merchTaxPreDiscount;
+
+        return round(max(0, $merchGross - $merchTax), 2);
+    }
+
+    /**
+     * Base derivada con la semántica nueva: tax_total ya viene con el
+     * descuento aplicado e incluye el IVA del envío paquetería (16%, es un
+     * servicio aunque la mercancía sea 0%). Restar grand − tax − envío
+     * restaría el IVA del envío dos veces; se suma de vuelta.
+     * Ej. mercancía $1,160 − $116 + envío $116: grand $1,160,
+     * tax_total $144 + $16 = $160 → base $900.
+     */
+    public function deriveCommissionableBase(): float
+    {
+        $shipping = $this->includedShippingCost();
+        $shippingTax = $shipping - $shipping / 1.16;
+        $tax = $this->tax_total_exact !== null
+            ? (float) $this->tax_total_exact
+            : (float) ($this->tax_total ?? 0);
+
+        return round(max(0, (float) ($this->grand_total ?? 0) - $shipping - ($tax - $shippingTax)), 2);
+    }
+
+    /** Fecha que atribuye comisión/meta: cobro completo, fallback creación. */
+    public function commissionDate(): ?CarbonInterface
+    {
+        return $this->paid_at ?? $this->created_at;
+    }
+
+    /** Último pago aplicado de la cuenta por cobrar, si existe. */
+    public function receivablePaymentDate(): ?CarbonInterface
+    {
+        if (! $this->exists) {
+            return null;
+        }
+        $date = ReceivablePayment::query()
+            ->join('receivables', 'receivables.id', '=', 'receivable_payments.receivable_id')
+            ->where('receivables.transaction_id', $this->id)
+            ->where('receivable_payments.approval_status', 'approved')
+            ->max('receivable_payments.paid_at');
+
+        return $date ? Carbon::parse($date) : null;
     }
 
     public function cfdiInvoice()

@@ -32,19 +32,24 @@ class ReceivableApprovalQuery
             ->whereHas('receivable', function ($query) use ($warehouseIds, $includeLegacy) {
                 $query->where(function ($builder) use ($warehouseIds, $includeLegacy) {
                     if ($warehouseIds->isNotEmpty()) {
-                        $builder->whereHas(
-                            'transaction',
-                            fn ($transaction) => $transaction->whereIn('warehouse_id', $warehouseIds)
-                        );
+                        $builder
+                            ->whereIn('warehouse_id', $warehouseIds)
+                            ->orWhereHas(
+                                'transaction',
+                                fn ($transaction) => $transaction->whereIn('warehouse_id', $warehouseIds)
+                            );
                     }
 
                     if ($includeLegacy || $warehouseIds->isEmpty()) {
-                        $builder->orWhereDoesntHave('transaction');
+                        // Legado sin sucursal ni venta (renta trae warehouse_id).
+                        $builder->orWhere(fn ($legacy) => $legacy
+                            ->whereNull('warehouse_id')
+                            ->whereDoesntHave('transaction'));
                     }
                 });
             })
             ->with([
-                'receivable:id,invoice,total,paid,customer_id,due_date',
+                'receivable:id,invoice,total,paid,customer_id,due_date,warehouse_id',
                 'receivable.customer:id,name',
                 'receivable.transaction:id,warehouse_id',
                 'user:id,name',
@@ -70,7 +75,7 @@ class ReceivableApprovalQuery
             $payment->receivable
                 && $this->outletAccessService->canUseWarehouse(
                     request()->user(),
-                    $payment->receivable->transaction?->warehouse
+                    $payment->receivable->warehouse ?? $payment->receivable->transaction?->warehouse
                 ),
             404
         );

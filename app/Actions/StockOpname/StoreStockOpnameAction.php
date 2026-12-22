@@ -6,6 +6,7 @@ use App\Data\StockOpname\StockOpnameData;
 use App\Models\StockOpname;
 use App\Models\User;
 use App\Services\StockOpnameService;
+use Illuminate\Support\Facades\DB;
 
 class StoreStockOpnameAction
 {
@@ -15,12 +16,14 @@ class StoreStockOpnameAction
 
     public function execute(StockOpnameData $data, ?User $actor): StockOpname
     {
-        return StockOpname::create([
-            'code' => $this->stockOpnameService->generateCode(),
+        // Folio de serie + documento en la misma transacción: si el
+        // conteo no se crea, el folio no se quema.
+        return DB::transaction(fn () => StockOpname::create([
+            'code' => $this->stockOpnameService->generateCode($data->warehouseId),
             'warehouse_id' => $data->warehouseId,
             'notes' => $data->notes,
             'status' => 'draft',
             'created_by' => $actor?->id,
-        ]);
+        ]));
     }
 }

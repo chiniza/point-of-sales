@@ -144,11 +144,13 @@ class CheckoutStockMutationTest extends TestCase
             'unit_id' => $box->id,
         ]);
 
-        $result = app(CheckoutService::class)->execute($this->context());
+        $result = app(CheckoutService::class)->execute($this->context(300000));
 
-        // HPP harus mengikuti konversi: 2 box x 12 pcs x 5000 = 120000.
-        // Sell side tetap base price (20000) — gap pricing multi-satuan terpisah.
-        $this->assertSame(20000 - 120000, (int) $result->transaction->profits()->sum('total'));
+        // HPP mengikuti konversi: 2 box x 12 pcs x 5000 = 120000.
+        // Precio de venta multi-unidad (P0-8): 2 cajas al precio
+        // configurado de la caja (130000), no precio de pieza.
+        $this->assertSame(260000, (int) $result->transaction->grand_total);
+        $this->assertSame(260000 - 120000, (int) $result->transaction->profits()->sum('total'));
 
         // Stok terdecrement dalam satuan dasar: 2 x 12 = 24
         $this->assertDatabaseHas('stock_mutations', [

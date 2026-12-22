@@ -12,6 +12,8 @@ use App\Http\Requests\SalesReturn\UpdateSalesReturnRequest;
 use App\Models\SalesReturn;
 use App\Models\Transaction;
 use App\Queries\SalesReturn\SalesReturnQuery;
+use App\Services\DocumentTicketService;
+use App\Services\NetworkPrintService;
 use App\Services\OutletAccessService;
 use App\Services\SalesReturnService;
 use App\Support\Appearance\Appearance;
@@ -94,6 +96,35 @@ class SalesReturnController extends Controller
             'salesReturn' => $this->salesReturnQuery->transformSalesReturn($salesReturn),
             'transaction' => $this->salesReturnQuery->transformTransactionForEditor($salesReturn->transaction, $salesReturn),
         ]);
+    }
+
+    /** Ticket térmico de la devolución (formato de la sucursal/caja). */
+    public function ticket(Request $request, SalesReturn $salesReturn, DocumentTicketService $tickets)
+    {
+        $salesReturn = $this->salesReturnQuery->resolveAccessibleSalesReturn($request->user(), $salesReturn->id);
+
+        return view('tickets.document', [
+            'ticket' => $tickets->salesReturn($salesReturn, $request->query('caja')),
+            'autoPrint' => $request->boolean('print'),
+            'networkUrl' => route('sales-returns.ticket.network', $salesReturn),
+        ]);
+    }
+
+    public function ticketNetwork(Request $request, SalesReturn $salesReturn, DocumentTicketService $tickets, NetworkPrintService $network)
+    {
+        $salesReturn = $this->salesReturnQuery->resolveAccessibleSalesReturn($request->user(), $salesReturn->id);
+        $ticket = $tickets->salesReturn($salesReturn, $request->input('caja'));
+
+        try {
+            $network->send($ticket['text'], $ticket['outlet'], 5, [
+                'auto_cut' => $ticket['format']['auto_cut'],
+                'open_drawer' => $ticket['format']['open_drawer'] === 'always',
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['printed' => false, 'message' => $e->getMessage()], 502);
+        }
+
+        return response()->json(['printed' => true, 'mode' => 'network']);
     }
 
     public function update(UpdateSalesReturnRequest $request, SalesReturn $salesReturn): RedirectResponse

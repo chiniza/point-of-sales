@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Apps;
 
 use App\Enums\OrderType;
 use App\Enums\PaymentStatus;
-use App\Exceptions\PaymentGatewayException;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\AddToCartRequest;
 use App\Http\Requests\Transaction\HoldCartRequest;
@@ -14,12 +13,10 @@ use App\Models\Cart;
 use App\Models\Customer;
 use App\Models\CustomerVoucher;
 use App\Models\DiscountApprovalLog;
-use App\Models\PaymentSetting;
 use App\Models\Product;
-use App\Models\Setting;
 use App\Models\Transaction;
-use App\Models\TransactionTender;
 use App\Queries\Transactions\TransactionIndexQuery;
+use App\Rules\ValidSalesperson;
 use App\Services\AuditLogService;
 use App\Services\BatchService;
 use App\Services\CashierShiftService;
@@ -31,6 +28,7 @@ use App\Services\Payments\PaymentGatewayManager;
 use App\Services\PriceListService;
 use App\Services\PricingService;
 use App\Services\ThermalPrintService;
+use App\Services\TicketFormatService;
 use App\Services\TransactionTenderService;
 use App\Services\UnitConversionService;
 use App\Support\CartLineSignature;
@@ -83,8 +81,15 @@ class TransactionController extends Controller
         $activeShift = $this->cashierShiftService->getActiveShiftForUser(auth()->user()->id);
         $warehouseId = $activeShift?->warehouse_id;
 
-        $product = Product::where('barcode', $request->barcode)
+        // Código exacto del escáner o tecleado: EAN (barcode) o SKU.
+        // El EAN gana si el código es SKU de otro producto.
+        $code = strtolower(trim((string) $request->barcode));
+        $product = Product::where(function ($q) use ($code) {
+            $q->whereRaw('LOWER(barcode) = ?', [$code])
+                ->orWhereRaw('LOWER(sku) = ?', [$code]);
+        })
             ->whereHas('warehouses', fn ($q) => $q->where('product_warehouse.warehouse_id', $warehouseId))
+            ->orderByRaw('CASE WHEN LOWER(barcode) = ? THEN 0 ELSE 1 END', [$code])
             ->first();
 
         if ($product) {
@@ -315,8 +320,6 @@ class TransactionController extends Controller
             ], 404);
         }
 
-
-
         if ($product->is_composite) {
             $product->load('components');
         }
@@ -513,6 +516,9 @@ class TransactionController extends Controller
      */
     public function store(Request $request, PaymentGatewayManager $paymentGatewayManager)
     {
+        $request->validate([
+            'salesperson_id' => ['nullable', 'integer', 'exists:users,id', new ValidSalesperson],
+        ]);
         $isPayLater = $request->boolean('pay_later');
         $paymentGateway = $isPayLater ? null : $request->input('payment_gateway');
         if ($paymentGateway) {
@@ -557,7 +563,6 @@ class TransactionController extends Controller
                 ->with('error', 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.');
         }
 
-
         $tenderInput = is_array($request->input('tenders')) ? $request->input('tenders') : [];
         $useTenders = ! $isPayLater && $tenderInput !== [];
         // ponytail: legacy single-method path kept — split tenders only activate when payload has tenders[]
@@ -571,7 +576,7 @@ class TransactionController extends Controller
             manualDiscount: max(0, (int) $request->input('discount', 0)),
             shippingCost: max(0, (int) $request->input('shipping_cost', 0)),
             courier: $request->input('courier'),
-            delivery: $request->only(['delivery_type','recipient_name','recipient_phone','delivery_street','delivery_colonia','delivery_municipio','delivery_estado','delivery_cp','tracking_number']),
+            delivery: $request->only(['delivery_type', 'recipient_name', 'recipient_phone', 'delivery_street', 'delivery_colonia', 'delivery_municipio', 'delivery_estado', 'delivery_cp', 'tracking_number']),
             requestedRedeemPoints: max(0, (int) $request->input('redeem_points', 0)),
             isPayLater: $isPayLater,
             dueDate: $request->input('due_date'),
@@ -626,6 +631,7 @@ class TransactionController extends Controller
             'delivery_cp' => ['nullable', 'string', 'max:10'],
         ]);
         $transaction->update(array_filter($validated, fn ($v) => $v !== null));
+
         return back()->with('success', 'Datos de envío actualizados.');
     }
 
@@ -657,7 +663,7 @@ class TransactionController extends Controller
     {
         $transaction = $this->transactionIndexQuery->findByInvoice($invoice, [
             'details.product',
-                        'cashier',
+            'cashier',
             'customer',
             'warehouse.outlet',
         ]);
@@ -665,11 +671,19 @@ class TransactionController extends Controller
         $this->ensureTransactionAccess($request, $transaction, 'print');
 
         $outlet = $transaction->warehouse?->outlet;
-        $paperSize = Setting::getForOutlet('printer_paper_size', $outlet, '80mm');
+        // La caja (perfil de formato) la manda el navegador que imprime.
+        $caja = $request->validate(['caja' => ['nullable', 'string', 'max:60']])['caja'] ?? null;
+        $format = app(TicketFormatService::class)->forOutlet($outlet, $caja);
+        $isCash = ($transaction->payment_method ?? 'cash') === 'cash'
+            || $transaction->tenders()->where('method', 'cash')->exists();
 
         try {
-            $text = $this->thermalPrintService->generateReceiptText($transaction, $paperSize);
-            $this->networkPrintService->send($text, $outlet);
+            $text = $this->thermalPrintService->generateReceiptText($transaction, null, $caja);
+            $this->networkPrintService->send($text, $outlet, 5, [
+                'auto_cut' => $format['auto_cut'],
+                'open_drawer' => $format['open_drawer'] === 'always'
+                    || ($format['open_drawer'] === 'cash' && $isCash),
+            ]);
 
             return response()->json(['printed' => true, 'mode' => 'network']);
         } catch (\RuntimeException $e) {
@@ -757,7 +771,7 @@ class TransactionController extends Controller
             event: 'transaction.payment_confirmed',
             module: 'transactions',
             auditable: $transaction,
-            description: "Pago de la factura {$transaction->invoice} confirmado.",
+            description: "Pago de la remisión {$transaction->invoice} confirmado.",
             before: [
                 'invoice' => $transaction->invoice,
                 'payment_method' => $transaction->payment_method,
@@ -778,7 +792,7 @@ class TransactionController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', "El pago de la factura {$transaction->invoice} se confirmó correctamente.");
+            ->with('success', "El pago de la remisión {$transaction->invoice} se confirmó correctamente.");
     }
 
     protected function ensureTransactionAccess(Request $request, Transaction $transaction, string $ability = 'view'): void

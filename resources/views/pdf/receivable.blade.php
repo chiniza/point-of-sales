@@ -50,7 +50,7 @@
                 </div>
             </div>
             <div class="doc">
-                <div class="badge">Nota de crédito</div>
+                <div class="badge">Remisión · Cuenta por cobrar</div>
                 <div class="doc-number">{{ $receivable->invoice }}</div>
                 <div class="muted">Vencimiento: {{ $receivable->due_date ?? '-' }}</div>
             </div>

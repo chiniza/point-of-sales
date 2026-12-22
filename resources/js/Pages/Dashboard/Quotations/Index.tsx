@@ -6,6 +6,7 @@ import {
     IconBrandWhatsapp,
     IconEye,
     IconFileTypePdf,
+    IconPrinter,
     IconPencil,
     IconPlus,
     IconShoppingCart,
@@ -300,6 +301,15 @@ export default function Index({
                                                     className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
                                                 >
                                                     <IconFileTypePdf size={18} />
+                                                </a>
+                                                <a
+                                                    href={`${route("quotations.ticket", q.id)}?print=1`}
+                                                    target="_blank"
+                                                    rel="noreferrer"
+                                                    title={t("receipt.thermal")}
+                                                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-600 transition hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800"
+                                                >
+                                                    <IconPrinter size={18} />
                                                 </a>
                                                 {canUpdate &&
                                                     q.customer?.no_telp &&

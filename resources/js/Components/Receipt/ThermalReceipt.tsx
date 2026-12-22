@@ -18,7 +18,11 @@ export default function ThermalReceipt({
     storePhone = "",
     storeEmail = "",
     storeWebsite = "",
+    format = null,
+    storeLogo = null,
+    branchName = null,
 }) {
+    const show = (key) => format?.[key] !== false;
     const { t } = useTranslation();
     const items = transaction?.details ?? [];
     const promoDiscount = items.reduce(
@@ -89,7 +93,12 @@ export default function ThermalReceipt({
         >
             {/* Store Header */}
             <div className="text-center mb-2">
+                {show("show_logo") && storeLogo && (
+                    <img src={storeLogo} alt="" className="mx-auto mb-1 max-h-[18mm] max-w-[55%] object-contain" />
+                )}
                 <p className="text-sm font-bold">{storeName}</p>
+                {show("show_branch") && branchName && <p className="text-xs">{t("receipt.branch")}: {branchName}</p>}
+                {format?.header_text && <p className="text-xs whitespace-pre-line">{format.header_text}</p>}
                 {storeAddress && <p className="text-xs">{storeAddress}</p>}
                 {storePhone && <p className="text-xs">{t("receipt.phonePrefix")} {storePhone}</p>}
                 {storeEmail && <p className="text-xs">Email: {storeEmail}</p>}
@@ -108,14 +117,18 @@ export default function ThermalReceipt({
                     <span>{t("receipt.date")}</span>
                     <span>{formatDate(transaction?.created_at, { day: "2-digit", month: "2-digit", year: "numeric" })}, {formatTime(transaction?.created_at)}</span>
                 </div>
+                {show("show_seller") && (
                 <div className="flex justify-between">
-                    <span>{t("receipt.cashier")}</span>
+                    <span>{t("receipt.seller")}</span>
                     <span>{transaction?.cashier?.name || "-"}</span>
                 </div>
+                )}
+                {show("show_customer") && (
                 <div className="flex justify-between">
                     <span>{t("receipt.customer")}</span>
                     <span>{transaction?.customer?.name || t("common.labels.generalCustomer")}</span>
                 </div>
+                )}
             </div>
 
             <pre className="whitespace-pre-wrap">{line}</pre>
@@ -190,13 +203,13 @@ export default function ThermalReceipt({
                         <span>-{formatCurrency(loyaltyDiscount)}</span>
                     </div>
                 )}
-                {shipping > 0 && (
+                {show("show_shipping") && shipping > 0 && (
                     <div className="flex justify-between">
                         <span>{t("transactions.shipping")}</span>
                         <span>{formatCurrency(shipping)}</span>
                     </div>
                 )}
-                {transaction?.order_type === "delivery" && (
+                {show("show_delivery") && transaction?.order_type === "delivery" && (
                 <div className="border-t border-dashed pt-1 mt-1">
                     <div>{t("receipt.deliveryData")}: {transaction.delivery_type === "parcel" ? t("receipt.deliveryParcel") : t("receipt.deliveryLocal")}</div>
                     {transaction.recipient_name && <div>{transaction.recipient_name}</div>}
@@ -208,7 +221,7 @@ export default function ThermalReceipt({
                     {Number(transaction.delivery_shipping_cost || 0) > 0 && <div>{t("receipt.shippingCost")}: {formatCurrency(transaction.delivery_shipping_cost)} ({transaction.shipping_included_in_total ? t("receipt.includedInTotal") : t("receipt.notIncludedInTotal")})</div>}
                 </div>
             )}
-            {Number(transaction?.tax_total || 0) > 0 && (
+            {show("show_tax") && Number(transaction?.tax_total || 0) > 0 && (
                     <div className="flex justify-between">
                         <span>{t("receipt.vat")} {Number(transaction?.tax_rate || 16).toFixed(0)}%</span>
                         <span>{formatCurrency(transaction?.tax_total)}</span>
@@ -251,6 +264,7 @@ export default function ThermalReceipt({
 
             {/* Footer */}
             <div className="text-center mt-2">
+                {format?.footer_text && <p className="text-xs whitespace-pre-line">{format.footer_text}</p>}
                 <p className="text-xs">{t("receipt.thankYou")}</p>
                 <p className="text-xs">{t("receipt.exchangeNote")}</p>
                 <p className="text-xs">{t("receipt.exchangeNote2")}</p>
@@ -286,7 +300,11 @@ export function ThermalReceipt58mm({
     storePhone = "",
     storeEmail = "",
     storeWebsite = "",
+    format = null,
+    storeLogo = null,
+    branchName = null,
 }) {
+    const show = (key) => format?.[key] !== false;
     const { t } = useTranslation();
     const paymentLabels = {
         cash: t("transactions.paymentMethods.cash").toUpperCase(),
@@ -337,7 +355,12 @@ export function ThermalReceipt58mm({
             style={{ width: "58mm", padding: "2mm" }}
         >
             <div className="text-center">
+                {show("show_logo") && storeLogo && (
+                    <img src={storeLogo} alt="" className="mx-auto mb-1 max-h-[14mm] max-w-[55%] object-contain" />
+                )}
                 <p className="font-bold">{storeName}</p>
+                {show("show_branch") && branchName && <p>{t("receipt.branch")}: {branchName}</p>}
+                {format?.header_text && <p className="whitespace-pre-line">{format.header_text}</p>}
                 {storePhone && <p>{storePhone}</p>}
                 {storeEmail && <p className="text-[10px]">{storeEmail}</p>}
                 {storeWebsite && <p className="text-[10px]">{storeWebsite}</p>}
@@ -415,13 +438,13 @@ export function ThermalReceipt58mm({
                     <span>-{formatCurrency(loyaltyDiscount)}</span>
                 </div>
             )}
-            {Number(transaction?.shipping_cost || 0) > 0 && (
+            {show("show_shipping") && Number(transaction?.shipping_cost || 0) > 0 && (
                 <div className="flex justify-between">
                     <span>{t("transactions.shipping")}</span>
                     <span>{formatCurrency(transaction?.shipping_cost)}</span>
                 </div>
             )}
-            {Number(transaction?.tax_total || 0) > 0 && (
+            {show("show_tax") && Number(transaction?.tax_total || 0) > 0 && (
                 <div className="flex justify-between">
                     <span>{t("transactions.taxLabel")}</span>
                     <span>{formatCurrency(transaction?.tax_total)}</span>
@@ -451,6 +474,7 @@ export function ThermalReceipt58mm({
                 </>
             )}
             <pre>{line}</pre>
+            {format?.footer_text && <p className="text-center whitespace-pre-line">{format.footer_text}</p>}
             <p className="text-center">{t("receipt.thankYouExclaim")}</p>
             <SimpleBarcode value={transaction?.invoice} />
 

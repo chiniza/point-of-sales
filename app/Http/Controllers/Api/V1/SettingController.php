@@ -9,12 +9,15 @@ use App\Http\Requests\Settings\UpdatePrinterSettingsRequest;
 use App\Http\Requests\Settings\UpdateStoreProfileRequest;
 use App\Http\Requests\Settings\UpdateWhatsappSettingsRequest;
 use App\Http\Traits\ApiResponder;
+use App\Models\Outlet;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\ImageUploadService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
 use App\Services\SellerTargetService;
+use App\Services\TicketFormatService;
 use App\Services\WhatsAppService;
 use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
@@ -31,6 +34,7 @@ class SettingController extends Controller
         private readonly WhatsAppService $whatsAppService,
         private readonly OutletAccessService $outletAccessService,
         private readonly SellerTargetService $sellerTargets,
+        private readonly ImageUploadService $imageUploadService,
     ) {}
 
     /**
@@ -69,6 +73,17 @@ class SettingController extends Controller
             'monthly_sales_target' => ['required_without:targets', 'numeric', 'min:0'],
         ]);
 
+        $before = [
+            'targets' => ! empty($validated['targets'])
+                ? User::whereIn('id', collect($validated['targets'])->pluck('id'))
+                    ->pluck('monthly_sales_target', 'id')->all()
+                : [],
+            'monthly_sales_target' => Setting::getForOutlet(
+                'monthly_sales_target',
+                $this->outletAccessService->activeOutlet($request),
+                0
+            ),
+        ];
         if (! empty($validated['targets'])) {
             foreach ($validated['targets'] as $target) {
                 User::whereKey($target['id'])->update(['monthly_sales_target' => $target['monthly_sales_target']]);
@@ -82,6 +97,19 @@ class SettingController extends Controller
                 'Meta de ventas mensual'
             );
         }
+        $this->auditLogService->log(
+            event: 'seller_target.updated',
+            module: 'store_settings',
+            auditable: ['target_label' => 'Metas mensuales por vendedor'],
+            description: 'Metas mensuales por vendedor se actualizaron.',
+            before: $before,
+            after: [
+                'targets' => ! empty($validated['targets'])
+                    ? collect($validated['targets'])->pluck('monthly_sales_target', 'id')->all()
+                    : [],
+                'monthly_sales_target' => $validated['monthly_sales_target'] ?? $before['monthly_sales_target'],
+            ],
+        );
 
         return $this->showTarget($request);
     }
@@ -97,6 +125,8 @@ class SettingController extends Controller
             'settings' => [
                 'store_name' => Setting::getForOutlet('store_name', $outlet, ''),
                 'store_logo' => Setting::getForOutlet('store_logo', $outlet, ''),
+                'brand_icon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
+                'brand_favicon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
                 'store_address' => Setting::getForOutlet('store_address', $outlet, ''),
                 'store_phone' => Setting::getForOutlet('store_phone', $outlet, ''),
                 'store_email' => Setting::getForOutlet('store_email', $outlet, ''),
@@ -134,7 +164,7 @@ class SettingController extends Controller
             if ($logoPath) {
                 Storage::disk('public')->delete($logoPath);
             }
-            $logoPath = $request->file('store_logo')->store('store', 'public');
+            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', PHP_INT_MAX);
             $logoChanged = true;
         }
 
@@ -148,6 +178,15 @@ class SettingController extends Controller
         Setting::set('store_npwp', $validated['store_npwp'] ?? null, 'RFC de la tienda');
         Setting::set('store_nib', $validated['store_nib'] ?? null, 'Registro empresarial de la tienda');
         Setting::set('tax_default_rate', $validated['tax_default_rate'] ?? null, 'Tasa de IVA por defecto (%)');
+        $iconFile = $request->file('brand_icon') ?: $request->file('brand_favicon');
+        if ($iconFile) {
+            foreach (array_unique(array_filter([Setting::get('brand_icon'), Setting::get('brand_favicon')])) as $oldIcon) {
+                Storage::disk('public')->delete($oldIcon);
+            }
+            $iconPath = $this->imageUploadService->store($iconFile, 'brand', PHP_INT_MAX);
+            Setting::set('brand_icon', $iconPath, 'Icono de marca');
+            Setting::set('brand_favicon', $iconPath, 'Favicon');
+        }
 
         $this->auditLogService->log(
             event: 'store.setting.updated',
@@ -174,44 +213,73 @@ class SettingController extends Controller
     /**
      * GET /api/v1/settings/printer
      */
-    public function showPrinter(): JsonResponse
+    public function showPrinter(Request $request, TicketFormatService $ticketFormats): JsonResponse
     {
-        $outlet = $this->outletAccessService->activeOutlet(request());
+        $outlet = $this->resolvePrinterOutlet($request);
 
         return $this->ok([
             'settings' => [
+                'outlet_id' => $outlet?->id,
                 'printer_auto_print' => Setting::getBoolForOutlet('printer_auto_print', $outlet, false),
                 'printer_paper_size' => Setting::getForOutlet('printer_paper_size', $outlet, '80mm'),
                 'printer_mode' => Setting::getForOutlet('printer_mode', $outlet, 'usb'),
                 'printer_host' => Setting::getForOutlet('printer_host', $outlet),
                 'printer_port' => (int) Setting::getForOutlet('printer_port', $outlet, 9100),
+                // Formato efectivo (caja pedida o predeterminado) y todos
+                // los perfiles de la sucursal para el editor.
+                'ticket_format' => $ticketFormats->forOutlet($outlet, $request->query('caja')),
+                'ticket_formats' => $ticketFormats->allForOutlet($outlet),
             ],
         ]);
+    }
+
+    /** Sucursal pedida (outlet_id) si el usuario tiene acceso; si no, la activa. */
+    private function resolvePrinterOutlet(Request $request): ?Outlet
+    {
+        $outletId = $request->input('outlet_id');
+        if ($outletId) {
+            $outlet = $this->outletAccessService->accessibleOutlets($request->user())
+                ->firstWhere('id', (int) $outletId);
+            abort_unless($outlet, 403, 'No tienes acceso a esa sucursal.');
+
+            return $outlet;
+        }
+
+        return $this->outletAccessService->activeOutlet($request);
     }
 
     /**
      * POST /api/v1/settings/printer
      */
-    public function updatePrinter(UpdatePrinterSettingsRequest $request): JsonResponse
+    public function updatePrinter(UpdatePrinterSettingsRequest $request, TicketFormatService $ticketFormats): JsonResponse
     {
-        $outlet = $this->outletAccessService->activeOutlet($request);
+        $outlet = $this->resolvePrinterOutlet($request);
         $validated = $request->validated();
 
-        Setting::setForOutlet('printer_auto_print', ! empty($validated['printer_auto_print']) ? '1' : '0', $outlet, 'Impresión automática del ticket después de la transacción');
-        Setting::setForOutlet('printer_paper_size', $validated['printer_paper_size'], $outlet, 'Tamaño de papel de la impresora térmica');
-        Setting::setForOutlet('printer_mode', $validated['printer_mode'], $outlet, 'Modo de impresora: USB (WebUSB) o red (TCP/IP)');
+        if (! empty($validated['ticket_format'])) {
+            $ticketFormats->saveForOutlet($outlet, $validated['caja'] ?? null, $validated['ticket_format']);
+        }
 
-        if ($validated['printer_mode'] === 'network') {
-            Setting::setForOutlet('printer_host', $validated['printer_host'], $outlet, 'Host/IP de la impresora de red');
-            Setting::setForOutlet('printer_port', $validated['printer_port'] ?? 9100, $outlet, 'Puerto de la impresora de red (predeterminado: 9100)');
+        if (! empty($validated['printer_mode'])) {
+            Setting::setForOutlet('printer_auto_print', ! empty($validated['printer_auto_print']) ? '1' : '0', $outlet, 'Impresión automática del ticket después de la transacción');
+            Setting::setForOutlet('printer_paper_size', $validated['printer_paper_size'], $outlet, 'Tamaño de papel de la impresora térmica');
+            Setting::setForOutlet('printer_mode', $validated['printer_mode'], $outlet, 'Modo de impresora: USB (WebUSB) o red (TCP/IP)');
+
+            if ($validated['printer_mode'] === 'network') {
+                Setting::setForOutlet('printer_host', $validated['printer_host'], $outlet, 'Host/IP de la impresora de red');
+                Setting::setForOutlet('printer_port', $validated['printer_port'] ?? 9100, $outlet, 'Puerto de la impresora de red (predeterminado: 9100)');
+            }
         }
 
         return $this->ok(['settings' => [
-            'printer_auto_print' => ! empty($validated['printer_auto_print']),
-            'printer_paper_size' => $validated['printer_paper_size'],
-            'printer_mode' => $validated['printer_mode'],
-            'printer_host' => $validated['printer_mode'] === 'network' ? $validated['printer_host'] : null,
-            'printer_port' => $validated['printer_mode'] === 'network' ? ($validated['printer_port'] ?? 9100) : 9100,
+            'outlet_id' => $outlet?->id,
+            'printer_auto_print' => Setting::getBoolForOutlet('printer_auto_print', $outlet, false),
+            'printer_paper_size' => Setting::getForOutlet('printer_paper_size', $outlet, '80mm'),
+            'printer_mode' => Setting::getForOutlet('printer_mode', $outlet, 'usb'),
+            'printer_host' => Setting::getForOutlet('printer_host', $outlet),
+            'printer_port' => (int) Setting::getForOutlet('printer_port', $outlet, 9100),
+            'ticket_format' => $ticketFormats->forOutlet($outlet, $validated['caja'] ?? null),
+            'ticket_formats' => $ticketFormats->allForOutlet($outlet),
         ]]);
     }
 
@@ -295,7 +363,7 @@ class SettingController extends Controller
         Setting::setForOutlet('wa_service_url', $validated['wa_service_url'] ?? '', $outlet, 'URL del servicio de WhatsApp');
         Setting::setForOutlet('wa_enabled', ($validated['wa_enabled'] ?? false) ? '1' : '0', $outlet, 'Pasarela de WhatsApp activa');
         Setting::setForOutlet('wa_auto_reminder', ($validated['wa_auto_reminder'] ?? false) ? '1' : '0', $outlet, 'Envío automático de recordatorio por WhatsApp');
-        Setting::setForOutlet('wa_auto_invoice', ($validated['wa_auto_invoice'] ?? false) ? '1' : '0', $outlet, 'Envío automático de factura por WhatsApp');
+        Setting::setForOutlet('wa_auto_invoice', ($validated['wa_auto_invoice'] ?? false) ? '1' : '0', $outlet, 'Envío automático de remisión por WhatsApp');
 
         return $this->ok(['message' => 'Configuración de WhatsApp se guardó.']);
     }

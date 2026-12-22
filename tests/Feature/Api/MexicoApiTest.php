@@ -205,13 +205,31 @@ class MexicoApiTest extends TestCase
         $this->get("/api/v1/cfdi/{$id}/xml")->assertOk()
             ->assertHeader('Content-Type', 'application/xml');
 
-        // REP parcial
+        // REP sobre factura sin timbrar: se rechaza (el IdDocumento
+        // del complemento exige el UUID de la factura relacionada).
         $this->postJson("/api/v1/cfdi/{$id}/payment", [
             'monto' => 580, 'forma_pago' => '03',
-        ])->assertCreated()->assertJsonPath('data.tipo', 'P');
+        ])->assertStatus(422)->assertJsonValidationErrors('factura');
 
+        // Ya timbrada (UUID simulado en BD), el REP parcial sí se crea.
+        \App\Models\CfdiInvoice::whereKey($id)->update([
+            'status' => 'timbrada',
+            'uuid' => '12345678-1234-1234-1234-1234567890ab',
+        ]);
+        $repId = $this->postJson("/api/v1/cfdi/{$id}/payment", [
+            'monto' => 580, 'forma_pago' => '03',
+        ])->assertCreated()->assertJsonPath('data.tipo', 'P')->json('data.id');
+
+        // Con REP vivo no se cancela la factura relacionada.
         $this->postJson("/api/v1/cfdi/{$id}/cancel", ['motivo' => '02'])
+            ->assertStatus(422)->assertJsonValidationErrors('factura');
+        // Cancelar el REP (sin timbrar, local) libera la factura.
+        $this->postJson("/api/v1/cfdi/{$repId}/cancel", ['motivo' => '02'])
             ->assertOk()->assertJsonPath('data.status', 'cancelada');
+
+        // Timbrada sin PAC: la cancelación ante el SAT se rechaza.
+        $this->postJson("/api/v1/cfdi/{$id}/cancel", ['motivo' => '02'])
+            ->assertStatus(422)->assertJsonValidationErrors('pac');
 
         // Global del día con otro ticket
         $this->paidTransaction('INV-MX-2');
@@ -219,7 +237,7 @@ class MexicoApiTest extends TestCase
             ->assertCreated()->assertJsonPath('data.es_global', true);
 
         $this->getJson('/api/v1/cfdi?status=cancelada')->assertOk()
-            ->assertJsonPath('meta.total', 1);
+            ->assertJsonPath('meta.total', 1); // el REP anulado localmente
     }
 
     public function test_autofactura_public_api(): void

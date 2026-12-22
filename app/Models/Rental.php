@@ -8,7 +8,7 @@ class Rental extends Model
 {
     public const STATUSES = ['activa', 'devuelta', 'cancelada'];
 
-    protected $fillable = ['folio', 'rental_unit_id', 'customer_id', 'warehouse_out_id', 'warehouse_return_id', 'created_by', 'status', 'starts_at', 'due_at', 'returned_at', 'rate_type', 'rate_amount', 'periods', 'rent_total', 'deposit_amount', 'late_fee_per_day', 'late_days', 'late_fee', 'damage_charge', 'deposit_returned', 'notes', 'return_condition'];
+    protected $fillable = ['folio', 'rental_unit_id', 'customer_id', 'receivable_id', 'warehouse_out_id', 'warehouse_return_id', 'created_by', 'status', 'starts_at', 'due_at', 'returned_at', 'rate_type', 'rate_amount', 'periods', 'rent_total', 'deposit_amount', 'late_fee_per_day', 'late_days', 'late_fee', 'damage_charge', 'deposit_returned', 'notes', 'return_condition'];
 
     protected $casts = [
         'starts_at' => 'datetime', 'due_at' => 'datetime', 'returned_at' => 'datetime',
@@ -45,6 +45,11 @@ class Rental extends Model
     public function customer()
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function receivable()
+    {
+        return $this->belongsTo(Receivable::class);
     }
 
     public function warehouseOut()

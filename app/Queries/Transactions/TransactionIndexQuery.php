@@ -82,7 +82,7 @@ class TransactionIndexQuery
             ->get();
 
         $products = Product::with(['units'])
-            ->select('id', 'barcode', 'title', 'image', 'sell_price', 'stock', 'category_id', 'is_composite', 'track_stock')
+            ->select('id', 'barcode', 'sku', 'title', 'image', 'sell_price', 'stock', 'category_id', 'is_composite', 'track_stock')
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {
                     $sub->where('track_stock', false)
@@ -103,6 +103,7 @@ class TransactionIndexQuery
             return [
                 'id' => (int) $product->id,
                 'barcode' => $product->barcode,
+                'sku' => $product->sku,
                 'title' => $product->title,
                 'image' => $product->image,
                 'sell_price' => (int) $product->sell_price,

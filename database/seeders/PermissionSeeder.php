@@ -85,6 +85,8 @@ class PermissionSeeder extends Seeder
         $create('rentals-access');
         $create('rentals-create');
         $create('rentals-update');
+        // Negociar tarifa/depósito/mora/periodos fuera de la tarifa de la unidad.
+        $create('rentals-override');
         $create('cfdi-access');
         $create('cfdi-create');
         $create('cfdi-cancel');
@@ -99,6 +101,9 @@ class PermissionSeeder extends Seeder
         $create('payables-access');
         $create('payables-pay');
         $create('suppliers-access');
+        $create('suppliers-create');
+        $create('suppliers-update');
+        $create('suppliers-delete');
 
         // permisos de reportes
         $create('reports-access');
@@ -109,6 +114,10 @@ class PermissionSeeder extends Seeder
         // configuración de pagos
         $create('payment-settings-access');
         $create('payment-settings-update');
+
+        // configuración de tienda/marca/impresora/lealtad/metas/courier
+        $create('store-settings-access');
+        $create('store-settings-update');
 
         // inventarios físicos
         $create('stock-opnames-access');

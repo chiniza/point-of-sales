@@ -70,36 +70,47 @@ class CommissionReportService
             ?? collect($periods)->firstWhere('is_current', true)
             ?? $periods[0];
 
+        // El periodo lo manda la fecha de cobro completo (paid_at), no la
+        // de creación: un crédito cobrado la quincena siguiente comisiona
+        // en la quincena del cobro. Ventas legacy sin paid_at: creación.
+        $columns = ['id', 'invoice', 'cashier_id', 'salesperson_id', 'grand_total', 'tax_total', 'tax_rate',
+            'shipping_cost', 'delivery_shipping_cost', 'shipping_included_in_total', 'delivery_type',
+            'discount', 'loyalty_discount_total', 'customer_voucher_discount',
+            'commissionable_base', 'commission_rate', 'commission_is_shared', 'price_list_id',
+            'payment_status', 'paid_at', 'created_at'];
         $transactions = Transaction::query()
             ->with(['commissions.user:id,name', 'priceList:id,name,commission_rate'])
             ->where('payment_status', PaymentStatus::Paid)
-            ->whereBetween('created_at', [$selected['start'].' 00:00:00', $selected['end'].' 23:59:59'])
-            ->orderByDesc('created_at')
-            ->get(['id', 'invoice', 'cashier_id', 'salesperson_id', 'grand_total', 'tax_total', 'shipping_cost', 'commission_rate', 'commission_is_shared', 'price_list_id', 'created_at']);
+            ->whereRaw('COALESCE(paid_at, created_at) BETWEEN ? AND ?', [$selected['start'].' 00:00:00', $selected['end'].' 23:59:59'])
+            ->orderByRaw('COALESCE(paid_at, created_at) DESC')
+            ->get($columns);
 
+        // Devoluciones que alcanzan a descontarse en este periodo: las
+        // completadas hasta la fecha de pago de la quincena. Una posterior
+        // no reescribe un periodo ya pagado; entra como ajuste negativo en
+        // el periodo en que se completó (abajo).
         $returns = SalesReturn::query()
             ->where('status', SalesReturnStatus::Completed)
             ->whereIn('transaction_id', $transactions->pluck('id'))
+            ->whereRaw('COALESCE(completed_at, created_at) <= ?', [$selected['pay_date'].' 23:59:59'])
             ->get(['transaction_id', 'total_return_amount'])
             ->groupBy('transaction_id');
 
         $users = User::orderBy('name')->get(['id', 'name', 'commission_rate']);
         $agg = [];
         $sales = [];
-        foreach ($transactions as $t) {
-            $ret = (int) ($returns->get($t->id)?->sum('total_return_amount') ?? 0);
-            // Comisión antes de IVA: base = total - IVA - envío; devolución se descuenta proporcional a esa base.
-            $base = $t->commissionableBase();
-            $retNet = $t->grand_total > 0 ? $base * min($ret, $t->grand_total) / $t->grand_total : 0;
-            $net = max(0, $base - $retNet);
+        $addEntry = function (Transaction $t, float $base, float $retNet, float $net, string $date, bool $isAdjustment) use (&$agg, &$sales, $users) {
             $splits = $t->commissions->isNotEmpty() ? $t->commissions : collect([(object) [
                 'user_id' => $t->salesperson_id ?? $t->cashier_id,
                 'share_percent' => 100,
-                'commission_rate' => $t->commission_rate ?? 2.5,
+                // Sin snapshot no se inventa un % retroactivo.
+                'commission_rate' => $t->commission_rate ?? 0,
                 'user' => $users->firstWhere('id', $t->salesperson_id ?? $t->cashier_id),
             ]]);
             $sales[] = [
-                'id' => $t->id, 'invoice' => $t->invoice, 'date' => $t->created_at->toDateString(),
+                'id' => $t->id, 'invoice' => $t->invoice, 'date' => $date,
+                'paid_at' => $t->paid_at?->toDateString(),
+                'is_return_adjustment' => $isAdjustment,
                 'grand_total' => $t->grand_total, 'tax_total' => (int) $t->tax_total, 'base' => round($base, 2), 'returns_total' => round($retNet, 2), 'net' => round($net, 2),
                 'commission_is_shared' => (bool) $t->commission_is_shared || $splits->count() > 1,
                 'price_list' => $t->priceList ? ['id' => $t->priceList->id, 'name' => $t->priceList->name,
@@ -117,19 +128,67 @@ class CommissionReportService
                 }
                 $agg[$s->user_id] ??= ['id' => $s->user_id, 'name' => $s->user?->name, 'sales_count' => 0, 'sales_total' => 0.0, 'returns_total' => 0.0, 'commissionable' => 0.0, 'commission' => 0.0];
                 $share = $s->share_percent / 100;
-                $agg[$s->user_id]['sales_count']++;
+                if (! $isAdjustment) {
+                    $agg[$s->user_id]['sales_count']++;
+                }
                 $agg[$s->user_id]['sales_total'] += $base * $share;
                 $agg[$s->user_id]['returns_total'] += $retNet * $share;
                 $agg[$s->user_id]['commissionable'] += $net * $share;
                 $agg[$s->user_id]['commission'] += $net * $share * $s->commission_rate / 100;
             }
+        };
+
+        foreach ($transactions as $t) {
+            $ret = (int) ($returns->get($t->id)?->sum('total_return_amount') ?? 0);
+            // Base sin IVA, sin envío, con descuento (snapshot o legacy);
+            // la devolución se descuenta proporcional a esa base.
+            $base = $t->commissionableBase();
+            $retNet = $t->grand_total > 0 ? $base * min($ret, $t->grand_total) / $t->grand_total : 0;
+            $addEntry($t, $base, $retNet, max(0, $base - $retNet), $t->commissionDate()->toDateString(), false);
+        }
+
+        // Ajustes: devoluciones completadas en este periodo de ventas cuyo
+        // periodo ya se pagó antes de la devolución.
+        $adjustmentReturns = SalesReturn::query()
+            ->where('status', SalesReturnStatus::Completed)
+            ->whereRaw('COALESCE(completed_at, created_at) BETWEEN ? AND ?', [$selected['start'].' 00:00:00', $selected['end'].' 23:59:59'])
+            ->whereHas('transaction', fn ($q) => $q->where('payment_status', PaymentStatus::Paid))
+            ->with(['transaction' => fn ($q) => $q->select($columns)->with(['commissions.user:id,name', 'priceList:id,name,commission_rate'])])
+            ->get(['id', 'transaction_id', 'total_return_amount', 'completed_at', 'created_at'])
+            ->filter(function ($return) {
+                $t = $return->transaction;
+                if (! $t || ! $t->commissionDate()) {
+                    return false;
+                }
+                $returnDate = ($return->completed_at ?? $return->created_at)->toDateString();
+
+                return self::periodFor(Carbon::parse($t->commissionDate()))['pay_date'] < $returnDate;
+            })
+            ->groupBy('transaction_id');
+        foreach ($adjustmentReturns as $transactionId => $group) {
+            $t = $group->first()->transaction;
+            $base = $t->commissionableBase();
+            $prior = (int) SalesReturn::query()
+                ->where('status', SalesReturnStatus::Completed)
+                ->where('transaction_id', $transactionId)
+                ->whereRaw('COALESCE(completed_at, created_at) < ?', [$selected['start'].' 00:00:00'])
+                ->sum('total_return_amount');
+            $current = (int) $group->sum('total_return_amount');
+            $retNet = $t->grand_total > 0
+                ? $base * (min($prior + $current, $t->grand_total) - min($prior, $t->grand_total)) / $t->grand_total
+                : 0;
+            if ($retNet <= 0) {
+                continue;
+            }
+            $date = $group->map(fn ($r) => $r->completed_at ?? $r->created_at)->max()->toDateString();
+            $addEntry($t, 0.0, $retNet, -$retNet, $date, true);
         }
         if ($sellerId) {
             $agg = array_filter($agg, fn ($r) => $r['id'] === $sellerId);
             $sales = array_values(array_filter($sales, fn ($sale) => collect($sale['splits'])->contains('user_id', $sellerId)));
         }
         $rows = collect($agg)->map(fn ($r) => [...$r,
-            'commission_rate' => (float) ($users->firstWhere('id', $r['id'])?->commission_rate ?? 2.5),
+            'commission_rate' => (float) ($users->firstWhere('id', $r['id'])?->commission_rate ?? 0),
             'sales_total' => round($r['sales_total'], 2), 'returns_total' => round($r['returns_total'], 2),
             'commissionable' => round($r['commissionable'], 2), 'commission' => round($r['commission'], 2),
         ])->sortByDesc('commission')->values();
@@ -157,6 +216,20 @@ class CommissionReportService
     /** @param array<int, array{user_id: int, share_percent: numeric, commission_rate?: numeric|null}> $splits */
     public function updateSale(Transaction $transaction, array $splits, ?bool $isShared = null): Transaction
     {
+        // Cierre de periodo: si la quincena de cobro ya se pagó, el reparto
+        // no se reescribe. Una venta a crédito aún no cobrada no tiene
+        // periodo asignado y sí se puede ajustar.
+        $status = $transaction->payment_status instanceof PaymentStatus
+            ? $transaction->payment_status->value
+            : $transaction->payment_status;
+        if ($status === PaymentStatus::Paid->value && $transaction->commissionDate()) {
+            $period = self::periodFor(Carbon::parse($transaction->commissionDate()));
+            if ($period['pay_date'] < now()->toDateString()) {
+                throw ValidationException::withMessages([
+                    'splits' => "El periodo de esta venta ({$period['label']}) ya se pagó el {$period['pay_date']}; el reparto de comisión ya no se puede editar.",
+                ]);
+            }
+        }
         if (abs(collect($splits)->sum('share_percent') - 100) > 0.01) {
             throw ValidationException::withMessages(['splits' => __('messages.commissions.shares_must_sum_100')]);
         }
@@ -170,7 +243,13 @@ class CommissionReportService
             : null;
         $transaction->commissions()->delete();
         foreach ($splits as $split) {
-            $rate = $split['commission_rate'] ?? $listRate ?? User::whereKey($split['user_id'])->value('commission_rate') ?? 2.5;
+            // % en blanco del vendedor original: el snapshot de la venta,
+            // no su % actual (que pudo cambiar después de vender).
+            $snapshotRate = (int) $split['user_id'] === (int) $transaction->salesperson_id
+                ? $transaction->commission_rate
+                : null;
+            $rate = $split['commission_rate'] ?? $snapshotRate ?? $listRate
+                ?? User::whereKey($split['user_id'])->value('commission_rate') ?? 0;
             $transaction->commissions()->create([
                 'user_id' => $split['user_id'],
                 'share_percent' => $split['share_percent'],

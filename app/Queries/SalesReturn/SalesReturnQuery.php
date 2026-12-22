@@ -118,6 +118,11 @@ class SalesReturnQuery
                 'name' => $transaction->customer->name,
             ] : null,
             'grand_total' => (int) $transaction->grand_total,
+            // Descuentos de orden para el preview con la misma fórmula
+            // del servidor (SalesReturnService::lineNetAmounts).
+            'discount' => (int) ($transaction->discount ?? 0),
+            'loyalty_discount_total' => (int) ($transaction->loyalty_discount_total ?? 0),
+            'customer_voucher_discount' => (int) ($transaction->customer_voucher_discount ?? 0),
             'payment_method' => $transaction->payment_method,
             'payment_status' => $transaction->payment_status?->value,
             'receivable' => $transaction->receivable ? [
@@ -128,9 +133,12 @@ class SalesReturnQuery
                 'remaining' => (int) $transaction->receivable->remaining,
             ] : null,
             'details' => $transaction->details->map(function (TransactionDetail $detail) use ($draftItems) {
-                $completedReturnedQty = (int) $detail->salesReturnItems
-                    ->filter(fn (SalesReturnItem $item) => $item->salesReturn?->status === SalesReturnStatus::Completed)
-                    ->sum('qty_return');
+                $completedItems = $detail->salesReturnItems
+                    ->filter(fn (SalesReturnItem $item) => $item->salesReturn?->status === SalesReturnStatus::Completed);
+                $completedReturnedQty = (int) $completedItems->sum('qty_return');
+                // Monto ya reembolsado: el preview acumula contra él,
+                // igual que getCompletedReturnedAmountMap en el servidor.
+                $completedReturnedAmount = (int) $completedItems->sum('subtotal');
 
                 $draftItem = $draftItems->get($detail->id);
                 $qtySold = (int) $detail->qty;
@@ -147,6 +155,7 @@ class SalesReturnQuery
                     'qty' => $qtySold,
                     'price' => (int) $detail->price,
                     'returned_completed_qty' => $completedReturnedQty,
+                    'returned_completed_amount' => $completedReturnedAmount,
                     'remaining_returnable_qty' => max(0, $qtySold - $completedReturnedQty),
                     'draft_item' => $draftItem ? [
                         'qty_return' => (int) $draftItem->qty_return,

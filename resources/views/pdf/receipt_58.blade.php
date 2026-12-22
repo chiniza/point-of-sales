@@ -4,7 +4,7 @@
     $formatPrice = fn($v) => '$' . number_format($v ?? 0, 0, '.', ',');
 @endphp
 <!DOCTYPE html>
-<html lang="id">
+<html lang="es">
 <head>
     <meta charset="UTF-8">
     <style>
@@ -29,7 +29,7 @@
 
     <div class="section">
         <div style="display:flex; justify-content:space-between;">
-            <span>No:</span>
+            <span>Remisión:</span>
             <span>{{ $transaction->invoice }}</span>
         </div>
         <div style="display:flex; justify-content:space-between;">

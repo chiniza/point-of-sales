@@ -21,8 +21,12 @@ class StockTransferService
         private readonly StockMutationService $stockMutationService
     ) {}
 
-    public function generateDocumentNumber(): string
+    public function generateDocumentNumber(?int $warehouseId = null): string
     {
+        // Serie de traspaso de la sucursal origen; sin sucursal, legado.
+        if ($folio = app(DocumentSeriesService::class)->allocate('traspaso', $warehouseId)) {
+            return $folio;
+        }
         $prefix = 'ST-'.now()->format('Ymd').'-';
         $last = StockTransfer::where('document_number', 'like', $prefix.'%')
             ->orderByDesc('document_number')
@@ -50,7 +54,7 @@ class StockTransferService
                 $transfer = StockTransfer::create([
                     'source_warehouse_id' => $data['source_warehouse_id'],
                     'destination_warehouse_id' => $data['destination_warehouse_id'],
-                    'document_number' => $data['document_number'] ?? $this->generateDocumentNumber(),
+                    'document_number' => $data['document_number'] ?? $this->generateDocumentNumber($data['source_warehouse_id'] ?? null),
                     'status' => 'draft',
                     'notes' => $data['notes'] ?? null,
                     'created_by' => $userId,

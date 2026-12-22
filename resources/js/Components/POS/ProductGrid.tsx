@@ -7,6 +7,7 @@ import Button from "@/Components/UI/Button";
 import Input from "@/Components/UI/Input";
 import CameraBarcodeScanner from "./CameraBarcodeScanner";
 import { getProductImageUrl } from "@/Utils/imageUrl";
+import { matchesProductSearch } from "@/Utils/productSearch";
 import { formatCurrency } from "@/Utils/format";
 
 // Single Product Card
@@ -278,10 +279,7 @@ export default function ProductGrid({
         const matchesCategory =
             normalizedSelectedCategory === null ||
             Number(product.category_id) === normalizedSelectedCategory;
-        const matchesSearch =
-            !searchQuery ||
-            product.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-            product.barcode?.toLowerCase().includes(searchQuery.toLowerCase());
+        const matchesSearch = matchesProductSearch(product, searchQuery);
         return matchesCategory && matchesSearch;
     });
 

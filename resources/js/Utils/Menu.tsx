@@ -351,7 +351,7 @@ export default function Menu() {
                     title: t("sidebar.items.storeProfile"),
                     href: route("settings.store"),
                     icon: <IconBuildingStore size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dashboard-access"]),
+                    permissions: checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.bankAccounts"),
@@ -363,19 +363,19 @@ export default function Menu() {
                     title: t("sidebar.items.loyalty"),
                     href: route("settings.loyalty"),
                     icon: <IconGift size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dashboard-access"]),
+                    permissions: checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.courier"),
                     href: route("settings.courier"),
                     icon: <IconTruckDelivery size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dashboard-access"]),
+                    permissions: checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.salesTarget"),
                     href: route("settings.target"),
                     icon: <IconChartInfographic size={20} strokeWidth={1.5} />,
-                    permissions: feature("seller_targets") && checkPermission(["dashboard-access"]),
+                    permissions: feature("seller_targets") && checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.priceLists"),
@@ -388,6 +388,12 @@ export default function Menu() {
                     href: route("settings.outlets.index"),
                     icon: <IconBuildingStore size={20} strokeWidth={1.5} />,
                     permissions: checkPermission(["outlets-access", "warehouses-access"]),
+                },
+                {
+                    title: t("sidebar.items.documentSeries"),
+                    href: route("settings.document-series.index"),
+                    icon: <IconFileInvoice size={20} strokeWidth={1.5} />,
+                    permissions: checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.units"),

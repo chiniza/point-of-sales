@@ -140,7 +140,7 @@ Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/wareh
 | store | `{module}-create` |
 | update | `{module}-edit` (products/customers/categories) or `{module}-update` (warehouses) |
 | destroy | `{module}-delete` |
-| suppliers (all verbs) | `suppliers-access` |
+| suppliers | `suppliers-access` (read), `suppliers-create`/`-update`/`-delete` (write) |
 | `/api/v1/pos/*` (all verbs) | `pos-access` |
 | `/api/v1/quotations` | `quotations-access` (read), `-create`, `-update` (incl. delete/status), `-convert` |
 | `/api/v1/cfdi` | `cfdi-access` (read/catalogs/XML/PDF), `cfdi-create` (invoice/global/REP/retry), `cfdi-cancel` |
@@ -149,7 +149,9 @@ Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/wareh
 
 Module flags (`config/features.php`, middleware `feature:<name>` → 404, data dormant): `FEATURE_CFDI/COMMISSIONS/QUOTATIONS/PRICE_LISTS/SELLER_TARGETS/DELIVERY_INTEL=true`, `FEATURE_RESTAURANT/HR=false`. See `docs/features/modulos-tmhc.md`. Price lists carry optional `commission_rate` (blank = seller %).
 | `/api/v1/reports/delivery-destinations` | `reports-access` |
-| `/api/v1/settings/target` | `dashboard-access` (per-seller monthly targets + progress; legacy global target still accepted) |
+| `/api/v1/settings/{target,store,printer,loyalty}` | `store-settings-access` (read), `store-settings-update` (write; per-seller monthly targets + progress, legacy global target still accepted; printer accepts `outlet_id`/`caja`/`ticket_format` — receipt format 58/80mm per branch/register, editor in Settings → Printer) |
+| `/api/v1/settings/document-series` | `store-settings-access` (read), `store-settings-update` (prefix+next per branch/type; allocation is atomic inside each document, never exposed loose) |
+| `/api/v1/rentals/{id}/ticket` | `rentals-access` (data+thermal text; POST .../ticket/network prints) |
 | `PATCH /api/v1/transactions/{id}/delivery` | `transactions-access` |
 
 `/api/v1/auth/*` is auth-only (no abilities). Token abilities are stamped at login from Spatie permissions + `'user:read'`. Public registration creates a token with only `'user:read'` (so it cannot reach `/pos/*`). The `pos-access` permission is granted to `cashier`, `manager`, and `super-admin` roles by the seeders. Existing mobile tokens must re-login after this change to receive `pos-access`.
@@ -194,3 +196,6 @@ Five canonical triage roles map 1:1 to repo labels (`needs-triage`, `needs-info`
 
 Single-context: `GLOSSARY.md` at the repo root plus ADRs in `docs/adr/`. See `docs/agents/domain.md`.
 <!-- engineering-workflow:end -->
+
+## Flujo prod/dev (Michell 2026-12-22)
+- Todo cambio va primero a rama dev y dev.pos, se prueba ahí, y solo pasa a main/prod con sí de Michell.

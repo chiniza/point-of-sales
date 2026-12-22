@@ -16,8 +16,12 @@ class PurchaseOrderService
         private readonly OutletAccessService $outletAccessService
     ) {}
 
-    public function generateDocumentNumber(): string
+    public function generateDocumentNumber(?int $warehouseId = null): string
     {
+        // Serie de orden de compra de la sucursal; sin sucursal, legado.
+        if ($folio = app(DocumentSeriesService::class)->allocate('orden_compra', $warehouseId)) {
+            return $folio;
+        }
         $prefix = 'PO-'.now()->format('Ymd').'-';
         $last = PurchaseOrder::where('document_number', 'like', $prefix.'%')
             ->orderByDesc('document_number')
@@ -41,7 +45,7 @@ class PurchaseOrderService
             $order = PurchaseOrder::create([
                 'supplier_id' => $data['supplier_id'] ?? null,
                 'warehouse_id' => $data['warehouse_id'] ?? null,
-                'document_number' => $data['document_number'] ?? $this->generateDocumentNumber(),
+                'document_number' => $data['document_number'] ?? $this->generateDocumentNumber($data['warehouse_id'] ?? null),
                 'status' => 'draft',
                 'notes' => $data['notes'] ?? null,
                 'created_by' => $userId,

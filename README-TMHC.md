@@ -47,7 +47,9 @@ compose. Al poner dominio con HTTPS, cámbialo a `true`.
   timbres, CSD, `CFDI_EMISOR_RFC` y llave del proveedor en Dokploy, e
   implementar la llamada HTTP del driver elegido. Todo lo demás ya está:
   factura individual/global, REP, cancelación, autofactura en
-  `/autofactura`, XML/PDF. Detalle en `docs/tmhc-mexico.md`.
+  `/autofactura`, XML/PDF y envío por correo al timbrar (SMTP en
+  `MAIL_*`). El documento de venta por default es la **remisión**;
+  factura solo es el CFDI. Detalle en `docs/tmhc-mexico.md`.
 - Dominio + HTTPS.
 - Cargar catálogo TMHC (84 artículos, IVA 16%/0%) y existencias por sucursal.
 - Verificar en vivo: offline/sync, traspasos, ticket térmico, corte de caja.

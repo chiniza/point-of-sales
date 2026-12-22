@@ -40,6 +40,7 @@ const product = {
     stock: 10,
     track_stock: true,
     barcode: "KOPI-7",
+    sku: "TMHC-KOPI-007",
     has_modifiers: false,
     units: [],
     modifier_groups: [],
@@ -160,6 +161,21 @@ describe("useOfflineCartFlow", () => {
         await waitFor(() => expect(result.current.cart).toHaveLength(1));
         expect(result.current.cart[0].qty).toBe(2);
         expect(result.current.subtotal).toBe(36000);
+    });
+
+    it("Enter con SKU exacto agrega el producto offline", async () => {
+        const { result } = renderHook(() =>
+            useOfflineCartFlow({ products: [product], enabled: true })
+        );
+
+        await waitFor(() => expect(result.current.loaded).toBe(true));
+
+        act(() => {
+            result.current.handleBarcodeScan(" tmhc-kopi-007 ");
+        });
+
+        await waitFor(() => expect(result.current.cart).toHaveLength(1));
+        expect(result.current.cart[0]).toMatchObject({ qty: 1, product_id: 7 });
     });
 
     it("stays inert while disabled (online): no hydration, empty cart", async () => {

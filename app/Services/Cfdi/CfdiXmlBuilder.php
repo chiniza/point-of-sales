@@ -5,6 +5,7 @@ namespace App\Services\Cfdi;
 use App\Models\CfdiInvoice;
 use DOMDocument;
 use DOMElement;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Genera el XML CFDI 4.0 (ingreso, global y complemento de pago).
@@ -132,7 +133,8 @@ class CfdiXmlBuilder
             $c->setAttribute('Descuento', $this->money($item->descuento));
         }
         $c->setAttribute('ObjetoImp', $item->objeto_imp);
-        if ($item->objeto_imp !== '01') {
+        // Solo 02 desglosa; 01/03/04 van sin nodo de impuestos.
+        if ($item->objeto_imp === '02') {
             $impuestos = $dom->createElementNS(self::NS_CFDI, 'cfdi:Impuestos');
             $traslados = $dom->createElementNS(self::NS_CFDI, 'cfdi:Traslados');
             $traslados->appendChild($this->traslado($dom, (float) $item->tax_base, (float) $item->tax_rate, (float) $item->tax_importe));
@@ -189,22 +191,35 @@ class CfdiXmlBuilder
                 $dr->setAttribute('ImpPagado', $this->money($doc->imp_pagado));
                 $dr->setAttribute('ImpSaldoInsoluto', $this->money($doc->imp_saldo_insoluto));
                 $dr->setAttribute('ObjetoImpDR', $doc->objeto_imp);
-                if ($doc->objeto_imp !== '01') {
+                if ($doc->objeto_imp === '02') {
+                    // Un TrasladoDR por tasa (16% y 0% separados); documentos
+                    // viejos sin desglose caen al traslado único guardado.
+                    $docTaxes = DB::table('cfdi_payment_document_taxes')
+                        ->where('cfdi_payment_document_id', $doc->id)
+                        ->orderByDesc('tax_rate')
+                        ->get();
+                    if ($docTaxes->isEmpty()) {
+                        $docTaxes = collect([(object) [
+                            'tax_rate' => $doc->tax_rate, 'tax_base' => $doc->tax_base, 'tax_importe' => $doc->tax_importe,
+                        ]]);
+                    }
                     $impuestos = $dom->createElementNS(self::NS_PAGO, 'pago20:ImpuestosDR');
                     $traslados = $dom->createElementNS(self::NS_PAGO, 'pago20:TrasladosDR');
-                    $t = $dom->createElementNS(self::NS_PAGO, 'pago20:TrasladoDR');
-                    $t->setAttribute('BaseDR', $this->money($doc->tax_base));
-                    $t->setAttribute('ImpuestoDR', '002');
-                    $t->setAttribute('TipoFactorDR', 'Tasa');
-                    $t->setAttribute('TasaOCuotaDR', number_format((float) $doc->tax_rate, 6, '.', ''));
-                    $t->setAttribute('ImporteDR', $this->money($doc->tax_importe));
-                    $traslados->appendChild($t);
+                    foreach ($docTaxes as $docTax) {
+                        $t = $dom->createElementNS(self::NS_PAGO, 'pago20:TrasladoDR');
+                        $t->setAttribute('BaseDR', $this->money($docTax->tax_base));
+                        $t->setAttribute('ImpuestoDR', '002');
+                        $t->setAttribute('TipoFactorDR', 'Tasa');
+                        $t->setAttribute('TasaOCuotaDR', number_format((float) $docTax->tax_rate, 6, '.', ''));
+                        $t->setAttribute('ImporteDR', $this->money($docTax->tax_importe));
+                        $traslados->appendChild($t);
+                        $key = number_format((float) $docTax->tax_rate, 6, '.', '');
+                        $totalesTraslados[$key] ??= ['base' => 0.0, 'importe' => 0.0];
+                        $totalesTraslados[$key]['base'] += (float) $docTax->tax_base;
+                        $totalesTraslados[$key]['importe'] += (float) $docTax->tax_importe;
+                    }
                     $impuestos->appendChild($traslados);
                     $dr->appendChild($impuestos);
-                    $key = number_format((float) $doc->tax_rate, 6, '.', '');
-                    $totalesTraslados[$key] ??= ['base' => 0.0, 'importe' => 0.0];
-                    $totalesTraslados[$key]['base'] += (float) $doc->tax_base;
-                    $totalesTraslados[$key]['importe'] += (float) $doc->tax_importe;
                 }
                 $pago->appendChild($dr);
             }
@@ -213,7 +228,9 @@ class CfdiXmlBuilder
 
         $totales = $dom->createElementNS(self::NS_PAGO, 'pago20:Totales');
         foreach ($totalesTraslados as $tasa => $t) {
-            $suffix = $tasa === '0.160000' ? 'IVA16' : ($tasa === '0.000000' ? 'IVA0' : null);
+            $suffix = match ($tasa) {
+                '0.160000' => 'IVA16', '0.080000' => 'IVA8', '0.000000' => 'IVA0', default => null
+            };
             if ($suffix) {
                 $totales->setAttribute("TotalTrasladosBase{$suffix}", $this->money($t['base']));
                 $totales->setAttribute("TotalTrasladosImpuesto{$suffix}", $this->money($t['importe']));

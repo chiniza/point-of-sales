@@ -53,7 +53,10 @@ class NetworkPrintService
      *
      * @throws \RuntimeException when the printer is unreachable or the write fails.
      */
-    public function send(string $text, ?Outlet $outlet = null, int $timeout = 5): bool
+    /**
+     * $options: auto_cut (bool, default true), open_drawer (bool).
+     */
+    public function send(string $text, ?Outlet $outlet = null, int $timeout = 5, array $options = []): bool
     {
         $host = $this->host($outlet);
         $port = $this->port($outlet);
@@ -79,7 +82,13 @@ class NetworkPrintService
 
         stream_set_timeout($socket, $timeout);
 
-        $payload = self::ESC.'@'."\n".$text."\n\n".self::GS.'V'.$this->cutBytes()."\n";
+        $payload = self::ESC.'@'."\n".$text."\n\n";
+        if (! empty($options['open_drawer'])) {
+            $payload .= self::ESC.'p\x00\x19\xfa';
+        }
+        if ($options['auto_cut'] ?? true) {
+            $payload .= self::GS.'V'.$this->cutBytes()."\n";
+        }
 
         $written = 0;
         $length = strlen($payload);

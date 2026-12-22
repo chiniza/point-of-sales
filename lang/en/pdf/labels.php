@@ -35,13 +35,13 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | PDF Labels - Invoice
+    | PDF Labels - Remission (sales document; invoice only CFDI)
     |--------------------------------------------------------------------------
     */
     'invoice' => [
-        'title' => 'INVOICE',
-        'invoice_number' => 'Invoice No.',
-        'invoice_date' => 'Invoice Date',
+        'title' => 'REMISSION',
+        'invoice_number' => 'Remission No.',
+        'invoice_date' => 'Remission Date',
         'due_date' => 'Due Date',
         'payment_status' => 'Payment Status',
         'payment_method' => 'Payment Method',
@@ -68,8 +68,8 @@ return [
     |--------------------------------------------------------------------------
     */
     'receipt' => [
-        'title' => 'SALES RECEIPT',
-        'transaction_no' => 'Transaction No.',
+        'title' => 'REMISSION',
+        'transaction_no' => 'Remission No.',
         'transaction_date' => 'Date',
         'shift' => 'Shift',
         'warehouse' => 'Warehouse',
@@ -119,7 +119,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'receivable' => [
-        'title' => 'ACCOUNTS RECEIVABLE INVOICE',
+        'title' => 'ACCOUNTS RECEIVABLE REMISSION',
         'original_amount' => 'Original Amount',
         'amount_paid' => 'Amount Paid',
         'remaining_balance' => 'Remaining Balance',
@@ -136,7 +136,7 @@ return [
     |--------------------------------------------------------------------------
     */
     'payable' => [
-        'title' => 'ACCOUNTS PAYABLE INVOICE',
+        'title' => 'ACCOUNTS PAYABLE',
         'supplier' => 'Supplier',
         'original_amount' => 'Original Amount',
         'amount_paid' => 'Amount Paid',

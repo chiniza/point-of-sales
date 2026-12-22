@@ -8,7 +8,10 @@ use App\Models\Product;
 use App\Models\Rental;
 use App\Models\RentalUnit;
 use App\Models\Warehouse;
+use App\Services\NetworkPrintService;
 use App\Services\RentalService;
+use App\Services\RentalTicketService;
+use App\Services\TicketFormatService;
 use App\Support\Appearance\Appearance;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -22,7 +25,7 @@ class RentalController extends Controller
     {
         return Inertia::render(Appearance::page($request->user(), 'Dashboard/Rentals/Index'), [
             'units' => RentalUnit::with(['product:id,title', 'warehouse:id,name,code'])->latest()->get(),
-            'rentals' => Rental::with(['unit.product:id,title', 'customer:id,name,no_telp', 'warehouseOut:id,name', 'warehouseReturn:id,name'])->latest()->limit(100)->get(),
+            'rentals' => Rental::with(['unit.product:id,title', 'customer:id,name,no_telp', 'warehouseOut:id,name', 'warehouseReturn:id,name', 'receivable:id,invoice,total,paid,status,due_date'])->latest()->limit(100)->get(),
             'summary' => $this->rentals->summary(),
             'products' => Product::orderBy('title')->get(['id', 'title']),
             'customers' => Customer::orderBy('name')->get(['id', 'name', 'no_telp', 'rfc']),
@@ -61,10 +64,8 @@ class RentalController extends Controller
             'late_fee_per_day' => 'sometimes|numeric|min:0',
             'condition_notes' => 'nullable|string',
         ]);
-        if ($unit->status === 'rentado' && ($data['status'] ?? 'rentado') !== 'rentado') {
-            return back()->withErrors(['status' => 'La unidad está rentada; registra la devolución primero.']);
-        }
-        $unit->update($data);
+        // Guarda en el servicio: rentada no se libera ni cambia de sucursal.
+        $this->rentals->updateUnit($unit, $data);
 
         return back()->with('success', 'Unidad actualizada.');
     }
@@ -83,9 +84,9 @@ class RentalController extends Controller
             'late_fee_per_day' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
         ]);
-        $rental = $this->rentals->create($data, $request->user()->id);
+        $rental = $this->rentals->create($data, $request->user()->id, $request->user()->can('rentals-override'));
 
-        return back()->with('success', 'Renta '.$rental->folio.' creada. Cobrar renta + depósito: $'.number_format($rental->total_to_collect, 2));
+        return back()->with('success', 'Renta '.$rental->folio.' creada. Cobrar renta + depósito: $'.number_format($rental->total_to_collect, 2).' (cuenta por cobrar '.$rental->folio.').');
     }
 
     public function returnRental(Request $request, Rental $rental)
@@ -115,5 +116,35 @@ class RentalController extends Controller
 
         return Pdf::loadView('rentals.contract', ['rental' => $rental])
             ->download('contrato-renta-'.$rental->folio.'.pdf');
+    }
+
+    /** Ticket térmico/web de la renta (crear, devolver y reimprimir). */
+    public function ticket(Request $request, Rental $rental, RentalTicketService $tickets)
+    {
+        return view('rentals.ticket', [
+            'ticket' => $tickets->data($rental),
+            'ticketText' => $tickets->text($rental),
+            'autoPrint' => $request->boolean('print'),
+            'networkUrl' => route('rentals.ticket.network', $rental),
+        ]);
+    }
+
+    /** Mismo ticket directo a la impresora térmica de red de la sucursal. */
+    public function ticketNetwork(Rental $rental, RentalTicketService $tickets, NetworkPrintService $network)
+    {
+        $rental->loadMissing('warehouseOut.outlet');
+        $outlet = $rental->warehouseOut?->outlet;
+        $format = app(TicketFormatService::class)->forOutlet($outlet);
+
+        try {
+            $network->send($tickets->text($rental), $outlet, 5, [
+                'auto_cut' => $format['auto_cut'],
+                'open_drawer' => $format['open_drawer'] === 'always',
+            ]);
+        } catch (\RuntimeException $e) {
+            return response()->json(['printed' => false, 'message' => $e->getMessage()], 502);
+        }
+
+        return response()->json(['printed' => true, 'mode' => 'network']);
     }
 }

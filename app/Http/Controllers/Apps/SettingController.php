@@ -18,6 +18,7 @@ use App\Services\ImageUploadService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
 use App\Services\SellerTargetService;
+use App\Services\TicketFormatService;
 use App\Services\WhatsAppService;
 use App\Support\Appearance\Appearance;
 use Illuminate\Http\Request;
@@ -52,9 +53,19 @@ class SettingController extends Controller
     {
         $validated = $request->validated();
 
+        $before = User::whereIn('id', collect($validated['targets'])->pluck('id'))
+            ->pluck('monthly_sales_target', 'id')->all();
         foreach ($validated['targets'] as $target) {
             User::whereKey($target['id'])->update(['monthly_sales_target' => $target['monthly_sales_target']]);
         }
+        $this->auditLogService->log(
+            event: 'seller_target.updated',
+            module: 'store_settings',
+            auditable: ['target_label' => 'Metas mensuales por vendedor'],
+            description: 'Metas mensuales por vendedor se actualizaron.',
+            before: ['targets' => $before],
+            after: ['targets' => collect($validated['targets'])->pluck('monthly_sales_target', 'id')->all()],
+        );
 
         return back()->with('success', __('messages.commissions.targets_saved'));
     }
@@ -79,7 +90,8 @@ class SettingController extends Controller
             'brand_app_name' => Setting::get('brand_app_name', ''),
             'brand_primary_color' => Setting::get('brand_primary_color', '#0053E2'),
             'brand_accent_color' => Setting::get('brand_accent_color', '#FF7700'),
-            'brand_favicon' => Setting::get('brand_favicon', ''),
+            'brand_icon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
+            'brand_favicon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
             'brand_login_title' => Setting::get('brand_login_title', ''),
             'brand_login_subtitle' => Setting::get('brand_login_subtitle', ''),
             'brand_ticket_header' => Setting::get('brand_ticket_header', ''),
@@ -116,7 +128,7 @@ class SettingController extends Controller
             if ($logoPath) {
                 Storage::disk('public')->delete($logoPath);
             }
-            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', 800);
+            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', PHP_INT_MAX);
             $logoChanged = true;
         }
 
@@ -130,15 +142,19 @@ class SettingController extends Controller
         Setting::set('store_npwp', $validated['store_npwp'] ?? null, 'RFC de la tienda');
         Setting::set('store_nib', $validated['store_nib'] ?? null, 'Registro empresarial de la tienda');
         Setting::set('tax_default_rate', $validated['tax_default_rate'] ?? null, 'Tasa de IVA por defecto (%)');
-        foreach (['brand_app_name','brand_primary_color','brand_accent_color','brand_login_title','brand_login_subtitle','brand_ticket_header','brand_ticket_footer'] as $brandKey) {
+        foreach (['brand_app_name', 'brand_primary_color', 'brand_accent_color', 'brand_login_title', 'brand_login_subtitle', 'brand_ticket_header', 'brand_ticket_footer'] as $brandKey) {
             Setting::set($brandKey, $validated[$brandKey] ?? null, 'Marca blanca');
         }
-        if ($request->file('brand_favicon')) {
-            $oldFavicon = Setting::get('brand_favicon');
-            if ($oldFavicon) {
-                Storage::disk('public')->delete($oldFavicon);
+        $iconFile = $request->file('brand_icon') ?: $request->file('brand_favicon');
+        if ($iconFile) {
+            foreach (array_unique(array_filter([Setting::get('brand_icon'), Setting::get('brand_favicon')])) as $oldIcon) {
+                Storage::disk('public')->delete($oldIcon);
             }
-            Setting::set('brand_favicon', $this->imageUploadService->store($request->file('brand_favicon'), 'brand', 256), 'Favicon');
+            // Icono y favicon son el mismo archivo; se conserva la
+            // proporción y medida de origen, solo se convierte a WebP.
+            $iconPath = $this->imageUploadService->store($iconFile, 'brand', PHP_INT_MAX);
+            Setting::set('brand_icon', $iconPath, 'Icono de marca');
+            Setting::set('brand_favicon', $iconPath, 'Favicon');
         }
 
         $this->auditLogService->log(
@@ -163,33 +179,53 @@ class SettingController extends Controller
         return back()->with('success', 'Perfil de la tienda se actualizó correctamente');
     }
 
-    public function printer()
+    public function printer(TicketFormatService $ticketFormats)
     {
-        $outlet = $this->outletAccessService->activeOutlet(request());
+        // Cada sucursal/caja define su formato de ticket: el editor
+        // permite elegir sucursal (outlet_id) como en WhatsApp.
+        $outlet = $this->resolveWhatsappOutlet(request());
+        $outlets = $this->outletAccessService->accessibleOutlets(request()->user());
 
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Settings/Printer'), [
+            'outlets' => $outlets->map(fn (Outlet $o) => $o->only(['id', 'code', 'name']))->values(),
+            'selectedOutletId' => $outlet?->id,
             'settings' => [
+                'outlet_id' => $outlet?->id,
                 'printer_auto_print' => Setting::getBoolForOutlet('printer_auto_print', $outlet, false),
                 'printer_paper_size' => Setting::getForOutlet('printer_paper_size', $outlet, '80mm'),
                 'printer_mode' => Setting::getForOutlet('printer_mode', $outlet, 'usb'),
                 'printer_host' => Setting::getForOutlet('printer_host', $outlet),
                 'printer_port' => (int) Setting::getForOutlet('printer_port', $outlet, 9100),
             ],
+            'ticketFormats' => $ticketFormats->allForOutlet($outlet),
+            'ticketStore' => [
+                'name' => Setting::getForOutlet('store_name', $outlet, 'Tienda Médica Health Care'),
+                'address' => Setting::getForOutlet('store_address', $outlet, ''),
+                'phone' => Setting::getForOutlet('store_phone', $outlet, ''),
+                'logo' => $ticketFormats->logoUrl($outlet),
+                'branch' => $outlet?->name,
+            ],
         ]);
     }
 
-    public function updatePrinter(UpdatePrinterSettingsRequest $request)
+    public function updatePrinter(UpdatePrinterSettingsRequest $request, TicketFormatService $ticketFormats)
     {
-        $outlet = $this->outletAccessService->activeOutlet($request);
+        $outlet = $this->resolveWhatsappOutlet($request);
         $validated = $request->validated();
 
-        Setting::setForOutlet('printer_auto_print', ! empty($validated['printer_auto_print']) ? '1' : '0', $outlet, 'Impresión automática del ticket después de la transacción');
-        Setting::setForOutlet('printer_paper_size', $validated['printer_paper_size'], $outlet, 'Tamaño de papel de la impresora térmica');
-        Setting::setForOutlet('printer_mode', $validated['printer_mode'], $outlet, 'Modo de impresora: USB (WebUSB) o red (TCP/IP)');
+        if (! empty($validated['ticket_format'])) {
+            $ticketFormats->saveForOutlet($outlet, $validated['caja'] ?? null, $validated['ticket_format']);
+        }
 
-        if ($validated['printer_mode'] === 'network') {
-            Setting::setForOutlet('printer_host', $validated['printer_host'], $outlet, 'Host/IP de la impresora de red');
-            Setting::setForOutlet('printer_port', $validated['printer_port'] ?? 9100, $outlet, 'Puerto de la impresora de red (predeterminado: 9100)');
+        if (! empty($validated['printer_mode'])) {
+            Setting::setForOutlet('printer_auto_print', ! empty($validated['printer_auto_print']) ? '1' : '0', $outlet, 'Impresión automática del ticket después de la transacción');
+            Setting::setForOutlet('printer_paper_size', $validated['printer_paper_size'], $outlet, 'Tamaño de papel de la impresora térmica');
+            Setting::setForOutlet('printer_mode', $validated['printer_mode'], $outlet, 'Modo de impresora: USB (WebUSB) o red (TCP/IP)');
+
+            if ($validated['printer_mode'] === 'network') {
+                Setting::setForOutlet('printer_host', $validated['printer_host'], $outlet, 'Host/IP de la impresora de red');
+                Setting::setForOutlet('printer_port', $validated['printer_port'] ?? 9100, $outlet, 'Puerto de la impresora de red (predeterminado: 9100)');
+            }
         }
 
         return back()->with('success', 'Configuración de impresora se guardó.');

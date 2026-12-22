@@ -18,6 +18,7 @@ use App\Http\Controllers\Apps\CustomerSegmentController;
 use App\Http\Controllers\Apps\CustomerVoucherController;
 use App\Http\Controllers\Apps\DiscountApprovalController;
 use App\Http\Controllers\Apps\Documents\DocumentController;
+use App\Http\Controllers\Apps\DocumentSeriesController;
 use App\Http\Controllers\Apps\GoodsReceivingController;
 use App\Http\Controllers\Apps\ImportExportController;
 use App\Http\Controllers\Apps\MemberController;
@@ -29,8 +30,8 @@ use App\Http\Controllers\Apps\PricingRuleController;
 use App\Http\Controllers\Apps\ProductController;
 use App\Http\Controllers\Apps\PurchaseOrderController;
 use App\Http\Controllers\Apps\QuotationController;
-use App\Http\Controllers\Apps\RentalController;
 use App\Http\Controllers\Apps\ReceivableController;
+use App\Http\Controllers\Apps\RentalController;
 use App\Http\Controllers\Apps\SalesReturnController;
 use App\Http\Controllers\Apps\SettingController;
 use App\Http\Controllers\Apps\StockMutationController;
@@ -294,6 +295,8 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::patch('/quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.status');
     Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert'])->middleware(['feature:quotations', 'permission:quotations-convert'])->name('quotations.convert');
     Route::get('/quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->middleware(['feature:quotations', 'permission:quotations-access'])->name('quotations.pdf');
+    Route::get('/quotations/{quotation}/ticket', [QuotationController::class, 'ticket'])->middleware(['feature:quotations', 'permission:quotations-access'])->name('quotations.ticket');
+    Route::post('/quotations/{quotation}/ticket/network', [QuotationController::class, 'ticketNetwork'])->middleware(['feature:quotations', 'permission:quotations-access'])->name('quotations.ticket.network');
     // WhatsApp por sucursal: ticket/cotización/aviso salen de la sucursal de la venta
     Route::post('/quotations/{quotation}/whatsapp', [WhatsAppMessageController::class, 'quotation'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.whatsapp');
     Route::post('/transactions/{transaction}/whatsapp', [WhatsAppMessageController::class, 'ticket'])->middleware('permission:transactions-access')->name('transactions.whatsapp');
@@ -306,6 +309,8 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::post('/rentals/{rental}/return', [RentalController::class, 'returnRental'])->middleware(['feature:rentals', 'permission:rentals-update'])->name('rentals.return');
     Route::post('/rentals/{rental}/cancel', [RentalController::class, 'cancel'])->middleware(['feature:rentals', 'permission:rentals-update'])->name('rentals.cancel');
     Route::get('/rentals/{rental}/contract', [RentalController::class, 'contract'])->middleware(['feature:rentals', 'permission:rentals-access'])->name('rentals.contract');
+    Route::get('/rentals/{rental}/ticket', [RentalController::class, 'ticket'])->middleware(['feature:rentals', 'permission:rentals-access'])->name('rentals.ticket');
+    Route::post('/rentals/{rental}/ticket/network', [RentalController::class, 'ticketNetwork'])->middleware(['feature:rentals', 'permission:rentals-access'])->name('rentals.ticket.network');
     Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware(['feature:cfdi', 'permission:cfdi-access'])->name('cfdi.index');
     Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.store');
     Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.global');
@@ -319,6 +324,8 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::post('/transactions/history/{transaction}/sales-return', [SalesReturnController::class, 'store'])->middleware('permission:sales-returns-create')->name('sales-returns.store');
     Route::get('/sales-returns', [SalesReturnController::class, 'index'])->middleware('permission:sales-returns-access')->name('sales-returns.index');
     Route::get('/sales-returns/{salesReturn}', [SalesReturnController::class, 'show'])->middleware('permission:sales-returns-access')->name('sales-returns.show');
+    Route::get('/sales-returns/{salesReturn}/ticket', [SalesReturnController::class, 'ticket'])->middleware('permission:sales-returns-access')->name('sales-returns.ticket');
+    Route::post('/sales-returns/{salesReturn}/ticket/network', [SalesReturnController::class, 'ticketNetwork'])->middleware('permission:sales-returns-access')->name('sales-returns.ticket.network');
     Route::patch('/sales-returns/{salesReturn}', [SalesReturnController::class, 'update'])->middleware('permission:sales-returns-create')->name('sales-returns.update');
     Route::post('/sales-returns/{salesReturn}/complete', [SalesReturnController::class, 'complete'])->middleware('permission:sales-returns-complete')->name('sales-returns.complete');
     // route purchase orders
@@ -365,9 +372,9 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::post('/receivable-approvals/{payment}/deny', [ReceivableController::class, 'denyPayment'])->middleware('permission:receivables-approve-payments')->name('receivable-approvals.deny');
     // suppliers & payables
     Route::get('/suppliers', [SupplierController::class, 'index'])->middleware('permission:suppliers-access')->name('suppliers.index');
-    Route::post('/suppliers', [SupplierController::class, 'store'])->middleware('permission:suppliers-access')->name('suppliers.store');
-    Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->middleware('permission:suppliers-access')->name('suppliers.update');
-    Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->middleware('permission:suppliers-access')->name('suppliers.destroy');
+    Route::post('/suppliers', [SupplierController::class, 'store'])->middleware('permission:suppliers-create')->name('suppliers.store');
+    Route::put('/suppliers/{supplier}', [SupplierController::class, 'update'])->middleware('permission:suppliers-update')->name('suppliers.update');
+    Route::delete('/suppliers/{supplier}', [SupplierController::class, 'destroy'])->middleware('permission:suppliers-delete')->name('suppliers.destroy');
     Route::get('/payables', [PayableController::class, 'index'])->middleware('permission:payables-access')->name('payables.index');
     Route::post('/payables', [PayableController::class, 'store'])->middleware('permission:payables-access')->name('payables.store');
     Route::get('/payables/supplier-statement', [PayableController::class, 'supplierStatement'])->middleware('permission:payables-access')->name('payables.supplier-statement');
@@ -385,17 +392,21 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/settings/payments', [PaymentSettingController::class, 'edit'])->middleware('permission:payment-settings-access')->name('settings.payments.edit');
     Route::put('/settings/payments', [PaymentSettingController::class, 'update'])->middleware(['permission:payment-settings-update', 'step_up'])->name('settings.payments.update');
 
-    // settings target penjualan
-    Route::get('/settings/target', [SettingController::class, 'target'])->middleware(['feature:seller_targets', 'permission:dashboard-access'])->name('settings.target');
-    Route::post('/settings/target', [SettingController::class, 'updateTarget'])->middleware(['feature:seller_targets', 'permission:dashboard-access'])->name('settings.target.update');
-    Route::get('/settings/store', [SettingController::class, 'storeProfile'])->middleware('permission:dashboard-access')->name('settings.store');
-    Route::post('/settings/store', [SettingController::class, 'updateStoreProfile'])->middleware('permission:dashboard-access')->name('settings.store.update');
-    Route::get('/settings/printer', [SettingController::class, 'printer'])->middleware('permission:dashboard-access')->name('settings.printer');
-    Route::post('/settings/printer', [SettingController::class, 'updatePrinter'])->middleware('permission:dashboard-access')->name('settings.printer.update');
-    Route::get('/settings/loyalty', [SettingController::class, 'loyalty'])->middleware('permission:dashboard-access')->name('settings.loyalty');
-    Route::post('/settings/loyalty', [SettingController::class, 'updateLoyalty'])->middleware('permission:dashboard-access')->name('settings.loyalty.update');
-    Route::get('/settings/courier', [SettingController::class, 'courier'])->middleware('permission:dashboard-access')->name('settings.courier');
-    Route::post('/settings/courier', [SettingController::class, 'updateCourier'])->middleware('permission:dashboard-access')->name('settings.courier.update');
+    // settings tienda/marca/impresora/lealtad/metas/courier: permiso propio,
+    // dashboard-access lo tiene el cajero y no basta (P0-6)
+    Route::get('/settings/target', [SettingController::class, 'target'])->middleware(['feature:seller_targets', 'permission:store-settings-access'])->name('settings.target');
+    Route::post('/settings/target', [SettingController::class, 'updateTarget'])->middleware(['feature:seller_targets', 'permission:store-settings-update'])->name('settings.target.update');
+    Route::get('/settings/store', [SettingController::class, 'storeProfile'])->middleware('permission:store-settings-access')->name('settings.store');
+    Route::post('/settings/store', [SettingController::class, 'updateStoreProfile'])->middleware('permission:store-settings-update')->name('settings.store.update');
+    Route::get('/settings/printer', [SettingController::class, 'printer'])->middleware('permission:store-settings-access')->name('settings.printer');
+    Route::post('/settings/printer', [SettingController::class, 'updatePrinter'])->middleware('permission:store-settings-update')->name('settings.printer.update');
+    Route::get('/settings/loyalty', [SettingController::class, 'loyalty'])->middleware('permission:store-settings-access')->name('settings.loyalty');
+    Route::post('/settings/loyalty', [SettingController::class, 'updateLoyalty'])->middleware('permission:store-settings-update')->name('settings.loyalty.update');
+    Route::get('/settings/courier', [SettingController::class, 'courier'])->middleware('permission:store-settings-access')->name('settings.courier');
+    Route::post('/settings/courier', [SettingController::class, 'updateCourier'])->middleware('permission:store-settings-update')->name('settings.courier.update');
+    // Series/folios por sucursal: prefijo + siguiente número por tipo
+    Route::get('/settings/document-series', [DocumentSeriesController::class, 'index'])->middleware('permission:store-settings-access')->name('settings.document-series.index');
+    Route::put('/settings/document-series/{warehouse}/{type}', [DocumentSeriesController::class, 'update'])->middleware('permission:store-settings-update')->name('settings.document-series.update');
 
     // settings whatsapp
     Route::get('/settings/whatsapp', [SettingController::class, 'whatsapp'])->middleware('permission:whatsapp-settings-access')->name('settings.whatsapp');
@@ -491,11 +502,9 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     // aging & reminders
     Route::get('/aging', [AgingController::class, 'index'])->middleware('permission:receivables-access')->name('aging.index');
 
-
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
-
 
 require __DIR__.'/auth.php';

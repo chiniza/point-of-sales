@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Http\Traits\ApiResponder;
 use App\Models\Rental;
 use App\Models\RentalUnit;
+use App\Services\NetworkPrintService;
 use App\Services\RentalService;
+use App\Services\RentalTicketService;
+use App\Services\TicketFormatService;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -58,14 +61,14 @@ class RentalController extends Controller
             'late_fee_per_day' => 'sometimes|numeric|min:0',
             'condition_notes' => 'nullable|string',
         ]);
-        $unit->update($data);
 
-        return $this->ok($unit->fresh(['product:id,title', 'warehouse:id,name']));
+        // Guarda en el servicio: rentada no se libera ni cambia de sucursal.
+        return $this->ok($this->rentals->updateUnit($unit, $data));
     }
 
     public function index(Request $request): JsonResponse
     {
-        $rentals = Rental::with(['unit.product:id,title', 'customer:id,name,no_telp', 'warehouseOut:id,name', 'warehouseReturn:id,name'])
+        $rentals = Rental::with(['unit.product:id,title', 'customer:id,name,no_telp', 'warehouseOut:id,name', 'warehouseReturn:id,name', 'receivable:id,invoice,total,paid,status,due_date'])
             ->when($request->string('status')->toString(), function ($q, $s) {
                 $s === 'vencida'
                     ? $q->where('status', 'activa')->where('due_at', '<', now())
@@ -92,12 +95,17 @@ class RentalController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        return $this->created($this->rentals->create($data, $request->user()?->id));
+        return $this->created($this->rentals->create(
+            $data,
+            $request->user()?->id,
+            // Override solo con la ability rentals-override en el token.
+            (bool) $request->user()?->tokenCan('rentals-override'),
+        ));
     }
 
     public function show(Rental $rental): JsonResponse
     {
-        return $this->ok($rental->load(['unit.product:id,title', 'customer', 'warehouseOut:id,name', 'warehouseReturn:id,name']));
+        return $this->ok($rental->load(['unit.product:id,title', 'customer', 'warehouseOut:id,name', 'warehouseReturn:id,name', 'receivable']));
     }
 
     public function returnRental(Request $request, Rental $rental): JsonResponse
@@ -129,5 +137,36 @@ class RentalController extends Controller
 
         return Pdf::loadView('rentals.contract', ['rental' => $rental])
             ->download('contrato-renta-'.$rental->folio.'.pdf');
+    }
+
+    /** Ticket de renta: datos + texto térmico listo para imprimir. */
+    public function ticket(Request $request, Rental $rental, RentalTicketService $tickets): JsonResponse
+    {
+        $paperSize = $request->string('paper_size')->toString() === '58mm' ? '58mm' : '80mm';
+
+        return $this->ok([
+            ...$tickets->data($rental),
+            'paper_size' => $paperSize,
+            'text' => $tickets->text($rental, $paperSize),
+        ]);
+    }
+
+    /** Imprime el ticket en la térmica de red de la sucursal de salida. */
+    public function ticketNetwork(Rental $rental, RentalTicketService $tickets, NetworkPrintService $network): JsonResponse
+    {
+        $rental->loadMissing('warehouseOut.outlet');
+        $outlet = $rental->warehouseOut?->outlet;
+        $format = app(TicketFormatService::class)->forOutlet($outlet);
+
+        try {
+            $network->send($tickets->text($rental), $outlet, 5, [
+                'auto_cut' => $format['auto_cut'],
+                'open_drawer' => $format['open_drawer'] === 'always',
+            ]);
+        } catch (\RuntimeException $e) {
+            return $this->error($e->getMessage(), 502);
+        }
+
+        return $this->ok(['printed' => true, 'mode' => 'network']);
     }
 }

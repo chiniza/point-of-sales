@@ -198,7 +198,7 @@ class TransactionController extends Controller
             event: 'transaction.payment_confirmed',
             module: 'transactions',
             auditable: $transaction,
-            description: "Pago de la factura {$transaction->invoice} confirmado.",
+            description: "Pago de la remisión {$transaction->invoice} confirmado.",
             before: [
                 'invoice' => $transaction->invoice,
                 'payment_method' => $transaction->payment_method,
@@ -217,7 +217,7 @@ class TransactionController extends Controller
             ],
         );
 
-        return $this->ok($transaction->fresh(), "El pago de la factura {$transaction->invoice} se confirmó correctamente.");
+        return $this->ok($transaction->fresh(), "El pago de la remisión {$transaction->invoice} se confirmó correctamente.");
     }
 
     protected function ensureTransactionAccess(Request $request, Transaction $transaction, string $ability = 'view'): void

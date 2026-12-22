@@ -19,13 +19,18 @@ class CreateSalesReturnAction
 
     public function execute(Transaction $transaction, CreateSalesReturnData $data, User $actor): SalesReturn
     {
-        $payload = $this->salesReturnService->prepareDraftPayload($transaction, $data);
+        $salesReturn = DB::transaction(function () use ($transaction, $data, $actor) {
+            // Lock de la venta y cálculo dentro de la transacción: el tope
+            // vendido-devuelto se valida contra el estado ya serializado.
+            $lockedTransaction = Transaction::query()->whereKey($transaction->id)->lockForUpdate()->firstOrFail();
+            $lockedTransaction->load(['details', 'receivable']);
 
-        $salesReturn = DB::transaction(function () use ($transaction, $payload, $actor) {
+            $payload = $this->salesReturnService->prepareDraftPayload($lockedTransaction, $data);
+
             $salesReturn = SalesReturn::create([
-                'code' => $this->salesReturnService->generateCode(),
-                'transaction_id' => $transaction->id,
-                'customer_id' => $transaction->customer_id,
+                'code' => $this->salesReturnService->generateCode($lockedTransaction->warehouse_id),
+                'transaction_id' => $lockedTransaction->id,
+                'customer_id' => $lockedTransaction->customer_id,
                 'cashier_id' => $actor->id,
                 'status' => 'draft',
                 'return_type' => $payload['return_type'],

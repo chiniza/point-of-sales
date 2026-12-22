@@ -22,6 +22,6 @@ class ReceivablePolicy
 
     private function canAccess(User $user, Receivable $receivable): bool
     {
-        return $this->outletAccess->canUseWarehouse($user, $receivable->transaction?->warehouse);
+        return $this->outletAccess->canUseWarehouse($user, $receivable->warehouse ?? $receivable->transaction?->warehouse);
     }
 }
