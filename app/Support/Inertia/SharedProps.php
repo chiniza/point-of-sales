@@ -266,14 +266,16 @@ class SharedProps
             return $storeProfile;
         }
 
-        $logo = Setting::getForOutlet('store_logo', $outlet);
-        if ($logo && ! str_starts_with($logo, 'http') && ! str_starts_with($logo, '/storage')) {
-            $logo = asset('storage/'.ltrim($logo, '/'));
-        }
+        $asset = fn ($path) => $path && ! str_starts_with($path, 'http') && ! str_starts_with($path, '/storage')
+            ? asset('storage/'.ltrim($path, '/'))
+            : $path;
+        $logo = $asset(Setting::getForOutlet('store_logo', $outlet));
+        $icon = $asset(Setting::get('brand_icon') ?: Setting::get('brand_favicon'));
 
         return [
             'name' => Setting::get('brand_app_name') ?: Setting::getForOutlet('store_name', $outlet, config('app.name', 'Tienda')),
             'logo' => $logo,
+            'icon' => $icon,
             'address' => Setting::getForOutlet('store_address', $outlet, ''),
             'phone' => Setting::getForOutlet('store_phone', $outlet, ''),
             'email' => Setting::getForOutlet('store_email', $outlet, ''),
@@ -281,7 +283,7 @@ class SharedProps
             'city' => Setting::getForOutlet('store_city', $outlet, ''),
             'primaryColor' => Setting::get('brand_primary_color', '#0053E2'),
             'accentColor' => Setting::get('brand_accent_color', '#FF7700'),
-            'favicon' => Setting::get('brand_favicon'),
+            'favicon' => $icon,
             'loginTitle' => Setting::get('brand_login_title', ''),
             'loginSubtitle' => Setting::get('brand_login_subtitle', ''),
             'ticketHeader' => Setting::get('brand_ticket_header', ''),

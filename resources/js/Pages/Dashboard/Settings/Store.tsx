@@ -31,7 +31,7 @@ export default function Store({ settings }) {
         brand_app_name: settings.brand_app_name || "",
         brand_primary_color: settings.brand_primary_color || "#0053E2",
         brand_accent_color: settings.brand_accent_color || "#FF7700",
-        brand_favicon: null,
+        brand_icon: null,
         brand_login_title: settings.brand_login_title || "",
         brand_login_subtitle: settings.brand_login_subtitle || "",
         brand_ticket_header: settings.brand_ticket_header || "",
@@ -39,6 +39,7 @@ export default function Store({ settings }) {
     });
 
     const [logoPreview, setLogoPreview] = useState(settings.store_logo || null);
+    const [iconPreview, setIconPreview] = useState(settings.brand_icon || settings.brand_favicon || null);
 
     useEffect(() => {
         return () => {
@@ -46,7 +47,7 @@ export default function Store({ settings }) {
                 URL.revokeObjectURL(logoPreview);
             }
         };
-    }, [logoPreview]);
+    }, [logoPreview, iconPreview]);
 
     const submit = (e) => {
         e.preventDefault();
@@ -54,7 +55,7 @@ export default function Store({ settings }) {
             preserveScroll: true,
             onSuccess: () => {
                 toast.success(t("settings.storeProfile.saved"));
-                reset("store_logo");
+                reset("store_logo", "brand_icon");
             },
             onError: () => toast.error(t("settings.storeProfile.saveFailed")),
         });
@@ -75,21 +76,21 @@ export default function Store({ settings }) {
                         {/* Logo */}
                         <div className="lg:w-1/3">
                             <h3 className="block text-sm font-semibold text-slate-700 dark:text-slate-300 mb-3 flex items-center gap-2">
-                                <IconPhoto size={18} />{t("settings.storeProfile.storeLogo")}</h3>
-                            <div className="w-32 h-32 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden mb-3">
+                                <IconPhoto size={18} />{t("settings.storeProfile.fullLogo")}</h3>
+                            <div className="w-full h-32 rounded-xl border-2 border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 flex items-center justify-center overflow-hidden mb-3">
                                 {logoPreview ? (
                                     <img
                                         src={logoPreview.startsWith("http") || logoPreview.startsWith("/storage")
                                             ? logoPreview
                                             : `/storage/${logoPreview}`}
                                         alt={t("settings.storeProfile.logo")}
-                                        className="w-full h-full object-cover"
+                                        className="max-w-full max-h-full object-contain"
                                     />
                                 ) : (
                                     <IconBuildingStore size={36} className="text-slate-300" />
                                 )}
                             </div>
-                            <Field label={t("settings.storeProfile.uploadLogo")} error={errors.store_logo}>
+                            <Field label={t("settings.storeProfile.uploadFullLogo")} error={errors.store_logo}>
                                 <Input
                                     type="file"
                                     accept="image/jpeg,image/png,image/webp,image/gif"
@@ -202,8 +203,13 @@ export default function Store({ settings }) {
                             <Field label={t("settings.storeProfile.appName")} error={errors.brand_app_name}>
                                 <Input value={data.brand_app_name} onChange={(e) => setData("brand_app_name", e.target.value)} placeholder={data.store_name} />
                             </Field>
-                            <Field label={t("settings.storeProfile.favicon")} error={errors.brand_favicon}>
-                                <Input type="file" accept="image/*,.ico" onChange={(e) => setData("brand_favicon", e.target.files?.[0] ?? null)} />
+                            <Field label={t("settings.storeProfile.brandIcon")} error={errors.brand_icon} hint={t("settings.storeProfile.brandIconHint")}>
+                                <div className="space-y-2">
+                                <div className="mb-2 flex h-20 items-center justify-center rounded-xl border border-dashed border-slate-300 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 overflow-hidden">
+                                    {iconPreview ? <img src={iconPreview.startsWith("http") || iconPreview.startsWith("/storage") || iconPreview.startsWith("blob:") ? iconPreview : `/storage/${iconPreview}`} alt={t("settings.storeProfile.brandIcon")} className="max-w-full max-h-full object-contain" /> : <IconBuildingStore size={28} className="text-slate-300" />}
+                                </div>
+                                <Input type="file" accept="image/jpeg,image/png,image/webp,image/gif" onChange={(e) => { const file = e.target.files?.[0]; if (file) { setData("brand_icon", file); setIconPreview(URL.createObjectURL(file)); } }} />
+                                </div>
                             </Field>
                             <Field label={t("settings.storeProfile.primaryColor")} error={errors.brand_primary_color}>
                                 <Input type="color" value={data.brand_primary_color} onChange={(e) => setData("brand_primary_color", e.target.value)} />

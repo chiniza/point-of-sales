@@ -1977,7 +1977,21 @@
             "nibDescription": "Business Identification Number",
             "defaultTaxRate": "Default VAT Rate (%)",
             "defaultTaxRateHint": "Default rate for new products. Can be changed per product.",
-            "saveProfile": "Save Profile"
+            "saveProfile": "Save Profile",
+            "fullLogo": "Full logo",
+            "uploadFullLogo": "Upload full logo",
+            "brandIcon": "Icon",
+            "uploadBrandIcon": "Upload icon",
+            "brandIconHint": "Used in the collapsed menu and as favicon. Its original proportions are preserved.",
+            "brandTitle": "Brand (white label)",
+            "appName": "App name",
+            "primaryColor": "Primary color",
+            "accentColor": "Accent color",
+            "favicon": "Favicon",
+            "loginTitle": "Login title",
+            "loginSubtitle": "Login subtitle",
+            "ticketHeader": "Receipt header",
+            "ticketFooter": "Receipt footer"
         },
         "payment": {
             "title": "Payment Settings",

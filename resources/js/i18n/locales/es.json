@@ -2088,7 +2088,12 @@
             "loginTitle": "Título de login",
             "loginSubtitle": "Subtítulo de login",
             "ticketHeader": "Encabezado del ticket",
-            "ticketFooter": "Pie del ticket"
+            "ticketFooter": "Pie del ticket",
+            "fullLogo": "Logo completo",
+            "uploadFullLogo": "Subir logo completo",
+            "brandIcon": "Icono",
+            "uploadBrandIcon": "Subir icono",
+            "brandIconHint": "Se usa en el menú colapsado y como favicon. Se respeta su proporción original."
         },
         "payment": {
             "title": "Configuración de pagos",

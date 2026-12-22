@@ -12,6 +12,7 @@ use App\Http\Traits\ApiResponder;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\ImageUploadService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
 use App\Services\SellerTargetService;
@@ -31,6 +32,7 @@ class SettingController extends Controller
         private readonly WhatsAppService $whatsAppService,
         private readonly OutletAccessService $outletAccessService,
         private readonly SellerTargetService $sellerTargets,
+        private readonly ImageUploadService $imageUploadService,
     ) {}
 
     /**
@@ -97,6 +99,8 @@ class SettingController extends Controller
             'settings' => [
                 'store_name' => Setting::getForOutlet('store_name', $outlet, ''),
                 'store_logo' => Setting::getForOutlet('store_logo', $outlet, ''),
+                'brand_icon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
+                'brand_favicon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
                 'store_address' => Setting::getForOutlet('store_address', $outlet, ''),
                 'store_phone' => Setting::getForOutlet('store_phone', $outlet, ''),
                 'store_email' => Setting::getForOutlet('store_email', $outlet, ''),
@@ -134,7 +138,7 @@ class SettingController extends Controller
             if ($logoPath) {
                 Storage::disk('public')->delete($logoPath);
             }
-            $logoPath = $request->file('store_logo')->store('store', 'public');
+            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', PHP_INT_MAX);
             $logoChanged = true;
         }
 
@@ -148,6 +152,15 @@ class SettingController extends Controller
         Setting::set('store_npwp', $validated['store_npwp'] ?? null, 'RFC de la tienda');
         Setting::set('store_nib', $validated['store_nib'] ?? null, 'Registro empresarial de la tienda');
         Setting::set('tax_default_rate', $validated['tax_default_rate'] ?? null, 'Tasa de IVA por defecto (%)');
+        $iconFile = $request->file('brand_icon') ?: $request->file('brand_favicon');
+        if ($iconFile) {
+            foreach (array_unique(array_filter([Setting::get('brand_icon'), Setting::get('brand_favicon')])) as $oldIcon) {
+                Storage::disk('public')->delete($oldIcon);
+            }
+            $iconPath = $this->imageUploadService->store($iconFile, 'brand', PHP_INT_MAX);
+            Setting::set('brand_icon', $iconPath, 'Icono de marca');
+            Setting::set('brand_favicon', $iconPath, 'Favicon');
+        }
 
         $this->auditLogService->log(
             event: 'store.setting.updated',

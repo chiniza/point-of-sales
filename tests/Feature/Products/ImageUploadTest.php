@@ -68,4 +68,25 @@ class ImageUploadTest extends TestCase
         $this->assertStringEndsWith('.webp', $logo);
         Storage::disk('public')->assertExists($logo);
     }
+
+    public function test_full_logo_and_icon_are_separate_webp_preserving_proportions(): void
+    {
+        $this->post(route('settings.store.update'), [
+            'store_name' => 'Tienda Médica Health Care',
+            'store_address' => 'Canadá 206',
+            'store_logo' => UploadedFile::fake()->image('logo-completo.png', 1200, 300),
+            'brand_icon' => UploadedFile::fake()->image('icono.png', 300, 600),
+        ])->assertSessionHasNoErrors();
+
+        $logo = Setting::get('store_logo');
+        $icon = Setting::get('brand_icon');
+        $this->assertNotSame($logo, $icon);
+        $this->assertSame($icon, Setting::get('brand_favicon'));
+        foreach ([[$logo, 1200, 300], [$icon, 300, 600]] as [$path, $width, $height]) {
+            $this->assertStringEndsWith('.webp', $path);
+            Storage::disk('public')->assertExists($path);
+            $size = getimagesizefromstring(Storage::disk('public')->get($path));
+            $this->assertSame([$width, $height], [$size[0], $size[1]]);
+        }
+    }
 }

@@ -79,7 +79,8 @@ class SettingController extends Controller
             'brand_app_name' => Setting::get('brand_app_name', ''),
             'brand_primary_color' => Setting::get('brand_primary_color', '#0053E2'),
             'brand_accent_color' => Setting::get('brand_accent_color', '#FF7700'),
-            'brand_favicon' => Setting::get('brand_favicon', ''),
+            'brand_icon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
+            'brand_favicon' => Setting::get('brand_icon') ?: Setting::get('brand_favicon', ''),
             'brand_login_title' => Setting::get('brand_login_title', ''),
             'brand_login_subtitle' => Setting::get('brand_login_subtitle', ''),
             'brand_ticket_header' => Setting::get('brand_ticket_header', ''),
@@ -116,7 +117,7 @@ class SettingController extends Controller
             if ($logoPath) {
                 Storage::disk('public')->delete($logoPath);
             }
-            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', 800);
+            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', PHP_INT_MAX);
             $logoChanged = true;
         }
 
@@ -133,12 +134,16 @@ class SettingController extends Controller
         foreach (['brand_app_name','brand_primary_color','brand_accent_color','brand_login_title','brand_login_subtitle','brand_ticket_header','brand_ticket_footer'] as $brandKey) {
             Setting::set($brandKey, $validated[$brandKey] ?? null, 'Marca blanca');
         }
-        if ($request->file('brand_favicon')) {
-            $oldFavicon = Setting::get('brand_favicon');
-            if ($oldFavicon) {
-                Storage::disk('public')->delete($oldFavicon);
+        $iconFile = $request->file('brand_icon') ?: $request->file('brand_favicon');
+        if ($iconFile) {
+            foreach (array_unique(array_filter([Setting::get('brand_icon'), Setting::get('brand_favicon')])) as $oldIcon) {
+                Storage::disk('public')->delete($oldIcon);
             }
-            Setting::set('brand_favicon', $this->imageUploadService->store($request->file('brand_favicon'), 'brand', 256), 'Favicon');
+            // Icono y favicon son el mismo archivo; se conserva la
+            // proporción y medida de origen, solo se convierte a WebP.
+            $iconPath = $this->imageUploadService->store($iconFile, 'brand', PHP_INT_MAX);
+            Setting::set('brand_icon', $iconPath, 'Icono de marca');
+            Setting::set('brand_favicon', $iconPath, 'Favicon');
         }
 
         $this->auditLogService->log(
