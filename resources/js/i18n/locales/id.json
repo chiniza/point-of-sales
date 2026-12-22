@@ -805,7 +805,7 @@
         },
         "priceListsTitle": "Harga per daftar",
         "priceListsHint": "Harga di setiap daftar aktif. Kosongkan untuk memakai harga jual dasar.",
-        "priceListPrice": "Harga {name}",
+        "priceListPrice": "Harga {{name}}",
         "reorderPointHint": "Dipakai untuk reorder point: saat stok menyentuh minimum, draft purchase order otomatis dibuat oleh sistem (reorder:generate harian)."
     },
     "categories": {

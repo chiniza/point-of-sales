@@ -805,7 +805,7 @@
         },
         "priceListsTitle": "Prices by list",
         "priceListsHint": "Price in each active list. Leave empty to use the base sell price.",
-        "priceListPrice": "{name} price",
+        "priceListPrice": "{{name}} price",
         "reorderPointHint": "Used for the reorder point: when stock hits the minimum, the system automatically creates a draft purchase order (daily reorder:generate)."
     },
     "categories": {
