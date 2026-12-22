@@ -48,7 +48,9 @@ fi
 
 php artisan storage:link --force || true
 # OJO: no route:cache — hay rutas con closures en routes/web.php y fallaría.
-php artisan config:cache
+# OJO: no config:cache — config/scramble.php trae objetos no serializables
+# (HttpSecurityScheme) y config:cache truena el arranque en producción.
+php artisan config:clear
 php artisan view:cache
 php artisan event:cache || true
 chown -R www-data:www-data storage bootstrap/cache
