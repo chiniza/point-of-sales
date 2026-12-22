@@ -224,7 +224,7 @@ export default function Dashboard({
                         icon={IconTarget}
                         gradient="from-indigo-500 to-indigo-700"
                         progress={{ current: currentMonthSales, target: monthlyTarget }}
-                        subtitle={`${formatCurrency(currentMonthSales)} / ${formatCurrency(monthlyTarget)}`}
+                        subtitle={monthlyTarget > 0 ? `${formatCurrency(currentMonthSales)} / ${formatCurrency(monthlyTarget)} · ${t("dashboard.netSalesHint")}` : `${formatCurrency(currentMonthSales)} · ${t("dashboard.noTarget")} · ${t("dashboard.netSalesHint")}`}
                     />
                     <UIStatCard
                         title={t("dashboard.todayTransactions")}
@@ -241,7 +241,7 @@ export default function Dashboard({
                             <div key={s.id} className="flex flex-wrap items-center gap-3 text-sm">
                                 <span className="w-40 font-medium">{s.name}</span>
                                 <div className="h-2 min-w-32 flex-1 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-primary-600" style={{ width: `${Math.min(100, s.percent)}%` }} /></div>
-                                <span>{formatCurrency(s.sold)} / {formatCurrency(s.target)} ({s.percent}%)</span>
+                                <span>{s.target > 0 ? `${formatCurrency(s.sold)} / ${formatCurrency(s.target)} (${s.percent}%)` : `${formatCurrency(s.sold)} · ${t("dashboard.noTarget")}`}</span>
                             </div>))}</div>
                     </Card>
                 )}

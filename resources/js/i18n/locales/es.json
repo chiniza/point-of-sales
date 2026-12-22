@@ -649,7 +649,9 @@
         "estados": "Estados",
         "municipios": "Municipios",
         "colonias": "Colonias",
-        "shipments": "envíos"
+        "shipments": "envíos",
+        "noTarget": "Sin meta configurada",
+        "netSalesHint": "Ventas netas sin IVA ni envío"
     },
     "products": {
         "title": "Productos",

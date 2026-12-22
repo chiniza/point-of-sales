@@ -211,11 +211,11 @@ export default function Dashboard({
                     </section>
                     <section className="rounded-2xl border border-[var(--m-border)] bg-[var(--m-surface-solid)] p-5 sm:p-6">
                         <div className="flex items-start justify-between gap-3">
-                            <div><p className="text-sm text-[var(--m-muted)]">{t('dashboard.monthlyTarget')}</p><p className="mt-3 text-2xl font-semibold tracking-tight">{targetPercent}%</p></div>
+                            <div><p className="text-sm text-[var(--m-muted)]">{t('dashboard.monthlyTarget')}</p><p className="mt-3 text-2xl font-semibold tracking-tight">{monthlyTarget > 0 ? `${targetPercent}%` : '—'}</p></div>
                             <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--m-accent-soft)] text-[var(--m-accent-text)]"><IconTarget size={18} aria-hidden="true" /></span>
                         </div>
                         <div className="mt-5 h-1.5 overflow-hidden rounded-full bg-[var(--m-surface-muted)]"><div className="h-full rounded-full bg-[var(--m-accent)]" style={{ width: `${targetPercent}%` }} /></div>
-                        <p className="mt-3 text-xs text-[var(--m-muted)]">{formatCurrency(currentMonthSales)} / {formatCurrency(monthlyTarget)}</p>
+                        <p className="mt-3 text-xs text-[var(--m-muted)]">{monthlyTarget > 0 ? `${formatCurrency(currentMonthSales)} / ${formatCurrency(monthlyTarget)}` : `${formatCurrency(currentMonthSales)} · ${t('dashboard.noTarget')}`} · {t('dashboard.netSalesHint')}</p>
                     </section>
                 </div>
 

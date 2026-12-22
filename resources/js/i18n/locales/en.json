@@ -649,7 +649,9 @@
         "estados": "States",
         "municipios": "Municipalities",
         "colonias": "Neighborhoods",
-        "shipments": "shipments"
+        "shipments": "shipments",
+        "noTarget": "No target set",
+        "netSalesHint": "Net sales excluding tax and shipping"
     },
     "products": {
         "title": "Products",

@@ -649,7 +649,9 @@
         "estados": "Provinsi",
         "municipios": "Kota",
         "colonias": "Kelurahan",
-        "shipments": "pengiriman"
+        "shipments": "pengiriman",
+        "noTarget": "Target belum diatur",
+        "netSalesHint": "Penjualan bersih tanpa pajak dan ongkir"
     },
     "products": {
         "title": "Produk",
