@@ -1,4 +1,4 @@
-import { Link } from "@inertiajs/react";
+import { Link, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import Badge from "@/Components/UI/Badge";
 import Button from "@/Components/UI/Button";
@@ -8,6 +8,7 @@ import {
     IconPrinter,
     IconBuildingBank,
     IconBrandWhatsapp,
+    IconTruck,
 } from "@tabler/icons-react";
 
 export default function HistoryTable({
@@ -140,6 +141,19 @@ export default function HistoryTable({
                                             >
                                                 <IconBuildingBank size={18} />
                                             </Link>
+                                        )}
+                                        {transaction.order_type === "delivery" && (
+                                            <button type="button" title={t("receipt.deliveryData")} aria-label={t("receipt.deliveryData")}
+                                                className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-primary-50 hover:text-primary-600"
+                                                onClick={() => {
+                                                    const courier = window.prompt(t("transactions.carrierOptional"), transaction.courier || "");
+                                                    if (courier === null) return;
+                                                    const tracking = window.prompt(t("transactions.trackingOptional"), transaction.tracking_number || "");
+                                                    if (tracking === null) return;
+                                                    router.patch(route("transactions.delivery.update", transaction.id), { courier, tracking_number: tracking }, { preserveScroll: true });
+                                                }}>
+                                                <IconTruck size={18} />
+                                            </button>
                                         )}
                                         <Link
                                             href={route(

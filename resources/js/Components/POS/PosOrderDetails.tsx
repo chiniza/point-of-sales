@@ -32,7 +32,7 @@ export default function PosOrderDetails({
     delivery = {} as any,
     setDelivery = (_v: any) => {},
     deliveryType = "local",
-    setDeliveryType = () => {},
+    setDeliveryType = (_v: any) => {},
 }) {
     const { t } = useTranslation();
     const deliveryIntel = (usePage().props as any).features?.delivery_intel !== false;
