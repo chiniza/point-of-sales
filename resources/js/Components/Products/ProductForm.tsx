@@ -18,6 +18,7 @@ type ProductFormProps = {
     mode?: "create" | "edit";
     categories: NamedEntity[];
     suppliers?: NamedEntity[];
+    brands?: NamedEntity[];
     product?: ProductEntity | null;
     products?: ProductEntity[];
     units?: unknown[];
@@ -37,6 +38,8 @@ export type ProductFormData = {
     category_id: string | number;
     supplier_id: string | number;
     supplier_name: string;
+    brand_id: string | number;
+    brand_name: string;
     description: string;
     buy_price: string | number;
     sell_price: string | number;
@@ -62,6 +65,7 @@ export default function ProductForm({
     mode = "create",
     categories,
     suppliers = [],
+    brands = [],
     product,
     products = [],
     units = [],
@@ -98,6 +102,8 @@ export default function ProductForm({
               category_id: product.category_id,
               supplier_id: (product as any).supplier_id ?? "",
               supplier_name: "",
+              brand_id: (product as any).brand_id ?? "",
+              brand_name: "",
               description: product.description,
               buy_price: product.buy_price,
               sell_price: product.sell_price,
@@ -135,6 +141,8 @@ export default function ProductForm({
               category_id: "",
               supplier_id: "",
               supplier_name: "",
+              brand_id: "",
+              brand_name: "",
               description: "",
               buy_price: "",
               sell_price: "",
@@ -234,6 +242,7 @@ export default function ProductForm({
                     <ProductBasicInfo
                         categories={categories}
                         suppliers={suppliers}
+                        brands={brands}
                         data={data}
                         setData={setData}
                         errors={errors}

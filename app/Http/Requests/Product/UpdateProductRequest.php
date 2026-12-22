@@ -27,6 +27,8 @@ class UpdateProductRequest extends FormRequest
             'category_id' => 'required',
             'supplier_id' => 'nullable|exists:suppliers,id',
             'supplier_name' => 'nullable|string|max:255',
+            'brand_id' => 'nullable|exists:brands,id',
+            'brand_name' => 'nullable|string|max:255',
             'buy_price' => 'required',
             'sell_price' => 'required',
             'min_stock' => 'nullable|integer|min:0',

@@ -2,12 +2,15 @@
 
 namespace App\Imports;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
 use App\Models\Supplier;
 use App\Models\Warehouse;
+use App\Services\ImageUploadService;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -52,8 +55,16 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
         $supplierName = trim((string) ($this->val($row, 'proveedor', 'supplier') ?? ''));
         $supplier = $supplierName !== '' ? Supplier::firstOrCreate(['name' => $supplierName]) : null;
 
+        $brandName = trim((string) ($this->val($row, 'marca', 'brand') ?? ''));
+        $brand = $brandName !== '' ? Brand::firstOrCreate(['name' => $brandName]) : null;
+
+        // Imagen por URL (columna imagen/image/imagen_url): descarga,
+        // convierte a WebP y asigna. Si falla, el producto importa igual
+        // y el error queda reportado por fila.
+        $imageName = $this->downloadImage(trim((string) ($this->val($row, 'imagen', 'image', 'imagen_url', 'image_url') ?? '')), $barcode);
+
         try {
-            DB::transaction(function () use ($row, $barcode, $category, $supplier, $claveSat, $claveUnidad, $objetoImp) {
+            DB::transaction(function () use ($row, $barcode, $category, $supplier, $brand, $imageName, $claveSat, $claveUnidad, $objetoImp) {
                 $product = Product::updateOrCreate(
                     ['barcode' => $barcode],
                     [
@@ -62,6 +73,8 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
                         'description' => $this->val($row, 'descripcion', 'deskripsi') ?? '',
                         'category_id' => $category->id,
                         'supplier_id' => $supplier?->id,
+                        ...($brand ? ['brand_id' => $brand->id] : []),
+                        ...($imageName ? ['image' => $imageName] : []),
                         'buy_price' => (int) ($this->val($row, 'precio_compra', 'harga_beli') ?? 0),
                         'sell_price' => (int) ($this->val($row, 'precio_venta', 'harga_jual') ?? 0),
                         'stock' => (int) ($this->val($row, 'existencia', 'stok') ?? 0),
@@ -103,6 +116,42 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
         return null;
     }
 
+    private function downloadImage(string $url, string $barcode): ?string
+    {
+        if ($url === '') {
+            return null;
+        }
+        $parts = parse_url($url);
+        $host = strtolower($parts['host'] ?? '');
+        if (! in_array($parts['scheme'] ?? '', ['http', 'https'], true) || $host === ''
+            || $host === 'localhost' || str_ends_with($host, '.local')
+            || (filter_var($host, FILTER_VALIDATE_IP) && ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE))) {
+            $this->errors[] = $barcode.': URL de imagen no válida.';
+
+            return null;
+        }
+        try {
+            $response = Http::timeout(20)->withHeaders(['User-Agent' => 'TMHC-POS-Import/1.0'])->get($url);
+            if (! $response->successful() || strlen($response->body()) > 10 * 1024 * 1024) {
+                $this->errors[] = $barcode.': no se pudo descargar la imagen ('.$response->status().').';
+
+                return null;
+            }
+            $path = app(ImageUploadService::class)->storeContents($response->body(), 'products');
+            if (! $path) {
+                $this->errors[] = $barcode.': la URL no devolvió una imagen válida.';
+
+                return null;
+            }
+
+            return basename($path);
+        } catch (\Throwable $e) {
+            $this->errors[] = $barcode.': error descargando imagen: '.$e->getMessage();
+
+            return null;
+        }
+    }
+
     public function rules(): array
     {
         return [
@@ -115,6 +164,7 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
             'clave_sat_producto_servicio' => ['nullable', 'regex:/^\d{1,8}$/'],
             'clave_sat_unidad' => ['nullable', 'regex:/^[A-Za-z0-9]{2,3}$/'],
             'objeto_impuesto_sat' => ['nullable', 'in:01,02,03,04'],
+            'imagen' => ['nullable', 'url', 'max:2048'],
         ];
     }
 

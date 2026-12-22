@@ -7,6 +7,7 @@ use App\Http\Requests\Product\Api\StoreProductRequest;
 use App\Http\Requests\Product\Api\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Http\Traits\ApiResponder;
+use App\Models\Brand;
 use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
@@ -34,6 +35,7 @@ class ProductController extends Controller
             ->with([
                 'category',
                 'supplier:id,name',
+                'brand:id,name',
                 'priceListItems.priceList:id,name,slug,is_active',
                 'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
             ])
@@ -50,6 +52,9 @@ class ProductController extends Controller
             ->when($request->integer('supplier_id'), function ($q, $supplierId) {
                 $q->where('supplier_id', $supplierId);
             })
+            ->when($request->integer('brand_id'), function ($q, $brandId) {
+                $q->where('brand_id', $brandId);
+            })
             ->latest()
             ->paginate($this->perPage());
 
@@ -64,6 +69,7 @@ class ProductController extends Controller
         $validated = $request->validated();
         $priceListPrices = $validated['price_list_prices'] ?? null;
         unset($validated['price_list_prices'], $validated['warehouse_id']);
+        $validated = $this->resolveBrandName($validated);
 
         $product = Product::create([
             ...$validated,
@@ -102,8 +108,7 @@ class ProductController extends Controller
 
         $this->syncPriceListPrices($priceListPrices, $product);
 
-        return $this->created(new ProductResource($product->load(['category', 'supplier:id,name',
-                'supplier:id,name', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se creó correctamente');
+        return $this->created(new ProductResource($product->load(['category', 'supplier:id,name', 'brand:id,name', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se creó correctamente');
     }
 
     /**
@@ -114,7 +119,7 @@ class ProductController extends Controller
         $warehouseIds = $this->outletAccessService->warehousesFor($request->user())->pluck('id');
         $product->load([
             'category',
-                'supplier:id,name',
+                'supplier:id,name', 'brand:id,name',
             'priceListItems.priceList:id,name,slug,is_active',
             'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
         ]);
@@ -130,6 +135,7 @@ class ProductController extends Controller
         $validated = $request->validated();
         $priceListPrices = $validated['price_list_prices'] ?? null;
         unset($validated['price_list_prices']);
+        $validated = $this->resolveBrandName($validated);
         if (isset($validated['sat_clave_unidad'])) {
             $validated['sat_clave_unidad'] = strtoupper($validated['sat_clave_unidad']);
         }
@@ -137,8 +143,7 @@ class ProductController extends Controller
         $product->update($validated);
         $this->syncPriceListPrices($priceListPrices, $product);
 
-        return $this->ok(new ProductResource($product->load(['category', 'supplier:id,name',
-                'supplier:id,name', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se actualizó correctamente');
+        return $this->ok(new ProductResource($product->load(['category', 'supplier:id,name', 'brand:id,name', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se actualizó correctamente');
     }
 
     /**
@@ -156,6 +161,16 @@ class ProductController extends Controller
      * mapa {price_list_id: precio|null}; null borra el renglón y solo
      * aplican listas activas. Sin la llave no se toca nada.
      */
+    private function resolveBrandName(array $validated): array
+    {
+        if (! empty($validated['brand_name'])) {
+            $validated['brand_id'] = Brand::firstOrCreate(['name' => trim($validated['brand_name'])])->id;
+        }
+        unset($validated['brand_name']);
+
+        return $validated;
+    }
+
     private function syncPriceListPrices(?array $prices, Product $product): void
     {
         if ($prices === null) {

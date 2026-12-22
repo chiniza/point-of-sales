@@ -82,4 +82,43 @@ class ImageUploadService
 
         return $folder.'/'.$name;
     }
+
+    /**
+     * Igual que store() pero desde bytes descargados (import CSV por URL).
+     * Devuelve null si el contenido no es una imagen raster válida.
+     */
+    public function storeContents(string $contents, string $folder, int $maxDimension = 1600): ?string
+    {
+        if (! function_exists('imagewebp')) {
+            return null;
+        }
+        $image = @imagecreatefromstring($contents);
+        if ($image === false) {
+            return null;
+        }
+        $width = imagesx($image);
+        $height = imagesy($image);
+        if (max($width, $height) > $maxDimension) {
+            $scale = $maxDimension / max($width, $height);
+            $resized = imagescale($image, (int) round($width * $scale), (int) round($height * $scale));
+            if ($resized !== false) {
+                imagedestroy($image);
+                $image = $resized;
+            }
+        }
+        imagepalettetotruecolor($image);
+        imagealphablending($image, false);
+        imagesavealpha($image, true);
+        ob_start();
+        imagewebp($image, null, 82);
+        $webp = ob_get_clean();
+        imagedestroy($image);
+        if ($webp === false || $webp === '') {
+            return null;
+        }
+        $name = Str::random(40).'.webp';
+        Storage::disk('public')->put(trim($folder, '/').'/'.$name, $webp);
+
+        return trim($folder, '/').'/'.$name;
+    }
 }

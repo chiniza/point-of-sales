@@ -5,7 +5,7 @@ import ProductForm from "@/Components/Products/ProductForm";
 import { IconArrowLeft } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
-export default function Create({ categories, suppliers = [], products, units = [], modifierGroups = [], priceLists = [] }) {
+export default function Create({ categories, suppliers = [], brands = [], products, units = [], modifierGroups = [], priceLists = [] }) {
     const { t } = useTranslation();
     return (
         <>
@@ -23,7 +23,7 @@ export default function Create({ categories, suppliers = [], products, units = [
             <ProductForm
                 mode="create"
                 categories={categories}
-                suppliers={suppliers}
+                suppliers={suppliers} brands={brands}
                 products={products}
                 units={units}
                 modifierGroups={modifierGroups}

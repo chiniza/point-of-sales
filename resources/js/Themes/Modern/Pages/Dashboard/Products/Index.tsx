@@ -44,6 +44,8 @@ type Product = {
     stock: number;
     is_composite?: boolean;
     category?: { name?: string } | null;
+    brand?: { name?: string } | null;
+    supplier?: { name?: string } | null;
 };
 
 type LinkItem = { url: string | null; label: string; active?: boolean };
@@ -280,6 +282,8 @@ export default function Index({ products }: { products: Paginator }) {
                                                     </span>
                                                     <span className="block truncate text-xs text-[var(--m-muted)]">
                                                         {product.barcode || product.sku || '-'}
+                                                        {product.brand?.name ? ` · Marca: ${product.brand.name}` : ''}
+                                                        {product.supplier?.name ? ` · Proveedor: ${product.supplier.name}` : ''}
                                                     </span>
                                                 </span>
                                             </div>
