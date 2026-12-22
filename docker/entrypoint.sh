@@ -40,8 +40,8 @@ php artisan migrate --force --no-interaction
 # Seeders mínimos (DatabaseSeeder: permisos, roles, payment settings con
 # Midtrans/Xendit APAGADOS, dine-in, regiones) solo en instalación nueva:
 # si ya hay settings, no se re-siembra en cada arranque.
-SETTINGS=$(php artisan tinker --execute="echo \App\Models\Setting::count();" 2>/dev/null | tail -n 1 | tr -dc '0-9')
-if [ "${SETTINGS:-0}" = "0" ]; then
+ROLES=$(php artisan tinker --execute="echo \Spatie\Permission\Models\Role::count();" 2>/dev/null | tail -n 1 | tr -dc '0-9')
+if [ "${ROLES:-0}" = "0" ]; then
     echo "Instalación nueva: corriendo seeders mínimos..."
     php artisan db:seed --force --no-interaction
 fi
