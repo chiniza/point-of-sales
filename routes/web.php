@@ -67,30 +67,24 @@ use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\SalesReportController;
 use App\Http\Controllers\Setup\SetupController;
 use App\Models\Setting;
-use App\Services\GitHubRepositoryService;
 use App\Support\Appearance\Appearance;
-use App\Support\PublicPageSeo;
-use Illuminate\Foundation\Application;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', function () {
+// Sin landing: la raíz entra directo al login (o al dashboard con sesión).
+// Antes de terminar la instalación, manda al wizard de setup.
+Route::get('/', function (Request $request) {
     if (! Setting::getBool('app_setup_completed', false)) {
         return redirect()->route('setup.index');
     }
 
-    return Inertia::render('Welcome', [
-        'canLogin' => Route::has('login'),
-        'canRegister' => config('security.auth.public_registration'),
-        'laravelVersion' => Application::VERSION,
-        'phpVersion' => PHP_VERSION,
-        'seo' => PublicPageSeo::for('home'),
-    ]);
+    return redirect()->route($request->user() ? 'dashboard' : 'login');
 })->name('home');
 
 // First-install setup wizard (locked out once app_setup_completed = true).
 // Sebelum instalasi selesai hanya wizard ini yang terbuka — login, register,
-// dan landing page publik di-gate oleh `setup.gate` di bawah.
+// dan halaman publik di-gate oleh `setup.gate` di bawah.
 Route::middleware('setup.notinstalled')->group(function () {
     Route::get('/setup', [SetupController::class, 'index'])->name('setup.index');
     Route::post('/setup', [SetupController::class, 'store'])->middleware('throttle:10,1')->name('setup.store');
@@ -99,24 +93,6 @@ Route::middleware('setup.notinstalled')->group(function () {
 // Pilihan bahasa wizard harus tetap bisa disimpan SETELAH setup selesai
 // (di luar gate) agar SetLocale memakai user.locale, bukan default `id`.
 Route::post('/setup/language', [SetupController::class, 'setLocale'])->name('setup.language');
-
-// Public marketing pages (open source). Pre-setup semuanya redirect ke
-// wizard; setelah selesai baru bisa diakses bebas.
-Route::middleware('setup.gate')->group(function () {
-    Route::get('/fitur', fn () => Inertia::render('Public/Features', [
-        'seo' => PublicPageSeo::for('features'),
-    ]))->name('features.index');
-    Route::get('/dokumentasi', fn () => Inertia::render('Public/Documentation', [
-        'seo' => PublicPageSeo::for('documentation'),
-    ]))->name('documentation.index');
-    Route::get('/roadmap', fn () => Inertia::render('Public/Roadmap', [
-        'latestCommit' => app(GitHubRepositoryService::class)->latestCommit(),
-        'seo' => PublicPageSeo::for('roadmap'),
-    ]))->name('roadmap.index');
-    Route::get('/kontribusi', fn () => Inertia::render('Public/Contributing', [
-        'seo' => PublicPageSeo::for('contributing'),
-    ]))->name('contributing.index');
-});
 
 Route::get('/dashboard/access', function () {
     return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Access'));

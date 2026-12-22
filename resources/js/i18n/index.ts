@@ -4,14 +4,11 @@ import { initReactI18next } from 'react-i18next';
 import es from './locales/es.json';
 import id from './locales/id.json';
 import en from './locales/en.json';
-import landingEs from './locales/landing-es.json';
-import landingId from './locales/landing-id.json';
-import landingEn from './locales/landing-en.json';
 
 const resources = {
-    es: { translation: es, landing: landingEs },
-    id: { translation: id, landing: landingId },
-    en: { translation: en, landing: landingEn },
+    es: { translation: es },
+    id: { translation: id },
+    en: { translation: en },
 };
 
 const documentLocale =
@@ -28,7 +25,7 @@ i18n
         lng: initialLocale,
         fallbackLng: 'es',
         supportedLngs: ['es', 'id', 'en'],
-        ns: ['translation', 'landing'],
+        ns: ['translation'],
         defaultNS: 'translation',
         interpolation: {
             escapeValue: false,

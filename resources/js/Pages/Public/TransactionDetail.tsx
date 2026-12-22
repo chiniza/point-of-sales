@@ -1,5 +1,4 @@
 import { Head } from "@inertiajs/react";
-import PublicLayout from "@/Layouts/PublicLayout";
 import Badge from "@/Components/UI/Badge";
 import { formatCurrency, formatDateTime } from "@/Utils/format";
 import { paymentStatus, statusMeta } from "@/Utils/status";
@@ -87,4 +86,3 @@ export default function TransactionDetail({ transaction, token }) {
     );
 }
 
-TransactionDetail.layout = (page) => <PublicLayout children={page} />;

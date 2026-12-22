@@ -91,11 +91,6 @@ describe('frontend architecture', () => {
             'Components/UI/PageHeader.tsx',
             'Themes/Modern/Components/UI/PageHeader.tsx',
             'Pages/Error.tsx',
-            'Pages/Welcome.tsx',
-            'Pages/Public/Contributing.tsx',
-            'Pages/Public/Documentation.tsx',
-            'Pages/Public/Features.tsx',
-            'Pages/Public/Roadmap.tsx',
         ]);
         const violations = sourceFiles
             .filter((file) => /<h1\b/.test(readFileSync(file, 'utf8')))
@@ -106,7 +101,7 @@ describe('frontend architecture', () => {
     });
 
     it('does not define local formatters or status badges outside shared utilities', () => {
-        const allowed = new Set(['Utils/format.ts', 'Utils/status.ts', 'Pages/Public/Roadmap.tsx']);
+        const allowed = new Set(['Utils/format.ts', 'Utils/status.ts']);
         const pattern = /(?:function|const)\s+(formatCurrency|formatDate|formatDateTime|formatTime|formatNumber|formatPrice|formatPercentage|statusBadge)\b/;
         const violations = sourceFiles
             .filter((file) => !allowed.has(relative(sourceRoot, file)))
@@ -143,7 +138,6 @@ describe('frontend architecture', () => {
         const allowed = new Set([
             'Utils/format.ts',
             'Components/UI/DateInput.tsx',
-            'Pages/Public/Roadmap.tsx',
         ]);
         const pattern =
             /(?:toLocale(?:String|DateString|TimeString)\(\s*['"]id-ID['"]\s*\)|new Intl\.(?:NumberFormat|DateTimeFormat)\(\s*['"]id-ID['"])/;
@@ -194,7 +188,6 @@ describe('frontend architecture', () => {
             'Components/UI/Table.tsx',
             'Themes/Modern/Components/UI/Table.tsx',
             'Components/Receipt/PrintInvoiceView.tsx',
-            'Pages/Public/Contributing.tsx',
             'Themes/Modern/Pages/Dashboard/AuditLogs/Show.tsx',
         ]);
         const violations = sourceFiles
@@ -225,9 +218,7 @@ describe('frontend architecture', () => {
 
     it('does not use raw buttons outside the UI layer', () => {
         const allowed = new Set([
-            'Components/Public/PublicControls.tsx',
             'Pages/Auth/Login.tsx',
-            'Pages/Public/Roadmap.tsx',
         ]);
         const violations = sourceFiles
             .filter((file) => !file.includes(join('Components', 'UI') + '/'))
@@ -293,18 +284,13 @@ describe('frontend architecture', () => {
     });
 
     it('keeps radius within the documented scale', () => {
-        const marketing = new Set([
-            'Pages/Public/Contributing.tsx',
-            'Pages/Welcome.tsx',
-        ]);
         const violations = sourceFiles
             .flatMap((file) => {
                 const source = readFileSync(file, 'utf8');
                 const rel = relative(sourceRoot, file);
                 const radii = [...source.matchAll(/rounded-(md|sm|3xl)/g)].map((match) => match[0]);
-                const allowed = marketing.has(rel);
 
-                return radii.filter(() => !allowed).map(() => rel);
+                return radii.map(() => rel);
             });
 
         expect(violations).toEqual([]);

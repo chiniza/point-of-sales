@@ -1,23 +1,12 @@
 <!DOCTYPE html>
 @php
-    $seo = data_get($page ?? [], 'props.seo');
-    $seoLocale = data_get($seo, 'locale', app()->getLocale());
-    $seoTitle = data_get($seo, 'title', config('app.name', 'Dikasir'));
-    $seoDescription = data_get($seo, 'description', 'Punto de venta (POS) gratis y de código abierto: varios almacenes, IVA, lealtad y CRM, puerta de enlace de WhatsApp, modo sin conexión.');
-    $seoCanonical = data_get($seo, 'canonical', url()->current());
-    $seoImage = data_get($seo, 'image', config('app.url').'/images/og-image.png');
-    $seoImageWidth = data_get($seo, 'imageWidth', 1200);
-    $seoImageHeight = data_get($seo, 'imageHeight', 630);
-    $seoImageAlt = data_get($seo, 'imageAlt', 'Panel del punto de venta Dikasir');
-    $ogLocale = data_get($seo, 'ogLocale', $seoLocale === 'en' ? 'en_US' : ($seoLocale === 'id' ? 'id_ID' : 'es_MX'));
-    $ogLocaleAlternate = data_get($seo, 'ogLocaleAlternate', $seoLocale === 'en' ? 'es_MX' : 'en_US');
     $appearance = data_get($page ?? [], 'props.appearance', []);
     $appearanceTheme = ($appearance['theme'] ?? 'classic') === 'modern' ? 'modern' : 'classic';
     $appearanceMode = in_array($appearance['mode'] ?? null, ['light', 'dark', 'system'], true) ? $appearance['mode'] : 'system';
     $appearanceColor = in_array($appearance['color'] ?? null, ['indigo', 'emerald', 'rose', 'amber'], true) ? $appearance['color'] : 'indigo';
     $appearanceFont = in_array($appearance['font'] ?? null, ['inter', 'jakarta', 'system'], true) ? $appearance['font'] : 'inter';
 @endphp
-<html lang="{{ str_replace('_', '-', $seoLocale) }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
     <meta charset="utf-8">
@@ -41,36 +30,7 @@
             root.dataset.font = @json($appearanceFont);
         })();
     </script>
-    @if ($seo)
-        <meta name="robots" content="index, follow" data-inertia="robots">
-        <link rel="canonical" href="{{ $seoCanonical }}" data-inertia="canonical">
-        <link rel="alternate" hreflang="es" href="{{ data_get($seo, 'alternates.es') }}" data-inertia="alternate-es">
-        <link rel="alternate" hreflang="id" href="{{ data_get($seo, 'alternates.id') }}" data-inertia="alternate-id">
-        <link rel="alternate" hreflang="en" href="{{ data_get($seo, 'alternates.en') }}" data-inertia="alternate-en">
-        <link rel="alternate" hreflang="x-default" href="{{ data_get($seo, 'alternates.x-default') }}" data-inertia="alternate-default">
-    @endif
-    <meta name="description" content="{{ $seoDescription }}" data-inertia="description">
-    <meta property="og:site_name" content="Dikasir" data-inertia="og:site_name">
-    <meta property="og:title" content="{{ $seoTitle }}" data-inertia="og:title">
-    <meta property="og:description" content="{{ $seoDescription }}" data-inertia="og:description">
-    <meta property="og:type" content="website" data-inertia="og:type">
-    <meta property="og:url" content="{{ $seoCanonical }}" data-inertia="og:url">
-    <meta property="og:locale" content="{{ $ogLocale }}" data-inertia="og:locale">
-    <meta property="og:locale:alternate" content="{{ $ogLocaleAlternate }}" data-inertia="og:locale:alternate">
-    <meta property="og:image" content="{{ $seoImage }}" data-inertia="og:image">
-    <meta property="og:image:width" content="{{ $seoImageWidth }}" data-inertia="og:image:width">
-    <meta property="og:image:height" content="{{ $seoImageHeight }}" data-inertia="og:image:height">
-    <meta property="og:image:alt" content="{{ $seoImageAlt }}" data-inertia="og:image:alt">
-    <meta name="twitter:card" content="summary_large_image" data-inertia="twitter:card">
-    <meta name="twitter:title" content="{{ $seoTitle }}" data-inertia="twitter:title">
-    <meta name="twitter:description" content="{{ $seoDescription }}" data-inertia="twitter:description">
-    <meta name="twitter:image" content="{{ $seoImage }}" data-inertia="twitter:image">
-    <meta name="twitter:image:alt" content="{{ $seoImageAlt }}" data-inertia="twitter:image:alt">
-    @if ($seo)
-        <script type="application/ld+json">
-            {!! json_encode(data_get($seo, 'schema'), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) !!}
-        </script>
-    @endif
+    <meta name="robots" content="noindex, nofollow">
 
     <link rel="manifest" href="/manifest.json">
     <link rel="icon" href="/favicon.ico" sizes="48x48">
@@ -79,7 +39,7 @@
     <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
     <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 
-    <title data-inertia>{{ $seoTitle }}</title>
+    <title data-inertia>{{ config('app.name', 'Dikasir') }}</title>
 
     <!-- Fonts - Preconnect for performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

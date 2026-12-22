@@ -1,5 +1,4 @@
 import { Head } from "@inertiajs/react";
-import PublicLayout from "@/Layouts/PublicLayout";
 import Badge from "@/Components/UI/Badge";
 import { formatCurrency, formatDate, formatDateTime } from "@/Utils/format";
 import { orderType as orderTypeMeta, paymentStatus, statusMeta } from "@/Utils/status";
@@ -197,4 +196,3 @@ export default function CustomerPortal({ customer, vouchers = [], pointHistories
     );
 }
 
-CustomerPortal.layout = (page) => <PublicLayout children={page} />;

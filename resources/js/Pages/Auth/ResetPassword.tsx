@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
-import { Head, useForm } from '@inertiajs/react';
-import PublicLayout from '@/Layouts/PublicLayout';
+import { Head, Link, useForm } from '@inertiajs/react';
+import { BrandLogo } from '@/Components/Brand/Logo';
 import Button from '@/Components/UI/Button';
 import Field from '@/Components/UI/Field';
 import Input from '@/Components/UI/Input';
@@ -29,10 +29,13 @@ export default function ResetPassword({ token, email }) {
     };
 
     return (
-        <PublicLayout>
+        <div className="min-h-screen bg-slate-50 dark:bg-slate-950">
             <Head title={t("auth.resetPassword.title")} />
 
             <div className="mx-auto max-w-md px-4 py-12">
+                <Link href="/" className="mb-6 inline-flex items-center">
+                    <BrandLogo height={48} />
+                </Link>
                 <div className="space-y-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm dark:border-slate-800 dark:bg-slate-900">
                     <PageHeader
                         title={t("auth.resetPassword.title")}
@@ -79,6 +82,6 @@ export default function ResetPassword({ token, email }) {
                     </form>
                 </div>
             </div>
-        </PublicLayout>
+        </div>
     );
 }
