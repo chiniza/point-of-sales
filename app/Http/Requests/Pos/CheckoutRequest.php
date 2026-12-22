@@ -13,6 +13,7 @@ class CheckoutRequest extends FormRequest
 
     public function rules(): array
     {
+        $intel = (bool) config('features.delivery_intel');
         return [
             'customer_id' => [
                 'nullable',
@@ -24,6 +25,15 @@ class CheckoutRequest extends FormRequest
             'discount' => ['nullable', 'integer', 'min:0'],
             'shipping_cost' => ['nullable', 'integer', 'min:0'],
             'courier' => ['nullable', 'string', 'max:100'],
+            'delivery_type' => ['nullable', 'in:local,parcel', $intel ? 'required_if:order_type,delivery' : 'nullable'],
+            'recipient_name' => ['nullable', 'string', 'max:150', $intel ? 'required_if:order_type,delivery' : 'nullable'],
+            'recipient_phone' => ['nullable', 'string', 'max:30', $intel ? 'required_if:order_type,delivery' : 'nullable'],
+            'delivery_street' => ['nullable', 'string', 'max:255', $intel ? 'required_if:order_type,delivery' : 'nullable'],
+            'delivery_colonia' => ['nullable', 'string', 'max:150', $intel ? 'required_if:order_type,delivery' : 'nullable'],
+            'delivery_municipio' => ['nullable', 'string', 'max:150', $intel ? 'required_if:order_type,delivery' : 'nullable'],
+            'delivery_estado' => ['nullable', 'string', 'max:100', $intel ? 'required_if:delivery_type,parcel' : 'nullable'],
+            'delivery_cp' => ['nullable', 'string', 'max:10', $intel ? 'required_if:delivery_type,parcel' : 'nullable'],
+            'tracking_number' => ['nullable', 'string', 'max:100'],
             'redeem_points' => ['nullable', 'integer', 'min:0'],
             'cash' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'in:cash,bank_transfer,midtrans,xendit,qris,pay_later,split'],

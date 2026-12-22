@@ -62,6 +62,16 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     if (data.payment_method_label) leftRight(i18n.t("receipt.pay"), data.payment_method_label);
     if (data.cash_received != null) leftRight(i18n.t("transactions.paymentMethods.cash"), data.money(data.cash_received));
     if (data.change > 0) leftRight(i18n.t("receipt.change"), data.money(data.change));
+    if (data.delivery) {
+        line();
+        bytes.push(...textBytes(`${i18n.t("receipt.deliveryData")}: ${data.delivery.type_label || ""}\n`));
+        for (const l of [data.delivery.recipient_name, data.delivery.recipient_phone, data.delivery.street,
+            [data.delivery.colonia, data.delivery.municipio, data.delivery.estado, data.delivery.cp].filter(Boolean).join(", "),
+            data.delivery.carrier, data.delivery.tracking ? `${i18n.t("receipt.tracking")}: ${data.delivery.tracking}` : null]) {
+            if (l) bytes.push(...textBytes(String(l).slice(0, width * 2) + "\n"));
+        }
+        if (data.delivery.shipping_cost > 0) leftRight(i18n.t("receipt.shippingCost"), `${data.money(data.delivery.shipping_cost)} (${data.delivery.included ? i18n.t("receipt.includedInTotal") : i18n.t("receipt.notIncludedInTotal")})`);
+    }
     if (data.note) bytes.push(...textBytes(`Nota: ${data.note.slice(0, width * 2)}\n`));
     line();
     center(data.footer || i18n.t("receipt.thankYouExclaim"));

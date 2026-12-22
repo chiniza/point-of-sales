@@ -29,6 +29,10 @@ export default function PosPaymentSection({
                 isDelivery={checkout.isDelivery}
                 courier={checkout.courier}
                 setCourier={checkout.setCourier}
+                delivery={checkout.delivery}
+                setDelivery={checkout.setDelivery}
+                deliveryType={pricing.deliveryType}
+                setDeliveryType={pricing.setDeliveryType}
                 shippingInput={pricing.shippingInput}
                 setShippingInput={pricing.setShippingInput}
                 discountInput={pricing.discountInput}

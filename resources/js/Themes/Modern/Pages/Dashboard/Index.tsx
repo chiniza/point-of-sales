@@ -49,6 +49,7 @@ export default function Dashboard({
     recentTransactions = [],
     topCustomers = [],
     topLocations = [],
+    deliveryDestinations = {},
     lowStockProducts = [],
     activeShifts = [],
     setupChecklist = {},
@@ -68,6 +69,7 @@ export default function Dashboard({
     recentTransactions?: { invoice: string; date_iso: string; customer: string; cashier: string; total: number }[];
     topCustomers?: { name: string; orders: number; total: number }[];
     topLocations?: { name: string; orders: number }[];
+    deliveryDestinations?: Record<string, { name: string; type: string; orders: number }[]>;
     lowStockProducts?: { name: string; stock: number }[];
     activeShifts?: { id: number; user?: { name?: string }; expected_cash: number; transactions_count: number }[];
     setupChecklist?: SetupChecklist;
@@ -285,6 +287,19 @@ export default function Dashboard({
                         ) : (
                             <Empty text={t('dashboard.noRevenue')} />
                         )}
+                    </Card>
+                    <Card title={t('dashboard.deliveryDestinations')} description={t('dashboard.deliveryDestinationsHint')} bodyClassName="p-4">
+                        {["estados","municipios","colonias"].map((k) => (
+                            <div key={k} className="py-2">
+                                <p className="text-xs font-semibold uppercase text-[var(--m-muted)]">{t(`dashboard.${k}`)}</p>
+                                <ul>{(deliveryDestinations[k] || []).slice(0,5).map((r, i) => (
+                                    <li key={i} className="flex justify-between text-sm py-1">
+                                        <span>{r.name} ({r.type === "parcel" ? t("transactions.deliveryParcel") : t("transactions.deliveryLocal")})</span>
+                                        <span className="font-semibold">{r.orders} {t("dashboard.shipments")}</span>
+                                    </li>))}
+                                </ul>
+                            </div>
+                        ))}
                     </Card>
                 </div>
 

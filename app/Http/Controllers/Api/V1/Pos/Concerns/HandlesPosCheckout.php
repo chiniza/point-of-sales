@@ -75,6 +75,7 @@ trait HandlesPosCheckout
             manualDiscount: $manualDiscount,
             shippingCost: max(0, (int) ($validated['shipping_cost'] ?? 0)),
             courier: $validated['courier'] ?? null,
+            delivery: collect($validated)->only(['delivery_type','recipient_name','recipient_phone','delivery_street','delivery_colonia','delivery_municipio','delivery_estado','delivery_cp','tracking_number'])->all(),
             requestedRedeemPoints: max(0, (int) ($validated['redeem_points'] ?? 0)),
             isPayLater: $isPayLater,
             dueDate: $validated['due_date'] ?? null,

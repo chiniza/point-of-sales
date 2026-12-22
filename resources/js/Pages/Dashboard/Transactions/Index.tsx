@@ -198,6 +198,7 @@ export default function Index({
         redeemPointsInput: pricing.redeemPointsInput,
         setRedeemPointsInput: pricing.setRedeemPointsInput,
         shipping: pricing.shipping,
+        deliveryType: pricing.deliveryType,
         setShippingInput: pricing.setShippingInput,
         selectedVoucherId: pricing.selectedVoucherId,
         setSelectedVoucherId: pricing.setSelectedVoucherId,

@@ -61,6 +61,7 @@ export default function Dashboard({
     recentTransactions = [],
     topCustomers = [],
     topLocations = [],
+    deliveryDestinations = {},
     lowStockProducts = [],
     activeShifts = [],
     setupChecklist = {},
@@ -460,6 +461,20 @@ export default function Dashboard({
                                     ))}
                             </ul>
                         )}
+                    </ListCard>
+{/* Delivery destinations */}
+                    <ListCard title={t("dashboard.deliveryDestinations")} subtitle={t("dashboard.deliveryDestinationsHint")} icon={IconMapPin} emptyMessage={t("common.labels.noDataYet")}>
+                        {["estados","municipios","colonias"].map((k) => (
+                            <div key={k} className="py-2">
+                                <p className="text-xs font-semibold uppercase text-slate-400">{t(`dashboard.${k}`)}</p>
+                                <ul>{(deliveryDestinations[k] || []).slice(0,5).map((r, i) => (
+                                    <li key={i} className="flex justify-between text-sm py-1">
+                                        <span>{r.name} <span className="text-xs text-slate-400">({r.type === "parcel" ? t("transactions.deliveryParcel") : t("transactions.deliveryLocal")})</span></span>
+                                        <span className="font-semibold">{r.orders} {t("dashboard.shipments")}</span>
+                                    </li>))}
+                                </ul>
+                            </div>
+                        ))}
                     </ListCard>
                 </div>
 

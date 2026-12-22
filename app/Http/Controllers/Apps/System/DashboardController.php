@@ -208,6 +208,21 @@ class DashboardController extends Controller
                 ];
             });
 
+        // Inteligencia de envíos: destinos que más se envían, por tipo.
+        $deliveryRanking = function (string $column) use ($scopeTransactions) {
+            return $scopeTransactions(Transaction::query())
+                ->where('order_type', 'delivery')
+                ->whereNotNull($column)->where($column, '!=', '')
+                ->select($column.' as name', 'delivery_type', DB::raw('COUNT(*) as orders'))
+                ->groupBy($column, 'delivery_type')->orderByDesc('orders')->take(10)->get()
+                ->map(fn ($r) => ['name' => $r->name, 'type' => $r->delivery_type, 'orders' => (int) $r->orders])->values();
+        };
+        $deliveryDestinations = [
+            'estados' => $deliveryRanking('delivery_estado'),
+            'municipios' => $deliveryRanking('delivery_municipio'),
+            'colonias' => $deliveryRanking('delivery_colonia'),
+        ];
+
         $activeShiftModels = CashierShift::query()
             ->with('user:id,name')
             ->open()
@@ -256,6 +271,7 @@ class DashboardController extends Controller
             'recentTransactions' => $recentTransactions,
             'topCustomers' => $topCustomers,
             'topLocations' => $topLocations,
+            'deliveryDestinations' => $deliveryDestinations,
             'activeShifts' => $activeShifts,
             'setupChecklist' => [
                 'store_profile' => (bool) Setting::get('app_setup_completed'),

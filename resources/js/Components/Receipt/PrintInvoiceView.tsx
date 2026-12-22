@@ -176,6 +176,19 @@ export default function PrintInvoiceView({
                 </div>
             </div>
 
+            {transaction.order_type === "delivery" && (
+                <div className="mx-6 mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-sm">
+                    <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">{t("receipt.deliveryData")} — {transaction.delivery_type === "parcel" ? t("receipt.deliveryParcel") : t("receipt.deliveryLocal")}</p>
+                    {transaction.recipient_name && <p>{t("receipt.recipientName")}: {transaction.recipient_name}</p>}
+                    {transaction.recipient_phone && <p>{t("receipt.recipientPhone")}: {transaction.recipient_phone}</p>}
+                    {transaction.delivery_street && <p>{transaction.delivery_street}</p>}
+                    <p>{[transaction.delivery_colonia, transaction.delivery_municipio, transaction.delivery_estado, transaction.delivery_cp].filter(Boolean).join(", ")}</p>
+                    {transaction.courier && <p>{t("receipt.deliveryParcel")}: {transaction.courier}</p>}
+                    {transaction.tracking_number && <p>{t("receipt.tracking")}: {transaction.tracking_number}</p>}
+                    {Number(transaction.delivery_shipping_cost || 0) > 0 && <p>{t("receipt.shippingCost")}: {formatCurrency(transaction.delivery_shipping_cost)} ({transaction.shipping_included_in_total ? t("receipt.includedInTotal") : t("receipt.notIncludedInTotal")})</p>}
+                </div>
+            )}
+
             {paymentMethodKey === "bank_transfer" &&
                 transaction.bank_account && (
                     <div className="mx-6 mb-6 p-4 rounded-xl bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700">

@@ -5,14 +5,19 @@ namespace App\Imports;
 use App\Models\Category;
 use App\Models\Product;
 use Maatwebsite\Excel\Concerns\ToModel;
-use Maatwebsite\Excel\Concerns\WithBatchInserts;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
 use Maatwebsite\Excel\Concerns\WithValidation;
 
-class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, WithHeadingRow, WithValidation
+// OJO: sin WithBatchInserts. model() usa updateOrCreate, que ya guarda la
+// fila; con batch inserts Maatwebsite volvía a insertar el mismo modelo y
+// tronaba el único de barcode/sku (23000) tumbando todo el lote.
+class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithValidation
 {
     private int $rowCount = 0;
+
+    /** @var string[] */
+    private array $errors = [];
 
     /** Encabezados en español (plantilla actual) y legacy en indonesio. */
     private function val(array $row, string ...$keys): mixed
@@ -40,7 +45,8 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
         $claveUnidad = strtoupper(trim((string) ($this->val($row, 'clave_sat_unidad', 'sat_clave_unidad') ?? '')));
         $objetoImp = trim((string) ($this->val($row, 'objeto_impuesto_sat', 'sat_objeto_imp') ?? ''));
 
-        return Product::updateOrCreate(
+        try {
+            Product::updateOrCreate(
             ['barcode' => $barcode],
             [
                 'sku' => $this->val($row, 'sku') ?? $barcode,
@@ -59,8 +65,15 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
                 'sat_clave_prod_serv' => $claveSat !== '' && strlen($claveSat) <= 8 ? str_pad($claveSat, 8, '0', STR_PAD_LEFT) : '01010101',
                 'sat_clave_unidad' => preg_match('/^[A-Z0-9]{2,3}$/', $claveUnidad) ? $claveUnidad : 'H87',
                 'sat_objeto_imp' => in_array($objetoImp, ['01', '02', '03', '04'], true) ? $objetoImp : '02',
-            ]
-        );
+                ]
+            );
+        } catch (\Throwable $e) {
+            // Una fila mala no tumba el lote: se registra y se sigue.
+            $this->rowCount--;
+            $this->errors[] = ($barcode !== '' ? $barcode.': ' : '').$e->getMessage();
+        }
+
+        return null;
     }
 
     public function rules(): array
@@ -87,11 +100,6 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
         ];
     }
 
-    public function batchSize(): int
-    {
-        return 100;
-    }
-
     public function chunkSize(): int
     {
         return 100;
@@ -100,5 +108,11 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
     public function getRowCount(): int
     {
         return $this->rowCount;
+    }
+
+    /** @return string[] */
+    public function getErrors(): array
+    {
+        return $this->errors;
     }
 }

@@ -360,6 +360,18 @@
             Gracias por su confianza.
         </div>
     </div>
+@if(($transaction->order_type ?? null) === 'delivery')
+<div style="margin-top:8px;border-top:1px dashed #999;padding-top:6px;font-size:11px">
+<strong>Datos de envío — {{ $transaction->delivery_type === 'parcel' ? 'Paquetería' : 'Entrega local' }}</strong><br>
+@if($transaction->recipient_name)Recibe: {{ $transaction->recipient_name }}<br>@endif
+@if($transaction->recipient_phone)Teléfono: {{ $transaction->recipient_phone }}<br>@endif
+@if($transaction->delivery_street){{ $transaction->delivery_street }}<br>@endif
+{{ collect([$transaction->delivery_colonia,$transaction->delivery_municipio,$transaction->delivery_estado,$transaction->delivery_cp])->filter()->implode(', ') }}<br>
+@if($transaction->courier)Paquetería: {{ $transaction->courier }}<br>@endif
+@if($transaction->tracking_number)Guía: {{ $transaction->tracking_number }}<br>@endif
+@if(($transaction->delivery_shipping_cost ?? 0) > 0)Costo de envío: ${{ number_format($transaction->delivery_shipping_cost) }} ({{ $transaction->shipping_included_in_total ? 'incluido en el total' : 'no incluido en el total' }})@endif
+</div>
+@endif
 </body>
 
 </html>

@@ -57,8 +57,13 @@ class ImportExportController extends Controller
         Excel::import($import, $request->file('file'));
 
         $successCount = $import->getRowCount();
+        $errors = $import->getErrors();
+        $message = "Importación terminada. {$successCount} productos importados.";
+        if ($errors !== []) {
+            $message .= ' '.count($errors).' filas con error: '.implode(' | ', array_slice($errors, 0, 5));
+        }
 
-        return back()->with('success', "Importación terminada. {$successCount} productos importados.");
+        return back()->with($errors === [] ? 'success' : 'warning', $message);
     }
 
     public function importCustomers(ImportFileRequest $request)

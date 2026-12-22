@@ -8,4 +8,10 @@ return [
     | comida (FEATURE_RESTAURANT=true).
     */
     'restaurant' => env('FEATURE_RESTAURANT', false),
+    /*
+    | Módulo Envíos (inteligencia de negocio): entrega local/paquetería con
+    | datos completos, costo local no sumado y ranking de destinos.
+    | Apagado = domicilio básico (mensajero + costo) sin campos extra.
+    */
+    'delivery_intel' => env('FEATURE_DELIVERY_INTEL', true),
 ];

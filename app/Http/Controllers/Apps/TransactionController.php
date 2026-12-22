@@ -534,6 +534,21 @@ class TransactionController extends Controller
             : null;
         $note = trim((string) $request->input('note', '')) ?: null;
 
+        if ($orderType === 'delivery' && config('features.delivery_intel')) {
+            $request->validate([
+                'delivery_type' => ['required', 'in:local,parcel'],
+                'recipient_name' => ['required', 'string', 'max:150'],
+                'recipient_phone' => ['required', 'string', 'max:30'],
+                'delivery_street' => ['required', 'string', 'max:255'],
+                'delivery_colonia' => ['required', 'string', 'max:150'],
+                'delivery_municipio' => ['required', 'string', 'max:150'],
+                'delivery_estado' => ['nullable', 'string', 'max:100', 'required_if:delivery_type,parcel'],
+                'delivery_cp' => ['nullable', 'string', 'max:10', 'required_if:delivery_type,parcel'],
+                'courier' => ['nullable', 'string', 'max:100'],
+                'tracking_number' => ['nullable', 'string', 'max:100'],
+            ]);
+        }
+
         if ($isPayLater && ! $request->filled('due_date')) {
             return redirect()
                 ->route('transactions.index')
@@ -576,6 +591,7 @@ class TransactionController extends Controller
             manualDiscount: max(0, (int) $request->input('discount', 0)),
             shippingCost: max(0, (int) $request->input('shipping_cost', 0)),
             courier: $request->input('courier'),
+            delivery: $request->only(['delivery_type','recipient_name','recipient_phone','delivery_street','delivery_colonia','delivery_municipio','delivery_estado','delivery_cp','tracking_number']),
             requestedRedeemPoints: max(0, (int) $request->input('redeem_points', 0)),
             isPayLater: $isPayLater,
             dueDate: $request->input('due_date'),
@@ -659,6 +675,24 @@ class TransactionController extends Controller
         }
 
         return to_route('transactions.print', $result->transaction->invoice);
+    }
+
+    /** Editar datos de envío después de cobrar (paquetería/guía). */
+    public function updateDelivery(Request $request, Transaction $transaction)
+    {
+        $validated = $request->validate([
+            'courier' => ['nullable', 'string', 'max:100'],
+            'tracking_number' => ['nullable', 'string', 'max:100'],
+            'recipient_name' => ['nullable', 'string', 'max:150'],
+            'recipient_phone' => ['nullable', 'string', 'max:30'],
+            'delivery_street' => ['nullable', 'string', 'max:255'],
+            'delivery_colonia' => ['nullable', 'string', 'max:150'],
+            'delivery_municipio' => ['nullable', 'string', 'max:150'],
+            'delivery_estado' => ['nullable', 'string', 'max:100'],
+            'delivery_cp' => ['nullable', 'string', 'max:10'],
+        ]);
+        $transaction->update(array_filter($validated, fn ($v) => $v !== null));
+        return back()->with('success', 'Datos de envío actualizados.');
     }
 
     public function print(Request $request, $invoice)

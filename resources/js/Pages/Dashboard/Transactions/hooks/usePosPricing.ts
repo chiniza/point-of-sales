@@ -22,6 +22,7 @@ export default function usePosPricing({
     const [discountInput, setDiscountInput] = useState("");
     const [redeemPointsInput, setRedeemPointsInput] = useState("");
     const [shippingInput, setShippingInput] = useState("");
+    const [deliveryType, setDeliveryType] = useState("local");
     const [selectedVoucherId, setSelectedVoucherId] = useState("");
 
     const pricingItemsByCartId = useMemo(() => {
@@ -97,7 +98,7 @@ export default function usePosPricing({
         pricingPreview({
             customer_id: selectedCustomer?.id ?? null,
             discount,
-            shipping_cost: shipping,
+            shipping_cost: deliveryType === "parcel" ? shipping : 0,
             redeem_points: Number(redeemPointsInput || 0),
             customer_voucher_id: selectedVoucherId || null,
         })
@@ -127,6 +128,7 @@ export default function usePosPricing({
         initialPricingPreview,
         discount,
         shipping,
+        deliveryType,
         redeemPointsInput,
         selectedVoucherId,
         offline,
@@ -163,6 +165,8 @@ export default function usePosPricing({
         setRedeemPointsInput,
         shippingInput,
         setShippingInput,
+        deliveryType,
+        setDeliveryType,
         selectedVoucherId,
         setSelectedVoucherId,
         discount,

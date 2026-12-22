@@ -194,7 +194,19 @@ export default function ThermalReceipt({
                         <span>{formatCurrency(shipping)}</span>
                     </div>
                 )}
-                {Number(transaction?.tax_total || 0) > 0 && (
+                {transaction?.order_type === "delivery" && (
+                <div className="border-t border-dashed pt-1 mt-1">
+                    <div>{t("receipt.deliveryData")}: {transaction.delivery_type === "parcel" ? t("receipt.deliveryParcel") : t("receipt.deliveryLocal")}</div>
+                    {transaction.recipient_name && <div>{transaction.recipient_name}</div>}
+                    {transaction.recipient_phone && <div>{transaction.recipient_phone}</div>}
+                    {transaction.delivery_street && <div>{transaction.delivery_street}</div>}
+                    <div>{[transaction.delivery_colonia, transaction.delivery_municipio, transaction.delivery_estado, transaction.delivery_cp].filter(Boolean).join(", ")}</div>
+                    {transaction.courier && <div>{transaction.courier}</div>}
+                    {transaction.tracking_number && <div>{t("receipt.tracking")}: {transaction.tracking_number}</div>}
+                    {Number(transaction.delivery_shipping_cost || 0) > 0 && <div>{t("receipt.shippingCost")}: {formatCurrency(transaction.delivery_shipping_cost)} ({transaction.shipping_included_in_total ? t("receipt.includedInTotal") : t("receipt.notIncludedInTotal")})</div>}
+                </div>
+            )}
+            {Number(transaction?.tax_total || 0) > 0 && (
                     <div className="flex justify-between">
                         <span>{t("receipt.vat")} {Number(transaction?.tax_rate || 16).toFixed(0)}%</span>
                         <span>{formatCurrency(transaction?.tax_total)}</span>

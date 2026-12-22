@@ -36,12 +36,14 @@ export default function usePosCheckout({
     onOfflineCartQueued,
     defaultCourier = "",
     defaultShippingFee = 0,
+    deliveryType = "local",
 }) {
     const { t } = useTranslation();
     const [cashInput, setCashInput] = useState("");
     const [orderType, setOrderType] = useState("in_store");
     const [orderNote, setOrderNote] = useState("");
     const [courier, setCourier] = useState(defaultCourier);
+    const [delivery, setDelivery] = useState({ recipient_name:"", recipient_phone:"", delivery_street:"", delivery_colonia:"", delivery_municipio:"", delivery_estado:"", delivery_cp:"", tracking_number:"" });
     const [paymentMethod, setPaymentMethod] = useState(
         defaultPaymentGateway ?? "cash"
     );
@@ -153,6 +155,10 @@ export default function usePosCheckout({
             return;
         }
 
+        if (isDelivery) {
+            const req = ["recipient_name","recipient_phone","delivery_street","delivery_colonia","delivery_municipio", ...(deliveryType==="parcel" ? ["delivery_estado","delivery_cp"] : [])];
+            if (req.some((k) => !String(delivery[k]||"").trim())) { toast.error(t("transactions.deliveryRequired")); return; }
+        }
         if (payLater && !dueDate) {
             toast.error(t("transactions.dueDateRequired"));
             return;
@@ -216,6 +222,8 @@ export default function usePosCheckout({
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 courier: isDelivery ? courier || null : null,
+                ...(isDelivery ? { delivery_type: deliveryType, ...delivery } : {}),
+                ...(isDelivery ? { delivery_type: deliveryType, ...delivery } : {}),
                 grand_total: payable,
                 cash: isCashPayment ? cash : payable,
                 payment_method: payLater
@@ -277,6 +285,8 @@ export default function usePosCheckout({
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
                 courier: isDelivery ? courier || null : null,
+                ...(isDelivery ? { delivery_type: deliveryType, ...delivery } : {}),
+                ...(isDelivery ? { delivery_type: deliveryType, ...delivery } : {}),
                 grand_total: payable,
                 cash: isCashPayment ? cash : payable,
                 change: isCashPayment ? Math.max(cash - payable, 0) : 0,
@@ -367,6 +377,8 @@ export default function usePosCheckout({
         setSelectedVoucherId,
         onOfflineCartQueued,
         courier,
+        delivery,
+        deliveryType,
         defaultCourier,
         isDelivery,
         t,
@@ -425,6 +437,9 @@ export default function usePosCheckout({
         setOrderNote,
         courier,
         setCourier,
+        delivery,
+        setDelivery,
+        deliveryType,
         paymentMethod,
         setPaymentMethod,
         selectedDineTable,
