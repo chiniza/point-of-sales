@@ -274,6 +274,7 @@ class DashboardController extends Controller
             'topCustomers' => $topCustomers,
             'topLocations' => $topLocations,
             'deliveryDestinations' => $deliveryDestinations,
+            'rentalSummary' => config('features.rentals', true) && \Illuminate\Support\Facades\Schema::hasTable('rentals') ? app(\App\Services\RentalService::class)->summary() : null,
             'activeShifts' => $activeShifts,
             'setupChecklist' => [
                 'store_profile' => (bool) Setting::get('app_setup_completed'),

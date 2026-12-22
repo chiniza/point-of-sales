@@ -244,7 +244,7 @@ type ProductGridProps = {
     selectedCategory: number | string | null;
     onCategoryChange: (categoryId: number | string | null) => void;
     searchQuery: string;
-    onSearchChange: (event: { target: { value: string } }) => void;
+    onSearchChange: (value: string) => void;
     onSearch?: () => void;
     isSearching?: boolean;
     onAddToCart: (product: ProductEntity, unit?: unknown, extras?: unknown) => Promise<void> | void;

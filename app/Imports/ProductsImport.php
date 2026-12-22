@@ -5,6 +5,7 @@ namespace App\Imports;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
+use App\Models\Supplier;
 use App\Models\Warehouse;
 use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\ToModel;
@@ -48,8 +49,11 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
         $claveUnidad = strtoupper(trim((string) ($this->val($row, 'clave_sat_unidad', 'sat_clave_unidad') ?? '')));
         $objetoImp = trim((string) ($this->val($row, 'objeto_impuesto_sat', 'sat_objeto_imp') ?? ''));
 
+        $supplierName = trim((string) ($this->val($row, 'proveedor', 'supplier') ?? ''));
+        $supplier = $supplierName !== '' ? Supplier::firstOrCreate(['name' => $supplierName]) : null;
+
         try {
-            DB::transaction(function () use ($row, $barcode, $category, $claveSat, $claveUnidad, $objetoImp) {
+            DB::transaction(function () use ($row, $barcode, $category, $supplier, $claveSat, $claveUnidad, $objetoImp) {
                 $product = Product::updateOrCreate(
                     ['barcode' => $barcode],
                     [
@@ -57,6 +61,7 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
                         'title' => $this->val($row, 'nombre', 'nama') ?? '',
                         'description' => $this->val($row, 'descripcion', 'deskripsi') ?? '',
                         'category_id' => $category->id,
+                        'supplier_id' => $supplier?->id,
                         'buy_price' => (int) ($this->val($row, 'precio_compra', 'harga_beli') ?? 0),
                         'sell_price' => (int) ($this->val($row, 'precio_venta', 'harga_jual') ?? 0),
                         'stock' => (int) ($this->val($row, 'existencia', 'stok') ?? 0),

@@ -37,6 +37,7 @@ class Product extends Model
         'buy_price',
         'sell_price',
         'category_id',
+        'supplier_id',
         'stock',
         'tax_type',
         'tax_rate',
@@ -52,6 +53,11 @@ class Product extends Model
     public function category()
     {
         return $this->belongsTo(Category::class);
+    }
+
+    public function supplier()
+    {
+        return $this->belongsTo(Supplier::class);
     }
 
     /** Precios por lista (Menudeo/Mayoreo/...): renglones de price_list_items. */

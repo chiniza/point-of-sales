@@ -84,7 +84,7 @@ export default function Store({ settings }) {
                             <Field label={t("settings.storeProfile.uploadLogo")} error={errors.store_logo}>
                                 <Input
                                     type="file"
-                                    accept="image/*"
+                                    accept="image/jpeg,image/png,image/webp,image/gif"
                                     onChange={(e) => {
                                         const file = e.target.files[0];
                                         if (file) {

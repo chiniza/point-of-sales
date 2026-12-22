@@ -11,9 +11,11 @@ use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
+use App\Models\Supplier;
 use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Services\AuditLogService;
+use App\Services\ImageUploadService;
 use App\Services\ModifierService;
 use App\Services\OutletAccessService;
 use App\Services\StockMutationService;
@@ -30,6 +32,7 @@ class ProductController extends Controller
         private readonly AuditLogService $auditLogService,
         private readonly OutletAccessService $outletAccessService,
         private readonly ModifierService $modifierService,
+        private readonly ImageUploadService $imageUploadService,
     ) {}
 
     /**
@@ -41,7 +44,7 @@ class ProductController extends Controller
     {
         $products = Product::when($request->search, function ($products, $search) {
             $products = $products->where('title', 'like', '%'.$search.'%');
-        })->with('category')->latest()->paginate($this->perPage())->withQueryString();
+        })->with(['category', 'supplier:id,name'])->latest()->paginate($this->perPage())->withQueryString();
 
         $warehouses = $this->outletAccessService->warehousesFor($request->user());
 
@@ -69,6 +72,7 @@ class ProductController extends Controller
         // return inertia
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Products/Create'), [
             'categories' => $categories,
+            'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
             'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
@@ -83,18 +87,19 @@ class ProductController extends Controller
      */
     public function store(StoreProductRequest $request)
     {
-        // upload image
-        $image = $request->file('image');
-        $image?->storeAs('public/products', $image->hashName());
+        $imagePath = $request->file('image')
+            ? basename($this->imageUploadService->store($request->file('image'), 'products'))
+            : null;
 
         // create product
         $product = Product::create([
-            'image' => $image?->hashName(),
+            'image' => $imagePath,
             'barcode' => $request->barcode,
             'sku' => $request->sku,
             'title' => $request->title,
             'description' => $request->description,
             'category_id' => $request->category_id,
+            'supplier_id' => $this->resolveSupplierId($request),
             'buy_price' => $request->buy_price,
             'sell_price' => $request->sell_price,
             'stock' => $request->stock,
@@ -167,6 +172,7 @@ class ProductController extends Controller
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Products/Edit'), [
             'product' => $product->load('components', 'units'),
             'categories' => $categories,
+            'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
             'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
@@ -199,20 +205,20 @@ class ProductController extends Controller
         if ($request->file('image')) {
 
             // remove old image
-            Storage::disk('local')->delete('public/products/'.basename($product->image));
+            Storage::disk('public')->delete('products/'.basename((string) $product->image));
 
-            // upload new image
-            $image = $request->file('image');
-            $image->storeAs('public/products', $image->hashName());
+            $imagePath = basename($this->imageUploadService->store($request->file('image'), 'products'));
 
             // update product with new image
             $product->update([
-                'image' => $image->hashName(),
+                'image' => $imagePath,
                 'barcode' => $request->barcode,
                 'sku' => $request->sku,
                 'title' => $request->title,
                 'description' => $request->description,
                 'category_id' => $request->category_id,
+                'supplier_id' => $this->resolveSupplierId($request),
+            'supplier_id' => $this->resolveSupplierId($request),
                 'buy_price' => $request->buy_price,
                 'sell_price' => $request->sell_price,
                 'min_stock' => $request->min_stock ?? 0,
@@ -247,6 +253,7 @@ class ProductController extends Controller
             'title' => $request->title,
             'description' => $request->description,
             'category_id' => $request->category_id,
+            'supplier_id' => $this->resolveSupplierId($request),
             'buy_price' => $request->buy_price,
             'sell_price' => $request->sell_price,
             'min_stock' => $request->min_stock ?? 0,
@@ -273,6 +280,16 @@ class ProductController extends Controller
 
         // redirect
         return to_route('products.index');
+    }
+
+    /** Proveedor elegido o creado rápido por nombre desde el formulario. */
+    private function resolveSupplierId(Request $request): ?int
+    {
+        if ($request->filled('supplier_name')) {
+            return Supplier::firstOrCreate(['name' => trim($request->input('supplier_name'))])->id;
+        }
+
+        return $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null;
     }
 
     private function syncPriceListPrices(Request $request, Product $product): void
@@ -309,7 +326,7 @@ class ProductController extends Controller
         $before = $this->productAuditPayload($product);
 
         // remove image
-        Storage::disk('local')->delete('public/products/'.basename($product->image));
+        Storage::disk('public')->delete('products/'.basename((string) $product->image));
 
         // delete
         $product->delete();

@@ -1,0 +1,180 @@
+import { useState } from "react";
+import { Head, router, useForm } from "@inertiajs/react";
+import toast from "react-hot-toast";
+import { IconFileTypePdf, IconPlus } from "@tabler/icons-react";
+import DashboardLayout from "@/Layouts/DashboardLayout";
+import PageHeader from "@/Components/UI/PageHeader";
+import Button from "@/Components/UI/Button";
+import Input from "@/Components/UI/Input";
+import Select from "@/Components/UI/Select";
+import Badge from "@/Components/UI/Badge";
+import Field from "@/Components/UI/Field";
+import { formatCurrency } from "@/Utils/format";
+
+const TONES = { disponible: "success", rentado: "warning", mantenimiento: "danger", baja: "slate", activa: "primary", vencida: "danger", devuelta: "success", cancelada: "slate" };
+const fmt = (v) => (v ? new Date(v).toLocaleString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
+
+export default function RentalsIndex({ units = [], rentals = [], summary = {} as any, products = [], customers = [], warehouses = [] }: any) {
+    const [tab, setTab] = useState("rentals");
+    const [returning, setReturning] = useState(null);
+
+    const unitForm = useForm({ product_id: "", warehouse_id: warehouses[0]?.id || "", serial_number: "", daily_rate: "", weekly_rate: "", monthly_rate: "", deposit_amount: "", late_fee_per_day: "", condition_notes: "" });
+    const rentalForm = useForm({ rental_unit_id: "", customer_id: "", due_at: "", rate_type: "dia", notes: "" });
+    const returnForm = useForm({ warehouse_return_id: "", damage_charge: "", return_condition: "", to_maintenance: false });
+
+    const submitUnit = (e) => { e.preventDefault(); unitForm.post(route("rentals.units.store"), { onSuccess: () => { toast.success("Unidad registrada"); unitForm.reset(); }, onError: () => toast.error("Revisa la unidad") }); };
+    const submitRental = (e) => { e.preventDefault(); rentalForm.post(route("rentals.store"), { onSuccess: () => { toast.success("Renta creada"); rentalForm.reset(); }, onError: (err) => toast.error(Object.values(err)[0] || "Revisa la renta") }); };
+    const submitReturn = (e) => { e.preventDefault(); returnForm.post(route("rentals.return", returning.id), { onSuccess: () => { toast.success("Devolución registrada"); setReturning(null); returnForm.reset(); }, onError: () => toast.error("Revisa la devolución") }); };
+
+    const available = units.filter((u) => u.status === "disponible");
+
+    return (
+        <DashboardLayout>
+            <Head title="Rentas de equipo" />
+            <PageHeader title="Rentas de equipo" description="Equipo médico por serie: depósito, tarifas día/semana/mes, devolución entre sucursales y contrato." />
+
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3 my-4">
+                {[["Disponibles", summary.disponibles], ["Rentadas", summary.rentadas], ["Mantenimiento", summary.mantenimiento], ["Rentas activas", summary.activas], ["Vencidas", summary.vencidas], ["Depósitos retenidos", formatCurrency(summary.depositos_retenidos || 0)]].map(([label, value]) => (
+                    <div key={label} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4">
+                        <p className="text-xs text-slate-500">{label}</p>
+                        <p className="text-xl font-bold">{value ?? 0}</p>
+                    </div>
+                ))}
+            </div>
+
+            <div className="flex gap-2 mb-4">
+                <Button variant={tab === "rentals" ? "primary" : "secondary"} onClick={() => setTab("rentals")}>Rentas</Button>
+                <Button variant={tab === "units" ? "primary" : "secondary"} onClick={() => setTab("units")}>Unidades por serie</Button>
+            </div>
+
+            {tab === "rentals" && (
+                <>
+                    <form onSubmit={submitRental} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 grid md:grid-cols-5 gap-3 mb-4">
+                        <Field label="Unidad disponible" error={rentalForm.errors.rental_unit_id}>
+                            <Select value={rentalForm.data.rental_unit_id} onChange={(e) => rentalForm.setData("rental_unit_id", e.target.value)}>
+                                <option value="">Selecciona…</option>
+                                {available.map((u) => <option key={u.id} value={u.id}>{u.product?.title} · Serie {u.serial_number} · {u.warehouse?.name}</option>)}
+                            </Select>
+                        </Field>
+                        <Field label="Cliente registrado" error={rentalForm.errors.customer_id}>
+                            <Select value={rentalForm.data.customer_id} onChange={(e) => rentalForm.setData("customer_id", e.target.value)}>
+                                <option value="">Selecciona…</option>
+                                {customers.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                            </Select>
+                        </Field>
+                        <Field label="Tarifa" error={rentalForm.errors.rate_type}>
+                            <Select value={rentalForm.data.rate_type} onChange={(e) => rentalForm.setData("rate_type", e.target.value)}>
+                                <option value="dia">Por día</option><option value="semana">Por semana</option><option value="mes">Por mes</option>
+                            </Select>
+                        </Field>
+                        <Field label="Fecha de devolución" error={rentalForm.errors.due_at}>
+                            <Input type="datetime-local" value={rentalForm.data.due_at} onChange={(e) => rentalForm.setData("due_at", e.target.value)} />
+                        </Field>
+                        <div className="flex items-end"><Button type="submit" disabled={rentalForm.processing}><IconPlus size={16} /> Rentar</Button></div>
+                    </form>
+
+                    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead><tr className="text-left text-slate-500 border-b"><th className="p-3">Folio</th><th>Equipo / serie</th><th>Cliente</th><th>Salida</th><th>Vence</th><th>Renta + depósito</th><th>Estado</th><th></th></tr></thead>
+                            <tbody>
+                                {rentals.map((r) => (
+                                    <tr key={r.id} className="border-b last:border-0">
+                                        <td className="p-3 font-semibold">{r.folio}</td>
+                                        <td>{r.unit?.product?.title}<br /><span className="text-slate-500">Serie {r.unit?.serial_number}</span></td>
+                                        <td>{r.customer?.name}<br /><span className="text-slate-500">{r.customer?.no_telp || ""}</span></td>
+                                        <td>{r.warehouse_out?.name}<br /><span className="text-slate-500">{fmt(r.starts_at)}</span></td>
+                                        <td>{fmt(r.due_at)}{r.returned_at && <><br /><span className="text-slate-500">Devuelta {fmt(r.returned_at)} en {r.warehouse_return?.name}</span></>}</td>
+                                        <td>{formatCurrency(r.rent_total)} + {formatCurrency(r.deposit_amount)} dep.
+                                            {r.status === "devuelta" && <><br /><span className="text-slate-500">Atraso {formatCurrency(r.late_fee)} · Daño {formatCurrency(r.damage_charge)} · Regresa {formatCurrency(r.deposit_returned || 0)}</span></>}
+                                        </td>
+                                        <td><Badge tone={TONES[r.effective_status] || "slate"}>{r.effective_status}</Badge></td>
+                                        <td className="p-3 whitespace-nowrap">
+                                            <a className="inline-flex items-center gap-1 text-primary-600 mr-3" href={route("rentals.contract", r.id)} target="_blank" rel="noreferrer"><IconFileTypePdf size={16} /> Contrato</a>
+                                            {r.status === "activa" && <Button size="sm" onClick={() => { setReturning(r); returnForm.setData("warehouse_return_id", r.warehouse_out_id); }}>Devolver</Button>}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {rentals.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">Sin rentas todavía.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {returning && (
+                        <form onSubmit={submitReturn} className="bg-amber-50 dark:bg-slate-900 rounded-xl border border-amber-200 p-4 grid md:grid-cols-4 gap-3 mt-4">
+                            <p className="md:col-span-4 font-semibold">Devolución {returning.folio} — {returning.unit?.product?.title} serie {returning.unit?.serial_number}</p>
+                            <Field label="Sucursal que recibe">
+                                <Select value={returnForm.data.warehouse_return_id} onChange={(e) => returnForm.setData("warehouse_return_id", e.target.value)}>
+                                    {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                                </Select>
+                            </Field>
+                            <Field label="Cargo por daño ($)">
+                                <Input type="number" min="0" step="0.01" value={returnForm.data.damage_charge} onChange={(e) => returnForm.setData("damage_charge", e.target.value)} />
+                            </Field>
+                            <Field label="Estado al devolver">
+                                <Input value={returnForm.data.return_condition} onChange={(e) => returnForm.setData("return_condition", e.target.value)} placeholder="Bueno / detalle…" />
+                            </Field>
+                            <div className="flex items-end gap-2">
+                                <Button type="submit" disabled={returnForm.processing}>Registrar devolución</Button>
+                                <Button type="button" variant="secondary" onClick={() => setReturning(null)}>Cancelar</Button>
+                            </div>
+                            <p className="md:col-span-4 text-xs text-slate-500">El cargo por atraso se calcula solo por días vencidos y se descuenta del depósito junto con el daño.</p>
+                        </form>
+                    )}
+                </>
+            )}
+
+            {tab === "units" && (
+                <>
+                    <form onSubmit={submitUnit} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 grid md:grid-cols-4 gap-3 mb-4">
+                        <Field label="Producto" error={unitForm.errors.product_id}>
+                            <Select value={unitForm.data.product_id} onChange={(e) => unitForm.setData("product_id", e.target.value)}>
+                                <option value="">Selecciona…</option>
+                                {products.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
+                            </Select>
+                        </Field>
+                        <Field label="Sucursal" error={unitForm.errors.warehouse_id}>
+                            <Select value={unitForm.data.warehouse_id} onChange={(e) => unitForm.setData("warehouse_id", e.target.value)}>
+                                {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
+                            </Select>
+                        </Field>
+                        <Field label="Número de serie" error={unitForm.errors.serial_number}>
+                            <Input value={unitForm.data.serial_number} onChange={(e) => unitForm.setData("serial_number", e.target.value)} />
+                        </Field>
+                        <Field label="Depósito ($)">
+                            <Input type="number" min="0" step="0.01" value={unitForm.data.deposit_amount} onChange={(e) => unitForm.setData("deposit_amount", e.target.value)} />
+                        </Field>
+                        <Field label="Tarifa día ($)"><Input type="number" min="0" step="0.01" value={unitForm.data.daily_rate} onChange={(e) => unitForm.setData("daily_rate", e.target.value)} /></Field>
+                        <Field label="Tarifa semana ($)"><Input type="number" min="0" step="0.01" value={unitForm.data.weekly_rate} onChange={(e) => unitForm.setData("weekly_rate", e.target.value)} /></Field>
+                        <Field label="Tarifa mes ($)"><Input type="number" min="0" step="0.01" value={unitForm.data.monthly_rate} onChange={(e) => unitForm.setData("monthly_rate", e.target.value)} /></Field>
+                        <Field label="Cargo atraso/día ($)"><Input type="number" min="0" step="0.01" value={unitForm.data.late_fee_per_day} onChange={(e) => unitForm.setData("late_fee_per_day", e.target.value)} /></Field>
+                        <div className="flex items-end"><Button type="submit" disabled={unitForm.processing}><IconPlus size={16} /> Agregar unidad</Button></div>
+                    </form>
+
+                    <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
+                        <table className="w-full text-sm">
+                            <thead><tr className="text-left text-slate-500 border-b"><th className="p-3">Equipo</th><th>Serie</th><th>Sucursal</th><th>Tarifas día/sem/mes</th><th>Depósito</th><th>Estado</th><th></th></tr></thead>
+                            <tbody>
+                                {units.map((u) => (
+                                    <tr key={u.id} className="border-b last:border-0">
+                                        <td className="p-3">{u.product?.title}</td><td>{u.serial_number}</td><td>{u.warehouse?.name}</td>
+                                        <td>{formatCurrency(u.daily_rate)} / {formatCurrency(u.weekly_rate)} / {formatCurrency(u.monthly_rate)}</td>
+                                        <td>{formatCurrency(u.deposit_amount)}</td>
+                                        <td><Badge tone={TONES[u.status] || "slate"}>{u.status}</Badge></td>
+                                        <td className="p-3">
+                                            {u.status !== "rentado" && (
+                                                <Select value={u.status} onChange={(e) => router.patch(route("rentals.units.update", u.id), { status: e.target.value }, { preserveScroll: true })}>
+                                                    <option value="disponible">disponible</option><option value="mantenimiento">mantenimiento</option><option value="baja">baja</option>
+                                                </Select>
+                                            )}
+                                        </td>
+                                    </tr>
+                                ))}
+                                {units.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-500">Sin unidades. Agrega el equipo con su serie y tarifas.</td></tr>}
+                            </tbody>
+                        </table>
+                    </div>
+                </>
+            )}
+        </DashboardLayout>
+    );
+}

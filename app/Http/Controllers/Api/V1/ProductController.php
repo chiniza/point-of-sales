@@ -33,6 +33,7 @@ class ProductController extends Controller
         $products = Product::query()
             ->with([
                 'category',
+                'supplier:id,name',
                 'priceListItems.priceList:id,name,slug,is_active',
                 'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
             ])
@@ -45,6 +46,9 @@ class ProductController extends Controller
             })
             ->when($request->integer('category_id'), function ($q, $categoryId) {
                 $q->where('category_id', $categoryId);
+            })
+            ->when($request->integer('supplier_id'), function ($q, $supplierId) {
+                $q->where('supplier_id', $supplierId);
             })
             ->latest()
             ->paginate($this->perPage());
@@ -98,7 +102,8 @@ class ProductController extends Controller
 
         $this->syncPriceListPrices($priceListPrices, $product);
 
-        return $this->created(new ProductResource($product->load(['category', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se creó correctamente');
+        return $this->created(new ProductResource($product->load(['category', 'supplier:id,name',
+                'supplier:id,name', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se creó correctamente');
     }
 
     /**
@@ -109,6 +114,7 @@ class ProductController extends Controller
         $warehouseIds = $this->outletAccessService->warehousesFor($request->user())->pluck('id');
         $product->load([
             'category',
+                'supplier:id,name',
             'priceListItems.priceList:id,name,slug,is_active',
             'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
         ]);
@@ -131,7 +137,8 @@ class ProductController extends Controller
         $product->update($validated);
         $this->syncPriceListPrices($priceListPrices, $product);
 
-        return $this->ok(new ProductResource($product->load(['category', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se actualizó correctamente');
+        return $this->ok(new ProductResource($product->load(['category', 'supplier:id,name',
+                'supplier:id,name', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se actualizó correctamente');
     }
 
     /**

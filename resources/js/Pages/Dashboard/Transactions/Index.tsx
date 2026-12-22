@@ -312,7 +312,8 @@ export default function Index({
                             )
                         }
                         searchQuery={searchQuery}
-                        onSearchChange={(e) => setSearchQuery(e.target.value)}
+                        onSearchChange={(value) => setSearchQuery(value)}
+                        onSearch={() => { const code = searchQuery.trim(); if (code) { handleBarcodeScan(code); setSearchQuery(""); } }}
                         isSearching={isSearching}
                         onAddToCart={handleAddToCart}
                         onSelectModifiers={handleSelectModifiers}

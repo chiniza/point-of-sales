@@ -17,12 +17,14 @@ class StoreProductRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp|max:2048',
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:10240',
             'barcode' => 'nullable|string|max:255|unique:products,barcode',
             'sku' => 'required|unique:products,sku',
             'title' => 'required',
             'description' => 'nullable|string',
             'category_id' => 'required',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'supplier_name' => 'nullable|string|max:255',
             'buy_price' => 'required',
             'sell_price' => 'required',
             'stock' => 'required|integer|min:0',

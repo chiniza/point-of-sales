@@ -36,6 +36,7 @@ use App\Http\Controllers\Apps\PricingRuleController;
 use App\Http\Controllers\Apps\ProductController;
 use App\Http\Controllers\Apps\PurchaseOrderController;
 use App\Http\Controllers\Apps\QuotationController;
+use App\Http\Controllers\Apps\RentalController;
 use App\Http\Controllers\Apps\ReceivableController;
 use App\Http\Controllers\Apps\SalesReturnController;
 use App\Http\Controllers\Apps\SettingController;
@@ -330,6 +331,14 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::post('/quotations/{quotation}/whatsapp', [WhatsAppMessageController::class, 'quotation'])->middleware(['feature:quotations', 'permission:quotations-update'])->name('quotations.whatsapp');
     Route::post('/transactions/{transaction}/whatsapp', [WhatsAppMessageController::class, 'ticket'])->middleware('permission:transactions-access')->name('transactions.whatsapp');
     Route::post('/receivables/{receivable}/whatsapp', [WhatsAppMessageController::class, 'receivable'])->middleware('permission:receivables-access')->name('receivables.whatsapp');
+    // Rentas de equipo médico por serie
+    Route::get('/rentals', [RentalController::class, 'index'])->middleware(['feature:rentals', 'permission:rentals-access'])->name('rentals.index');
+    Route::post('/rentals/units', [RentalController::class, 'storeUnit'])->middleware(['feature:rentals', 'permission:rentals-create'])->name('rentals.units.store');
+    Route::match(['put', 'patch'], '/rentals/units/{unit}', [RentalController::class, 'updateUnit'])->middleware(['feature:rentals', 'permission:rentals-update'])->name('rentals.units.update');
+    Route::post('/rentals', [RentalController::class, 'store'])->middleware(['feature:rentals', 'permission:rentals-create'])->name('rentals.store');
+    Route::post('/rentals/{rental}/return', [RentalController::class, 'returnRental'])->middleware(['feature:rentals', 'permission:rentals-update'])->name('rentals.return');
+    Route::post('/rentals/{rental}/cancel', [RentalController::class, 'cancel'])->middleware(['feature:rentals', 'permission:rentals-update'])->name('rentals.cancel');
+    Route::get('/rentals/{rental}/contract', [RentalController::class, 'contract'])->middleware(['feature:rentals', 'permission:rentals-access'])->name('rentals.contract');
     Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware(['feature:cfdi', 'permission:cfdi-access'])->name('cfdi.index');
     Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.store');
     Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware(['feature:cfdi', 'permission:cfdi-create'])->name('cfdi.global');

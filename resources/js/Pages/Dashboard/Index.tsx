@@ -62,6 +62,7 @@ export default function Dashboard({
     topCustomers = [],
     topLocations = [],
     deliveryDestinations = {},
+    rentalSummary = null,
     lowStockProducts = [],
     activeShifts = [],
     setupChecklist = {},
@@ -478,6 +479,16 @@ export default function Dashboard({
                     </ListCard>
                 </div>
 
+                {rentalSummary && (
+                    <ListCard title="Rentas de equipo" subtitle="Unidades por serie" icon={IconMapPin} emptyMessage="">
+                        <ul className="text-sm space-y-1 py-2">
+                            <li className="flex justify-between"><span>Disponibles</span><strong>{rentalSummary.disponibles}</strong></li>
+                            <li className="flex justify-between"><span>Rentadas</span><strong>{rentalSummary.rentadas}</strong></li>
+                            <li className="flex justify-between"><span>Vencidas</span><strong>{rentalSummary.vencidas}</strong></li>
+                            <li className="flex justify-between"><span>Mantenimiento</span><strong>{rentalSummary.mantenimiento}</strong></li>
+                        </ul>
+                    </ListCard>
+                )}
                 {/* Recent Transactions */}
                 <ListCard
                     data-tour="dashboard-recent"

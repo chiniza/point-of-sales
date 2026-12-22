@@ -90,4 +90,15 @@ describe("ProductGrid card", () => {
         expect(container.textContent).toContain("Espresso");
         expect(container.textContent).toContain("18.000");
     });
+
+    it("buscador acepta tecleo y Enter de escáner", () => {
+        const onSearchChange = vi.fn();
+        const onSearch = vi.fn();
+        const { container } = renderGrid([product], { onSearchChange, onSearch });
+        const input = container.querySelector('input[type="text"]');
+        fireEvent.change(input, { target: { value: "750123" } });
+        expect(onSearchChange).toHaveBeenCalledWith("750123");
+        fireEvent.keyDown(input, { key: "Enter" });
+        expect(onSearch).toHaveBeenCalledTimes(1);
+    });
 });

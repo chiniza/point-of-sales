@@ -16,6 +16,11 @@ class Supplier extends Model
         'address',
     ];
 
+    public function products()
+    {
+        return $this->hasMany(Product::class);
+    }
+
     public function payables()
     {
         return $this->hasMany(Payable::class);

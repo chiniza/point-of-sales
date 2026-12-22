@@ -19,11 +19,14 @@ class UpdateProductRequest extends FormRequest
         $product = $this->route('product');
 
         return [
+            'image' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif|max:10240',
             'barcode' => 'nullable|string|max:255|unique:products,barcode,'.$product->id,
             'sku' => 'required|unique:products,sku,'.$product->id,
             'title' => 'required',
             'description' => 'nullable|string',
             'category_id' => 'required',
+            'supplier_id' => 'nullable|exists:suppliers,id',
+            'supplier_name' => 'nullable|string|max:255',
             'buy_price' => 'required',
             'sell_price' => 'required',
             'min_stock' => 'nullable|integer|min:0',

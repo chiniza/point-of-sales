@@ -26,8 +26,9 @@ export default function ProductImageSection({ imagePreview, label, error, onChan
                     </div>
                 )}
             </div>
+            <p className="text-xs text-slate-500 mb-2">{t("products.imageHint")}</p>
             <Field label={label} error={error}>
-                <Input type="file" onChange={onChange} accept="image/*" />
+                <Input type="file" onChange={onChange} accept="image/jpeg,image/png,image/webp,image/gif" />
             </Field>
         </div>
     );

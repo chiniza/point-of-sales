@@ -37,6 +37,7 @@ use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfitReportController as V1ProfitReportController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController as V1PurchaseOrderController;
 use App\Http\Controllers\Api\V1\QuotationController as V1QuotationController;
+use App\Http\Controllers\Api\V1\RentalController as V1RentalController;
 use App\Http\Controllers\Api\V1\ReceivableController as V1ReceivableController;
 use App\Http\Controllers\Api\V1\RoleController as V1RoleController;
 use App\Http\Controllers\Api\V1\SalesReportController as V1SalesReportController;
@@ -236,6 +237,20 @@ Route::prefix('v1')->group(function () {
         Route::delete('/quotations/{quotation}', [V1QuotationController::class, 'destroy'])->middleware(['feature:quotations', 'abilities:quotations-update'])->name('api.quotations.destroy');
         Route::patch('/quotations/{quotation}/status', [V1QuotationController::class, 'updateStatus'])->middleware(['feature:quotations', 'abilities:quotations-update'])->name('api.quotations.status');
         Route::post('/quotations/{quotation}/convert', [V1QuotationController::class, 'convert'])->middleware(['feature:quotations', 'abilities:quotations-convert'])->name('api.quotations.convert');
+
+        // Rentas de equipo por serie
+        Route::middleware('abilities:rentals-access')->group(function () {
+            Route::get('/rentals', [V1RentalController::class, 'index'])->middleware('feature:rentals')->name('api.rentals.index');
+            Route::get('/rentals/units', [V1RentalController::class, 'units'])->middleware('feature:rentals')->name('api.rentals.units');
+            Route::get('/rentals/summary', [V1RentalController::class, 'summary'])->middleware('feature:rentals')->name('api.rentals.summary');
+            Route::get('/rentals/{rental}', [V1RentalController::class, 'show'])->middleware('feature:rentals')->name('api.rentals.show');
+            Route::get('/rentals/{rental}/contract', [V1RentalController::class, 'contract'])->middleware('feature:rentals')->name('api.rentals.contract');
+        });
+        Route::post('/rentals/units', [V1RentalController::class, 'storeUnit'])->middleware(['feature:rentals', 'abilities:rentals-create'])->name('api.rentals.units.store');
+        Route::match(['put', 'patch'], '/rentals/units/{unit}', [V1RentalController::class, 'updateUnit'])->middleware(['feature:rentals', 'abilities:rentals-update'])->name('api.rentals.units.update');
+        Route::post('/rentals', [V1RentalController::class, 'store'])->middleware(['feature:rentals', 'abilities:rentals-create'])->name('api.rentals.store');
+        Route::post('/rentals/{rental}/return', [V1RentalController::class, 'returnRental'])->middleware(['feature:rentals', 'abilities:rentals-update'])->name('api.rentals.return');
+        Route::post('/rentals/{rental}/cancel', [V1RentalController::class, 'cancel'])->middleware(['feature:rentals', 'abilities:rentals-update'])->name('api.rentals.cancel');
 
         // Facturación CFDI 4.0 (facturar, global, cancelar, REP, XML/PDF)
         Route::middleware('abilities:cfdi-access')->group(function () {

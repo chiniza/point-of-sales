@@ -14,6 +14,7 @@ use App\Models\Outlet;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\ImageUploadService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
 use App\Services\SellerTargetService;
@@ -29,7 +30,8 @@ class SettingController extends Controller
         protected readonly AuditLogService $auditLogService,
         protected readonly LoyaltyService $loyaltyService,
         protected readonly WhatsAppService $whatsAppService,
-        protected readonly OutletAccessService $outletAccessService
+        protected readonly OutletAccessService $outletAccessService,
+        protected readonly ImageUploadService $imageUploadService
     ) {}
 
     /**
@@ -106,7 +108,7 @@ class SettingController extends Controller
             if ($logoPath) {
                 Storage::disk('public')->delete($logoPath);
             }
-            $logoPath = $request->file('store_logo')->store('store', 'public');
+            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', 800);
             $logoChanged = true;
         }
 

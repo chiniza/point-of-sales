@@ -39,6 +39,7 @@ IconRulerMeasure,
     IconBrandWhatsapp,
     IconToolsKitchen2,
     IconWebhook,
+    IconWheelchair,
 } from "@tabler/icons-react";
 import hasAnyPermission from "./Permission";
 import { usePage } from "@inertiajs/react";
@@ -118,6 +119,12 @@ export default function Menu() {
                     href: route("quotations.index"),
                     icon: <IconFileDescription size={20} strokeWidth={1.5} />,
                     permissions: feature("quotations") && checkPermission(["quotations-access"]),
+                },
+                {
+                    title: t("sidebar.items.rentals"),
+                    href: route("rentals.index"),
+                    icon: <IconWheelchair size={20} strokeWidth={1.5} />,
+                    permissions: feature("rentals") && checkPermission(["rentals-access"]),
                 },
                 {
                     title: "Facturación CFDI",

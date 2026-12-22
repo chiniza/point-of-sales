@@ -14,8 +14,8 @@ RUN npm run build:client
 # ---------- 2) Dependencias PHP ----------
 FROM php:8.3-fpm-alpine AS vendor
 RUN apk add --no-cache git unzip libzip-dev icu-dev oniguruma-dev \
-        freetype-dev libjpeg-turbo-dev libpng-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        freetype-dev libjpeg-turbo-dev libpng-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring bcmath gd zip intl exif pcntl
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 WORKDIR /app
@@ -27,10 +27,10 @@ RUN composer install --no-dev --no-interaction --no-progress --prefer-dist \
 # ---------- 3) Runtime ----------
 FROM php:8.3-fpm-alpine AS app
 RUN apk add --no-cache nginx supervisor curl libzip icu-libs oniguruma \
-        freetype libjpeg-turbo libpng \
+        freetype libjpeg-turbo libpng libwebp \
     && apk add --no-cache --virtual .build-deps libzip-dev icu-dev oniguruma-dev \
-        freetype-dev libjpeg-turbo-dev libpng-dev \
-    && docker-php-ext-configure gd --with-freetype --with-jpeg \
+        freetype-dev libjpeg-turbo-dev libpng-dev libwebp-dev \
+    && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring bcmath gd zip intl exif pcntl opcache \
     && apk del .build-deps \
     && mkdir -p /run/nginx /var/log/supervisor /var/log/nginx \

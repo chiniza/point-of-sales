@@ -537,7 +537,8 @@
             "whatsApp": "WhatsApp",
             "webhooks": "Webhook",
             "commissionsReport": "Komisi Penjualan",
-            "quotations": "Penawaran"
+            "quotations": "Penawaran",
+            "rentals": "Sewa peralatan"
         },
         "menu": {
             "overview": "Overview",
@@ -808,7 +809,8 @@
         "priceListsTitle": "Harga per daftar",
         "priceListsHint": "Harga Menudeo adalah harga jual utama. Kosongkan daftar lain untuk memakai harga Menudeo.",
         "priceListPrice": "Harga {{name}}",
-        "reorderPointHint": "Dipakai untuk reorder point: saat stok menyentuh minimum, draft purchase order otomatis dibuat oleh sistem (reorder:generate harian)."
+        "reorderPointHint": "Dipakai untuk reorder point: saat stok menyentuh minimum, draft purchase order otomatis dibuat oleh sistem (reorder:generate harian).",
+        "imageHint": "JPG, PNG, atau WebP, maks 10 MB. Otomatis dikonversi ke WebP."
     },
     "categories": {
         "title": "Kategori",

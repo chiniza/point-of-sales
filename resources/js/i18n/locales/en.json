@@ -537,7 +537,8 @@
             "outletsWarehouses": "Branches & Warehouses",
             "webhooks": "Webhooks",
             "commissionsReport": "Sales Commissions",
-            "quotations": "Quotations"
+            "quotations": "Quotations",
+            "rentals": "Equipment rentals"
         },
         "menu": {
             "overview": "Overview",
@@ -808,7 +809,8 @@
         "priceListsTitle": "Prices by list",
         "priceListsHint": "The retail (Menudeo) price is the main sell price. Leave the other lists empty to charge retail.",
         "priceListPrice": "{{name}} price",
-        "reorderPointHint": "Used for the reorder point: when stock hits the minimum, the system automatically creates a draft purchase order (daily reorder:generate)."
+        "reorderPointHint": "Used for the reorder point: when stock hits the minimum, the system automatically creates a draft purchase order (daily reorder:generate).",
+        "imageHint": "JPG, PNG or WebP, up to 10 MB. Converted to WebP automatically."
     },
     "categories": {
         "title": "Categories",

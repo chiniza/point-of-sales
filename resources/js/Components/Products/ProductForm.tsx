@@ -18,6 +18,7 @@ import { useTranslation } from "react-i18next";
 type ProductFormProps = {
     mode?: "create" | "edit";
     categories: NamedEntity[];
+    suppliers?: NamedEntity[];
     product?: ProductEntity | null;
     products?: ProductEntity[];
     units?: unknown[];
@@ -35,6 +36,8 @@ export type ProductFormData = {
     sku: string;
     title: string;
     category_id: string | number;
+    supplier_id: string | number;
+    supplier_name: string;
     description: string;
     buy_price: string | number;
     sell_price: string | number;
@@ -59,6 +62,7 @@ export type ProductFormData = {
 export default function ProductForm({
     mode = "create",
     categories,
+    suppliers = [],
     product,
     products = [],
     units = [],
@@ -93,6 +97,8 @@ export default function ProductForm({
               sku: product.sku,
               title: product.title,
               category_id: product.category_id,
+              supplier_id: (product as any).supplier_id ?? "",
+              supplier_name: "",
               description: product.description,
               buy_price: product.buy_price,
               sell_price: product.sell_price,
@@ -128,6 +134,8 @@ export default function ProductForm({
               sku: "",
               title: "",
               category_id: "",
+              supplier_id: "",
+              supplier_name: "",
               description: "",
               buy_price: "",
               sell_price: "",
@@ -226,6 +234,7 @@ export default function ProductForm({
                 <div className={isModern ? "lg:col-span-3 space-y-6" : "lg:col-span-2 space-y-6"}>
                     <ProductBasicInfo
                         categories={categories}
+                        suppliers={suppliers}
                         data={data}
                         setData={setData}
                         errors={errors}

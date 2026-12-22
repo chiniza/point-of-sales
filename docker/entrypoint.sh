@@ -22,7 +22,7 @@ mkdir -p /run/nginx /var/log/nginx \
 chown -R www-data:www-data /run/nginx /var/log/nginx /var/lib/nginx
 
 # Estructura de storage (el volumen puede venir vacío la primera vez).
-mkdir -p storage/app/public storage/framework/cache storage/framework/sessions \
+mkdir -p storage/app/public/products storage/app/public/store storage/framework/cache storage/framework/sessions \
     storage/framework/views storage/logs bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
 

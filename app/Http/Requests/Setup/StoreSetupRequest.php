@@ -20,7 +20,7 @@ class StoreSetupRequest extends FormRequest
             'store_address' => 'nullable|string|max:500',
             'store_phone' => 'nullable|string|max:50',
             'store_email' => 'nullable|email|max:255',
-            'store_logo' => 'nullable|image|max:2048',
+            'store_logo' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif,svg|max:10240',
             'business_type' => 'required|string|in:'.implode(',', array_keys(SetupController::BUSINESS_TYPES)),
             'categories' => 'required|array|min:1',
             'categories.*' => 'required|string|max:255',

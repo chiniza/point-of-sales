@@ -82,6 +82,9 @@ class PermissionSeeder extends Seeder
         $create('quotations-create');
         $create('quotations-update');
         $create('quotations-convert');
+        $create('rentals-access');
+        $create('rentals-create');
+        $create('rentals-update');
         $create('cfdi-access');
         $create('cfdi-create');
         $create('cfdi-cancel');

@@ -1,5 +1,6 @@
 import { IconBarcode } from "@tabler/icons-react";
 import Combobox from "@/Components/UI/Combobox";
+import Select from "@/Components/UI/Select";
 import Field from "@/Components/UI/Field";
 import Input from "@/Components/UI/Input";
 import Textarea from "@/Components/UI/Textarea";
@@ -7,6 +8,7 @@ import { useTranslation } from "react-i18next";
 
 export default function ProductBasicInfo({
     categories,
+    suppliers = [],
     data,
     setData,
     errors,
@@ -32,6 +34,25 @@ export default function ProductBasicInfo({
                         error={errors.category_id}
                     />
                 </div>
+                <Field label="Proveedor" error={errors.supplier_id}>
+                    <Select
+                        value={data.supplier_id ?? ""}
+                        onChange={(e) => { setData("supplier_id", e.target.value); if (e.target.value) setData("supplier_name", ""); }}
+                    >
+                        <option value="">Sin proveedor</option>
+                        {suppliers.map((supplier) => (
+                            <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
+                        ))}
+                    </Select>
+                </Field>
+                <Field label="O crear proveedor nuevo" error={errors.supplier_name}>
+                    <Input
+                        type="text"
+                        value={data.supplier_name ?? ""}
+                        onChange={(e) => setData("supplier_name", e.target.value)}
+                        placeholder="Nombre del proveedor nuevo"
+                    />
+                </Field>
                 <Field label={t("products.barcode")} error={errors.barcode}>
                     <Input
                         type="text"

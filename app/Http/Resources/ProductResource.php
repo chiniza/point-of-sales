@@ -23,6 +23,11 @@ class ProductResource extends JsonResource
                 'id' => $this->category->id,
                 'name' => $this->category->name,
             ]),
+            'supplier_id' => $this->supplier_id,
+            'supplier' => $this->whenLoaded('supplier', fn () => $this->supplier ? [
+                'id' => $this->supplier->id,
+                'name' => $this->supplier->name,
+            ] : null),
             'buy_price' => (float) $this->buy_price,
             'sell_price' => (float) $this->sell_price,
             'stock' => (int) $this->stock,

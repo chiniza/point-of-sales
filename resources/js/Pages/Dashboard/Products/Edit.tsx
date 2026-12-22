@@ -7,6 +7,7 @@ import { useTranslation } from "react-i18next";
 
 export default function Edit({
     categories,
+    suppliers = [],
     product,
     products = [],
     units = [],
@@ -33,6 +34,7 @@ export default function Edit({
             <ProductForm
                 mode="edit"
                 categories={categories}
+                suppliers={suppliers}
                 product={product}
                 products={products}
                 units={units}

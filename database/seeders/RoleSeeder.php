@@ -98,6 +98,9 @@ class RoleSeeder extends Seeder
             'quotations-create',
             'quotations-update',
             'quotations-convert',
+            'rentals-access',
+            'rentals-create',
+            'rentals-update',
         ])->get();
         $cashierRole->syncPermissions($cashierPermissions);
 

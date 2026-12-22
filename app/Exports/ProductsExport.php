@@ -12,12 +12,12 @@ class ProductsExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
 {
     public function collection()
     {
-        return Product::with('category')->orderBy('title')->get();
+        return Product::with(['category', 'supplier'])->orderBy('title')->get();
     }
 
     public function headings(): array
     {
-        return ['Código de barras', 'SKU', 'Nombre', 'Categoría', 'Precio de compra', 'Precio de venta', 'Existencia', 'Existencia mínima', 'Existencia máxima', 'Tipo de IVA', 'Tasa de IVA', 'Clave SAT producto/servicio', 'Clave SAT unidad', 'Objeto de impuesto SAT'];
+        return ['Código de barras', 'SKU', 'Nombre', 'Categoría', 'Proveedor', 'Precio de compra', 'Precio de venta', 'Existencia', 'Existencia mínima', 'Existencia máxima', 'Tipo de IVA', 'Tasa de IVA', 'Clave SAT producto/servicio', 'Clave SAT unidad', 'Objeto de impuesto SAT'];
     }
 
     public function map($product): array
@@ -27,6 +27,7 @@ class ProductsExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
             $product->sku,
             $product->title,
             $product->category?->name ?? '',
+            $product->supplier?->name ?? '',
             (int) $product->buy_price,
             (int) $product->sell_price,
             (int) $product->stock,

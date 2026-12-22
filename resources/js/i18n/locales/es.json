@@ -537,7 +537,8 @@
             "outletsWarehouses": "Sucursales y almacenes",
             "webhooks": "Webhooks",
             "commissionsReport": "Comisiones de vendedores",
-            "quotations": "Cotizaciones"
+            "quotations": "Cotizaciones",
+            "rentals": "Rentas de equipo"
         },
         "menu": {
             "overview": "Resumen",
@@ -808,7 +809,8 @@
         "priceListsTitle": "Precios por lista",
         "priceListsHint": "El precio Menudeo es el precio principal de venta. Las demás listas, déjalas vacías para cobrar Menudeo.",
         "priceListPrice": "Precio {{name}}",
-        "reorderPointHint": "Se usa para el punto de reorden: cuando la existencia toca el mínimo, el sistema crea automáticamente un borrador de orden de compra (reorder:generate diario)."
+        "reorderPointHint": "Se usa para el punto de reorden: cuando la existencia toca el mínimo, el sistema crea automáticamente un borrador de orden de compra (reorder:generate diario).",
+        "imageHint": "JPG, PNG o WebP, hasta 10 MB. Se convierte a WebP automáticamente."
     },
     "categories": {
         "title": "Categorías",

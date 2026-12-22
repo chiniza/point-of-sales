@@ -16,5 +16,6 @@ return [
     'seller_targets' => env('FEATURE_SELLER_TARGETS', true),
     // HR futuro: empleados, asistencia, horarios, vacaciones, nómina
     // simple reutilizando metas + comisiones. Solo flag/base por ahora.
+    'rentals' => env('FEATURE_RENTALS', true),
     'hr' => env('FEATURE_HR', false),
 ];
