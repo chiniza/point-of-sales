@@ -20,7 +20,6 @@ class HandleInertiaRequests extends Middleware
         'dashboard/*',
         'share/*',
         'portal/*',
-        'dine/*',
         'password/*',
     ];
 

@@ -18,18 +18,9 @@ class UpdatePaymentSettingRequest extends FormRequest
         return [
             'default_gateway' => [
                 'required',
-                Rule::in(['cash', PaymentSetting::GATEWAY_BANK_TRANSFER, PaymentSetting::GATEWAY_MIDTRANS, PaymentSetting::GATEWAY_XENDIT]),
+                Rule::in(['cash', 'card', PaymentSetting::GATEWAY_BANK_TRANSFER, 'mercado_pago']),
             ],
             'bank_transfer_enabled' => ['boolean'],
-            'midtrans_enabled' => ['boolean'],
-            'midtrans_server_key' => ['nullable', 'string'],
-            'midtrans_client_key' => ['nullable', 'string'],
-            'midtrans_production' => ['boolean'],
-            'xendit_enabled' => ['boolean'],
-            'xendit_secret_key' => ['nullable', 'string'],
-            'xendit_public_key' => ['nullable', 'string'],
-            'xendit_callback_token' => ['nullable', 'string', 'max:255'],
-            'xendit_production' => ['boolean'],
         ];
     }
 }

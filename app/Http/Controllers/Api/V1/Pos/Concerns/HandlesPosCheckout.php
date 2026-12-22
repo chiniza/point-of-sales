@@ -50,17 +50,6 @@ trait HandlesPosCheckout
             return $this->error('Fecha de vencimiento debe completarse para la nota de mercancía.', 422);
         }
 
-        if ($paymentGateway) {
-            $paymentSetting = PaymentSetting::forOutlet($outlet);
-            $gatewayReady = $paymentSetting && ($paymentGateway === 'qris'
-                ? $paymentSetting->isGatewayReady(PaymentSetting::GATEWAY_MIDTRANS)
-                    || $paymentSetting->isGatewayReady(PaymentSetting::GATEWAY_XENDIT)
-                : $paymentSetting->isGatewayReady($paymentGateway));
-
-            if (! $gatewayReady) {
-                return $this->error('La pasarela de pago aún no está configurada.', 422);
-            }
-        }
 
         $isCashPayment = ! $paymentGateway && ! $isPayLater && ! $useTenders;
         $cashAmount = $isCashPayment ? max(0, (int) $validated['cash'] ?? 0) : 0;
@@ -128,56 +117,8 @@ trait HandlesPosCheckout
             );
         }
 
-        if ($useTenders) {
-            $gatewayTenders = $transaction->tenders()
-                ->whereIn('method', [TransactionTender::METHOD_MIDTRANS, TransactionTender::METHOD_XENDIT, TransactionTender::METHOD_QRIS])
-                ->where('payment_status', TransactionTender::STATUS_PENDING)
-                ->get();
-
-            try {
-                $paymentSetting ??= PaymentSetting::forOutlet($outlet);
-                foreach ($gatewayTenders as $tender) {
-                    $paymentResponse = $paymentGatewayManager->createTenderPayment($transaction, $tender, $paymentSetting);
-                    $tender->update([
-                        'payment_reference' => $paymentResponse['reference'] ?? null,
-                        'payment_url' => $paymentResponse['payment_url'] ?? null,
-                        'qr_string' => $paymentResponse['qr_string'] ?? null,
-                    ]);
-                }
-
-                if ($gatewayTenders->count() === 1) {
-                    $transaction->update($gatewayTenders->first()->only(['payment_reference', 'payment_url', 'qr_string']));
-                }
-            } catch (\Throwable $e) {
-                $transaction->update(['payment_status' => 'pending']);
-            }
-        } elseif ($paymentGateway) {
-            try {
-                $paymentResponse = $paymentGateway === 'qris'
-                    ? $paymentGatewayManager->createQrisPayment($transaction, $paymentSetting)
-                    : $paymentGatewayManager->createPayment($transaction, $paymentGateway, $paymentSetting);
-
-                $transaction->update([
-                    'payment_method' => $paymentGateway === 'qris'
-                        ? ($paymentResponse['raw']['payment_type'] ?? 'qris')
-                        : $paymentGateway,
-                    'payment_reference' => $paymentResponse['reference'] ?? null,
-                    'payment_url' => $paymentResponse['payment_url'] ?? null,
-                    'qr_string' => $paymentResponse['qr_string'] ?? null,
-                ]);
-            } catch (\Throwable $e) {
-                $transaction->update(['payment_status' => 'pending']);
-            }
-        }
-
         $resource = new TransactionResource($transaction->load('details.product', 'customer', 'cashier', 'warehouse', 'tenders'));
 
-        if ($paymentGateway === 'qris') {
-            $data = $resource->toArray(request());
-            $data['payment_method'] = $transaction->payment_method;
-
-            return $this->created($data, 'Transacción correcta: escanea el QR para pagar');
-        }
 
         return $this->created(
             $resource,

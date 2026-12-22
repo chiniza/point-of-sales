@@ -33,10 +33,6 @@ class Cart extends Model
         return $this->belongsTo(Unit::class);
     }
 
-    public function modifiers()
-    {
-        return $this->hasMany(CartModifier::class);
-    }
 
     /** Cotización de la que salió esta línea (conversión a venta). */
     public function quotation()

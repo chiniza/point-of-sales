@@ -133,18 +133,7 @@ class Product extends Model
         return $this->hasMany(PricingRule::class);
     }
 
-    public function modifierGroups()
-    {
-        return $this->belongsToMany(ModifierGroup::class, 'product_modifier_groups')
-            ->withPivot(['sort_order', 'is_active'])
-            ->withTimestamps()
-            ->orderBy('product_modifier_groups.sort_order');
-    }
 
-    public function modifierOverrides()
-    {
-        return $this->hasMany(ProductModifierOverride::class);
-    }
 
     public function tracksStock(): bool
     {

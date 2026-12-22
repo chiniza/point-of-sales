@@ -10,7 +10,7 @@ class SetLocale
 {
     public function handle(Request $request, Closure $next): Response
     {
-        $availableLocales = ['es', 'id', 'en'];
+        $availableLocales = ['es', 'en'];
         $defaultLocale = 'es';
         $locale = $request->query('lang');
 
@@ -19,7 +19,7 @@ class SetLocale
         }
 
         // Public marketing pages are URL-driven: base URL is Spanish,
-        // ?lang=id is Indonesian and ?lang=en is English. Ignore browser, session, and profile locale so
+        // ?lang=en is English. Ignore browser, session, and profile locale so
         // canonical and hreflang always describe the URL that was requested.
         if ($locale === null && ! $this->isPublicPage($request)) {
             if ($request->user() && $request->user()->locale) {

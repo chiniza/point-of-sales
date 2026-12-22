@@ -60,7 +60,7 @@ class PricingService
         $cartCollection = collect($carts)
             ->filter(fn ($cart) => $cart instanceof Cart && $cart->product_id)
             ->values();
-        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product', 'modifiers', 'warehouse.outlet']));
+        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product', 'warehouse.outlet']));
         $cartCollection = $cartCollection
             ->filter(fn ($cart) => $cart->product)
             ->values();
@@ -75,7 +75,7 @@ class PricingService
         $cartCollection = collect($carts)
             ->filter(fn ($cart) => $cart instanceof Cart && $cart->product_id)
             ->values();
-        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product', 'modifiers', 'warehouse.outlet']));
+        $cartCollection->each(fn (Cart $cart) => $cart->loadMissing(['product', 'warehouse.outlet']));
         $cartCollection = $cartCollection
             ->filter(fn ($cart) => $cart->product)
             ->values();
@@ -179,11 +179,10 @@ class PricingService
 
     private function buildPreview(Collection $carts, ?Customer $customer, Collection $rules, ?Outlet $outlet = null): array
     {
-        $carts->each(fn (Cart $cart) => $cart->loadMissing('modifiers'));
 
         $items = $carts->map(function (Cart $cart) use ($customer, $outlet) {
             // ponytail: composite sell_price is 0; unit price = stored cart price / qty
-            $modifierDelta = (int) $cart->modifiers->sum('price_delta');
+            $modifierDelta = 0;
 
             // Precio cotizado bloqueado (conversión de cotización): se
             // cobra tal cual, sin lista de precios ni promociones encima.

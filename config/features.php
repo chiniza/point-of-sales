@@ -7,7 +7,6 @@ return [
     | en BD, nada se borra. Encender revive todo tal cual.
     | TMHC: todo encendido salvo restaurante y HR (futuro).
     */
-    'restaurant' => env('FEATURE_RESTAURANT', false),
     'delivery_intel' => env('FEATURE_DELIVERY_INTEL', true),
     'cfdi' => env('FEATURE_CFDI', true),
     'commissions' => env('FEATURE_COMMISSIONS', true),

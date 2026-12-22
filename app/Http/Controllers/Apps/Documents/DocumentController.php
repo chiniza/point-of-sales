@@ -56,7 +56,7 @@ class DocumentController extends Controller
         }
 
         return [
-            'name' => Setting::getForOutlet('store_name', $outlet, 'Dikasir'),
+            'name' => Setting::getForOutlet('store_name', $outlet, 'Tienda'),
             'logo' => $logo,
             'logo_data' => $logoData,
             'address' => Setting::getForOutlet('store_address', $outlet, ''),
@@ -78,7 +78,7 @@ class DocumentController extends Controller
     {
         $this->ensureFontDirectory();
 
-        $transaction = Transaction::with(['details.product', 'details.modifiers', 'cashier', 'customer', 'warehouse.outlet'])
+        $transaction = Transaction::with(['details.product', 'cashier', 'customer', 'warehouse.outlet'])
             ->where('invoice', $invoice)
             ->firstOrFail();
         $this->ensureWarehouseAccess($transaction->warehouse);
@@ -99,7 +99,7 @@ class DocumentController extends Controller
     {
         $this->ensureFontDirectory();
 
-        $transaction = Transaction::with(['details.product', 'details.modifiers', 'cashier', 'customer', 'warehouse.outlet'])
+        $transaction = Transaction::with(['details.product', 'cashier', 'customer', 'warehouse.outlet'])
             ->where('invoice', $invoice)
             ->where('access_token', $request->query('token'))
             ->firstOrFail();
@@ -119,7 +119,7 @@ class DocumentController extends Controller
     {
         $this->ensureFontDirectory();
 
-        $transaction = Transaction::with(['details.product', 'details.modifiers', 'cashier', 'customer', 'warehouse.outlet'])
+        $transaction = Transaction::with(['details.product', 'cashier', 'customer', 'warehouse.outlet'])
             ->where('invoice', $invoice)
             ->firstOrFail();
         $this->ensureWarehouseAccess($transaction->warehouse);
@@ -140,7 +140,7 @@ class DocumentController extends Controller
     {
         $this->ensureFontDirectory();
 
-        $transaction = Transaction::with(['details.product', 'details.modifiers', 'customer', 'cashier', 'warehouse.outlet'])
+        $transaction = Transaction::with(['details.product', 'customer', 'cashier', 'warehouse.outlet'])
             ->where('invoice', $invoice)
             ->firstOrFail();
         $this->ensureWarehouseAccess($transaction->warehouse);
@@ -160,7 +160,7 @@ class DocumentController extends Controller
 
     public function thermalPrint(string $invoice)
     {
-        $transaction = Transaction::with(['details.product', 'details.modifiers', 'cashier', 'customer'])
+        $transaction = Transaction::with(['details.product', 'cashier', 'customer'])
             ->where('invoice', $invoice)
             ->firstOrFail();
         $this->ensureWarehouseAccess($transaction->warehouse);

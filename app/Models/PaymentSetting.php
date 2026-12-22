@@ -85,9 +85,14 @@ class PaymentSetting extends Model
 
     public function enabledGateways(?Outlet $outlet = null): array
     {
-        $gateways = [];
+        $gateways = [
+            [
+                'value' => TransactionTender::METHOD_CARD,
+                'label' => 'Tarjeta',
+                'description' => 'Pago con tarjeta en terminal.',
+            ],
+        ];
 
-        // Bank Transfer
         if ($this->isBankTransferReady($outlet)) {
             $gateways[] = [
                 'value' => self::GATEWAY_BANK_TRANSFER,
@@ -96,21 +101,11 @@ class PaymentSetting extends Model
             ];
         }
 
-        if ($this->isGatewayReady(self::GATEWAY_MIDTRANS)) {
-            $gateways[] = [
-                'value' => self::GATEWAY_MIDTRANS,
-                'label' => 'Midtrans',
-                'description' => 'Comparte el enlace de pago Snap de Midtrans con el cliente.',
-            ];
-        }
-
-        if ($this->isGatewayReady(self::GATEWAY_XENDIT)) {
-            $gateways[] = [
-                'value' => self::GATEWAY_XENDIT,
-                'label' => 'Xendit',
-                'description' => 'Crea la factura automáticamente con Xendit.',
-            ];
-        }
+        $gateways[] = [
+            'value' => TransactionTender::METHOD_MERCADO_PAGO,
+            'label' => 'Mercado Pago',
+            'description' => 'Pago registrado vía Mercado Pago.',
+        ];
 
         return $gateways;
     }

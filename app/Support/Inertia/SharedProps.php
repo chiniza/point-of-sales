@@ -3,7 +3,6 @@
 namespace App\Support\Inertia;
 
 use App\Models\CashierShift;
-use App\Models\DineOrder;
 use App\Models\Outlet;
 use App\Models\Payable;
 use App\Models\Product;
@@ -62,7 +61,6 @@ class SharedProps
             'printerSettings' => $this->printerSettings($storeOutlet),
             'courierSettings' => $this->courierSettings($storeOutlet),
             'pendingApprovalCount' => $user ? $this->pendingApprovalCount($user, $warehouseIds, $includeLegacy) : 0,
-            'pendingDineOrdersCount' => $user ? $this->pendingDineOrdersCount($user, $outletIds) : 0,
             'appVersion' => config('app.version'),
             'security' => $this->security($request),
         ];
@@ -85,10 +83,9 @@ class SharedProps
     {
         return [
             'current' => app()->getLocale(),
-            'available' => ['es', 'id', 'en'],
+            'available' => ['es', 'en'],
             'names' => [
                 'es' => 'Español',
-                'id' => 'Indonesia',
                 'en' => 'English',
             ],
         ];
@@ -252,32 +249,11 @@ class SharedProps
         });
     }
 
-    private function pendingDineOrdersCount(User $user, Collection $outletIds): int
-    {
-        if (! $user->can('dine-orders-access')) {
-            return 0;
-        }
-
-        $key = sprintf('inertia:pending-dine:%d:%s', $user->id, $this->outletKey($outletIds));
-
-        return $this->remember($key, function () use ($outletIds) {
-            return DineOrder::query()
-                ->pending()
-                ->whereHas('table.area', function ($query) use ($outletIds) {
-                    if ($outletIds->isEmpty()) {
-                        $query->whereRaw('1 = 0');
-                    } else {
-                        $query->whereIn('outlet_id', $outletIds);
-                    }
-                })
-                ->count();
-        });
-    }
 
     private function storeProfile(?Outlet $outlet): array
     {
         $storeProfile = [
-            'name' => 'Dikasir',
+            'name' => config('app.name', 'Tienda'),
             'logo' => null,
             'address' => '',
             'phone' => '',
@@ -296,13 +272,20 @@ class SharedProps
         }
 
         return [
-            'name' => Setting::getForOutlet('store_name', $outlet, 'Dikasir'),
+            'name' => Setting::get('brand_app_name') ?: Setting::getForOutlet('store_name', $outlet, config('app.name', 'Tienda')),
             'logo' => $logo,
             'address' => Setting::getForOutlet('store_address', $outlet, ''),
             'phone' => Setting::getForOutlet('store_phone', $outlet, ''),
             'email' => Setting::getForOutlet('store_email', $outlet, ''),
             'website' => Setting::getForOutlet('store_website', $outlet, ''),
             'city' => Setting::getForOutlet('store_city', $outlet, ''),
+            'primaryColor' => Setting::get('brand_primary_color', '#0053E2'),
+            'accentColor' => Setting::get('brand_accent_color', '#FF7700'),
+            'favicon' => Setting::get('brand_favicon'),
+            'loginTitle' => Setting::get('brand_login_title', ''),
+            'loginSubtitle' => Setting::get('brand_login_subtitle', ''),
+            'ticketHeader' => Setting::get('brand_ticket_header', ''),
+            'ticketFooter' => Setting::get('brand_ticket_footer', ''),
         ];
     }
 

@@ -256,48 +256,6 @@ export default function Menu() {
                 },
             ],
         },
-        ...(restaurant ? [
-            {
-                title: t("sidebar.sections.dineIn"),
-                details: [
-                    {
-                        title: t("sidebar.items.dineAreas"),
-                        href: route("dine-areas.index"),
-                        icon: <IconFolder size={20} strokeWidth={1.5} />,
-                        permissions: checkPermission(["dine-tables-access"]),
-                    },
-                    {
-                        title: t("sidebar.items.dineTables"),
-                        href: route("dine-tables.index"),
-                        icon: <IconTable size={20} strokeWidth={1.5} />,
-                        permissions: checkPermission(["dine-tables-access"]),
-                    },
-                    {
-                        title: t("sidebar.items.dineOrders"),
-                        href: route("dine-orders.index"),
-                        icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
-                        permissions: checkPermission(["dine-orders-access"]),
-                    },
-                ],
-            },
-            {
-                title: t("sidebar.sections.kitchen"),
-                details: [
-                    {
-                        title: t("sidebar.items.kitchenBoard"),
-                        href: route("kitchen.index"),
-                        icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
-                        permissions: checkPermission(["kitchen-access"]),
-                    },
-                    {
-                        title: t("sidebar.items.kitchenStations"),
-                        href: route("kitchen.stations.index"),
-                        icon: <IconSettings size={20} strokeWidth={1.5} />,
-                        permissions: checkPermission(["kitchen-manage"]),
-                    },
-                ],
-            },
-        ] : []),
         {
             title: t("sidebar.sections.reports"),
             details: [

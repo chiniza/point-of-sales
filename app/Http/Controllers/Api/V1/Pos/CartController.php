@@ -13,7 +13,6 @@ use App\Models\Customer;
 use App\Models\Product;
 use App\Services\CashierShiftService;
 use App\Services\LoyaltyService;
-use App\Services\ModifierService;
 use App\Services\PricingService;
 use App\Services\UnitConversionService;
 use App\Support\CartLineSignature;
@@ -30,12 +29,11 @@ class CartController extends Controller
         private readonly PricingService $pricingService,
         private readonly LoyaltyService $loyaltyService,
         private readonly UnitConversionService $unitConversionService,
-        private readonly ModifierService $modifierService,
     ) {}
 
     public function cart(Request $request): JsonResponse
     {
-        $carts = Cart::with('product', 'unit', 'modifiers')
+        $carts = Cart::with('product', 'unit')
             ->where('cashier_id', $request->user()->id)
             ->active()
             ->latest()
@@ -92,10 +90,8 @@ class CartController extends Controller
             return $this->notFound('Producto no se encontró.');
         }
 
-        $snapshot = $this->modifierService->selectionSnapshot($product, $validated['modifier_ids'] ?? []);
-        $modifierDelta = $this->modifierService->deltaFor($snapshot);
         $note = $validated['note'] ?? null;
-        $lineSignature = CartLineSignature::make(array_column($snapshot, 'modifier_id'), $note);
+        $lineSignature = CartLineSignature::make([], $note);
 
         if ($product->is_composite) {
             $product->load('components');
@@ -133,9 +129,9 @@ class CartController extends Controller
             $conversionFactor = $pu?->pivot->conversion_factor ?? 1;
         }
 
-        $unitPrice = $sellPrice + $modifierDelta;
+        $unitPrice = $sellPrice;
 
-        $cart = Cart::with(['product', 'modifiers'])
+        $cart = Cart::with(['product'])
             ->where('product_id', $validated['product_id'])
             ->where('cashier_id', $request->user()->id)
             ->where('unit_id', $unitId)
@@ -159,11 +155,10 @@ class CartController extends Controller
                 'note' => $note,
                 'line_signature' => $lineSignature,
             ]);
-            $cart->modifiers()->createMany($snapshot);
         }
 
         return $this->ok(
-            new CartResource($cart->load('product', 'unit', 'modifiers')),
+            new CartResource($cart->load('product', 'unit')),
             'Producto agregado al carrito'
         );
     }
@@ -186,8 +181,6 @@ class CartController extends Controller
 
         $product = $cart->product;
 
-        $cart->loadMissing('modifiers');
-        $modifierDelta = (int) $cart->modifiers->sum('price_delta');
 
         if ($product->is_composite) {
             $product->loadMissing('components');
@@ -212,10 +205,10 @@ class CartController extends Controller
             : $this->unitConversionService->getSellPrice($product, $cart->unit_id);
 
         $cart->qty = $validated['qty'];
-        $cart->price = ($baseUnitPrice + $modifierDelta) * $validated['qty'];
+        $cart->price = $baseUnitPrice * $validated['qty'];
         $cart->save();
 
-        return $this->ok(new CartResource($cart->load('product', 'unit', 'modifiers')), 'Carrito se actualizó');
+        return $this->ok(new CartResource($cart->load('product', 'unit')), 'Carrito se actualizó');
     }
 
     public function removeFromCart(Request $request, Cart $cart): JsonResponse

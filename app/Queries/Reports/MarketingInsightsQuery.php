@@ -68,7 +68,7 @@ class MarketingInsightsQuery
     public function loyaltyPerformance(array $filters, ?int $outletId = null): array
     {
         // Aggregate member stats in SQL instead of loading every member into PHP.
-        $memberStats = Customer::query()
+        $memberStats = Customer::query()->excludeVentaPublico()
             ->where('is_loyalty_member', true)
             ->selectRaw("
                 COUNT(*) as total_members,
@@ -116,7 +116,7 @@ class MarketingInsightsQuery
                     'inactive' => $vouchers->filter(fn (CustomerVoucher $voucher) => $voucher->currentStatusLabel() === 'inactive')->count(),
                 ],
             ],
-            'top_members' => Customer::query()
+            'top_members' => Customer::query()->excludeVentaPublico()
                 ->where('is_loyalty_member', true)
                 ->orderByDesc('loyalty_total_spent')
                 ->orderByDesc('loyalty_points')

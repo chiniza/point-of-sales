@@ -659,7 +659,7 @@ class SampleDataSeeder extends Seeder
                     'amount' => $paid,
                     'method' => 'bank_transfer',
                     'user_id' => $admin?->id,
-                    'note' => 'DP katering via transfer BCA.',
+                    'note' => 'DP katering via transferencia BBVA.',
                 ]);
             }
         }

@@ -45,12 +45,12 @@ export default function POSHeader({ auth, shift, currentTime, isFullscreen, onTo
                     <Link href={route('dashboard')} aria-label={t('common.dashboard')} className="hidden min-h-11 min-w-11 shrink-0 items-center justify-center rounded-xl hover:bg-[var(--m-surface-muted)] sm:flex"><BrandMark size={30} /></Link>
                     {shift ? (
                         <Link href={route('cashier-shifts.show', shift.id)} title={auth?.currentOutlet?.name ?? undefined} className="flex min-h-11 min-w-0 flex-col justify-center rounded-lg hover:underline">
-                            <span className="truncate text-sm font-semibold text-[var(--m-text)]">{auth?.currentOutlet?.code || 'Dikasir'}</span>
+                            <span className="truncate text-sm font-semibold text-[var(--m-text)]">{auth?.currentOutlet?.code || 'Tienda'}</span>
                             <span className="flex min-w-0 items-center gap-1 text-xs font-medium text-[var(--m-success)]"><IconWallet size={14} aria-hidden="true" /><span className="truncate">{t('cashierShifts.activeShiftLower')}<span className="hidden xl:inline"> · {formatNumber(shift.expected_cash || 0)}</span></span></span>
                         </Link>
                     ) : (
                         <div className="flex min-h-11 min-w-0 flex-col justify-center">
-                            <p className="truncate text-sm font-semibold text-[var(--m-text)]" title={auth?.currentOutlet?.name ?? undefined}>{auth?.currentOutlet?.code || 'Dikasir'}</p>
+                            <p className="truncate text-sm font-semibold text-[var(--m-text)]" title={auth?.currentOutlet?.name ?? undefined}>{auth?.currentOutlet?.code || 'Tienda'}</p>
                             <p className="truncate text-xs text-[var(--m-muted)]" title={t('transactions.shiftNotOpen')}>{t('transactions.shiftNotOpen')}</p>
                         </div>
                     )}

@@ -128,7 +128,7 @@ export default function SidebarNav({ onNavigate, collapsible = false }: { onNavi
             </nav>
 
             <div className={cn('shrink-0 overflow-hidden border-t border-[var(--m-border)] px-5 py-4', collapsible && 'modern-sidebar-footer hidden group-hover/sidebar:block')}>
-                <p className="text-[11px] text-[var(--m-faint)]">Dikasir {appVersion}</p>
+                <p className="text-[11px] text-[var(--m-faint)]">{appVersion}</p>
                 <p className="mt-1 flex items-center gap-1 text-[11px] text-[var(--m-faint)]">
                     <span>{t('common.builtWithLove')}</span>
                     <IconHeartFilled size={10} aria-hidden="true" className="text-[var(--m-danger)]" />

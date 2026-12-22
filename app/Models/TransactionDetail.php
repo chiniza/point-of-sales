@@ -87,8 +87,4 @@ class TransactionDetail extends Model
         return $this->hasMany(TransactionDetailBatchAllocation::class);
     }
 
-    public function modifiers()
-    {
-        return $this->hasMany(TransactionDetailModifier::class);
-    }
 }

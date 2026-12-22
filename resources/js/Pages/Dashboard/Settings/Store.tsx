@@ -27,7 +27,15 @@ export default function Store({ settings }) {
         store_city: settings.store_city || "",
         store_npwp: settings.store_npwp || "",
         store_nib: settings.store_nib || "",
-        tax_default_rate: settings.tax_default_rate || "11.00",
+        tax_default_rate: settings.tax_default_rate || "16.00",
+        brand_app_name: settings.brand_app_name || "",
+        brand_primary_color: settings.brand_primary_color || "#0053E2",
+        brand_accent_color: settings.brand_accent_color || "#FF7700",
+        brand_favicon: null,
+        brand_login_title: settings.brand_login_title || "",
+        brand_login_subtitle: settings.brand_login_subtitle || "",
+        brand_ticket_header: settings.brand_ticket_header || "",
+        brand_ticket_footer: settings.brand_ticket_footer || "",
     });
 
     const [logoPreview, setLogoPreview] = useState(settings.store_logo || null);
@@ -183,6 +191,37 @@ export default function Store({ settings }) {
                                     onChange={(e) => setData("tax_default_rate", e.target.value)}
                                     placeholder="11.00"
                                 />
+                            </Field>
+                        </div>
+                    </div>
+
+
+                    <div className="pt-4 border-t border-slate-100 dark:border-slate-800 space-y-4">
+                        <h2 className="text-base font-semibold text-slate-800 dark:text-slate-100">{t("settings.storeProfile.brandTitle")}</h2>
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <Field label={t("settings.storeProfile.appName")} error={errors.brand_app_name}>
+                                <Input value={data.brand_app_name} onChange={(e) => setData("brand_app_name", e.target.value)} placeholder={data.store_name} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.favicon")} error={errors.brand_favicon}>
+                                <Input type="file" accept="image/*,.ico" onChange={(e) => setData("brand_favicon", e.target.files?.[0] ?? null)} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.primaryColor")} error={errors.brand_primary_color}>
+                                <Input type="color" value={data.brand_primary_color} onChange={(e) => setData("brand_primary_color", e.target.value)} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.accentColor")} error={errors.brand_accent_color}>
+                                <Input type="color" value={data.brand_accent_color} onChange={(e) => setData("brand_accent_color", e.target.value)} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.loginTitle")} error={errors.brand_login_title}>
+                                <Input value={data.brand_login_title} onChange={(e) => setData("brand_login_title", e.target.value)} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.loginSubtitle")} error={errors.brand_login_subtitle}>
+                                <Input value={data.brand_login_subtitle} onChange={(e) => setData("brand_login_subtitle", e.target.value)} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.ticketHeader")} error={errors.brand_ticket_header}>
+                                <Input value={data.brand_ticket_header} onChange={(e) => setData("brand_ticket_header", e.target.value)} />
+                            </Field>
+                            <Field label={t("settings.storeProfile.ticketFooter")} error={errors.brand_ticket_footer}>
+                                <Input value={data.brand_ticket_footer} onChange={(e) => setData("brand_ticket_footer", e.target.value)} />
                             </Field>
                         </div>
                     </div>

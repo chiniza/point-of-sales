@@ -2,14 +2,11 @@
 
 namespace App\Queries\DiscountApprovals;
 
-use App\Models\DineBill;
 use App\Models\DiscountApprovalLog;
 use App\Models\Outlet;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\AuditLogService;
-use App\Services\DineBillService;
-use App\Services\DineSessionService;
 use App\Services\OutletAccessService;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -18,8 +15,6 @@ class DiscountApprovalQuery
     public function __construct(
         private readonly AuditLogService $auditLogService,
         private readonly OutletAccessService $outletAccessService,
-        private readonly DineBillService $billService,
-        private readonly DineSessionService $sessionService,
     ) {}
 
     public function pendingFor(User $user): Collection
@@ -62,14 +57,9 @@ class DiscountApprovalQuery
 
     public function logAndUpdate(Transaction $transaction, string $status, ?string $notes = null): void
     {
-        $bill = DineBill::where('transaction_id', $transaction->id)->first();
 
-        \DB::transaction(function () use ($transaction, $status, $notes, $bill) {
-            $paymentStatus = match ($transaction->payment_method) {
-                'cash' => 'paid',
-                'pay_later' => 'unpaid',
-                default => 'pending',
-            };
+        \DB::transaction(function () use ($transaction, $status, $notes) {
+            $paymentStatus = $transaction->payment_method === 'pay_later' ? 'unpaid' : 'paid';
 
             $updates = [
                 'discount_approval_status' => $status,
@@ -101,28 +91,6 @@ class DiscountApprovalQuery
                     'notes' => $notes,
                 ]);
 
-            if (! $bill) {
-                return;
-            }
-
-            if ($status === 'approved') {
-                $bill->update([
-                    'status' => DineBill::STATUS_SETTLED,
-                    'settled_at' => now(),
-                ]);
-                $this->billService->completeOrdersForBill($bill->fresh());
-                $this->sessionService->closeIfIdle($bill->session);
-            } else {
-                $bill->update([
-                    'status' => DineBill::STATUS_OPEN,
-                    'settled_at' => null,
-                    'transaction_id' => null,
-                    'discount_total' => 0,
-                    'tax_total' => 0,
-                    'grand_total' => 0,
-                ]);
-                $this->billService->recomputeTotals($bill->fresh());
-            }
         });
 
         $this->auditLogService->log(

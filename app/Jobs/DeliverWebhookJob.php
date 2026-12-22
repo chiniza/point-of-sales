@@ -47,7 +47,7 @@ class DeliverWebhookJob implements ShouldQueue
         try {
             $response = Http::timeout(self::TIMEOUT_SECONDS)
                 ->withHeaders([
-                    'User-Agent' => 'Dikasir-Webhook/1.0',
+                    'User-Agent' => 'POS-Webhook/1.0',
                     'X-Webhook-Event' => $delivery->event,
                     'X-Webhook-Delivery' => $delivery->delivery_uuid,
                     'X-Webhook-Timestamp' => $timestamp,

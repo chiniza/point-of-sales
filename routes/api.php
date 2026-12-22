@@ -15,9 +15,6 @@ use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\CustomerSegmentController as V1CustomerSegmentController;
 use App\Http\Controllers\Api\V1\CustomerVoucherController as V1CustomerVoucherController;
 use App\Http\Controllers\Api\V1\DeliveryReportController as V1DeliveryReportController;
-use App\Http\Controllers\Api\V1\DineAreaController as V1DineAreaController;
-use App\Http\Controllers\Api\V1\DineOrderController as V1DineOrderController;
-use App\Http\Controllers\Api\V1\DineTableController as V1DineTableController;
 use App\Http\Controllers\Api\V1\DiscountApprovalController as V1DiscountApprovalController;
 use App\Http\Controllers\Api\V1\GoodsReceivingController as V1GoodsReceivingController;
 use App\Http\Controllers\Api\V1\MemberController as V1MemberController;
@@ -409,30 +406,6 @@ Route::prefix('v1')->group(function () {
             Route::get('/crm-reminders', [V1CrmReminderController::class, 'listReminders'])->name('api.crm-reminders.index');
         });
 
-        // Dine-in: areas
-        Route::middleware('abilities:dine-tables-access')->group(function () {
-            Route::get('/dine-areas', [V1DineAreaController::class, 'listAreas'])->name('api.dine-areas.index');
-            Route::get('/dine-areas/{dineArea}', [V1DineAreaController::class, 'showArea'])->name('api.dine-areas.show');
-        });
-        Route::post('/dine-areas', [V1DineAreaController::class, 'storeArea'])->middleware('abilities:dine-tables-create')->name('api.dine-areas.store');
-        Route::patch('/dine-areas/{dineArea}', [V1DineAreaController::class, 'updateArea'])->middleware('abilities:dine-tables-update')->name('api.dine-areas.update');
-        Route::delete('/dine-areas/{dineArea}', [V1DineAreaController::class, 'destroyArea'])->middleware('abilities:dine-tables-delete')->name('api.dine-areas.destroy');
-
-        // Dine-in: tables
-        Route::middleware('abilities:dine-tables-access')->group(function () {
-            Route::get('/dine-tables', [V1DineTableController::class, 'listTables'])->name('api.dine-tables.index');
-            Route::get('/dine-tables/{dineTable}/qr', [V1DineTableController::class, 'qrImage'])->name('api.dine-tables.qr');
-        });
-        Route::post('/dine-tables', [V1DineTableController::class, 'storeTable'])->middleware('abilities:dine-tables-create')->name('api.dine-tables.store');
-        Route::patch('/dine-tables/{dineTable}', [V1DineTableController::class, 'updateTable'])->middleware('abilities:dine-tables-update')->name('api.dine-tables.update');
-        Route::delete('/dine-tables/{dineTable}', [V1DineTableController::class, 'destroyTable'])->middleware('abilities:dine-tables-delete')->name('api.dine-tables.destroy');
-
-        // Dine-in: orders
-        Route::middleware('abilities:dine-orders-access')->group(function () {
-            Route::get('/dine-orders', [V1DineOrderController::class, 'listOrders'])->name('api.dine-orders.index');
-        });
-        Route::post('/dine-orders/{dineOrder}/accept', [V1DineOrderController::class, 'acceptOrder'])->middleware('abilities:dine-orders-process')->name('api.dine-orders.accept');
-        Route::post('/dine-orders/{dineOrder}/reject', [V1DineOrderController::class, 'rejectOrder'])->middleware('abilities:dine-orders-process')->name('api.dine-orders.reject');
 
         // Admin: outbound webhooks (event API)
         Route::get('/webhooks', [V1WebhookEndpointController::class, 'index'])->middleware('abilities:webhooks-access')->name('api.webhooks.index');

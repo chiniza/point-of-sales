@@ -131,32 +131,17 @@ class CashPaymentValidationTest extends TestCase
         $this->assertEquals(99, $this->stock());
     }
 
-    public function test_gateway_payment_with_zero_cash_still_succeeds(): void
+    public function test_card_payment_with_zero_cash_succeeds(): void
     {
-        PaymentSetting::create([
-            'default_gateway' => 'xendit',
-            'xendit_enabled' => true,
-            'xendit_secret_key' => 'secret-key',
-            'xendit_public_key' => 'public-key',
-        ]);
-
-        Http::fake([
-            'https://api.xendit.co/*' => Http::response([
-                'id' => 'xendit-inv-123',
-                'invoice_url' => 'https://checkout.xendit.co/web/123',
-            ], 200),
-        ]);
-
         $this->post(route('transactions.store'), [
-            'payment_gateway' => 'xendit',
+            'payment_gateway' => 'card',
             'cash' => 0,
         ])->assertSessionHasNoErrors();
 
         $transaction = Transaction::latest('id')->first();
         $this->assertNotNull($transaction);
-        $this->assertEquals('xendit', $transaction->payment_method);
-        $this->assertEquals(PaymentStatus::Pending, $transaction->payment_status);
-        $this->assertEquals('https://checkout.xendit.co/web/123', $transaction->payment_url);
+        $this->assertEquals('card', $transaction->payment_method);
+        $this->assertEquals(PaymentStatus::Paid, $transaction->payment_status);
         $this->assertEquals(99, $this->stock());
     }
 }

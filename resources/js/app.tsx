@@ -8,7 +8,7 @@ import type { ResolvedComponent } from '@inertiajs/react';
 import { stampAppearance, ThemeSwitcherProvider } from './Context/ThemeSwitcherContext';
 import { OnlineStatusProvider } from './Context/OnlineStatusContext';
 
-const appName = 'Dikasir';
+const appName = 'Tienda';
 
 const pages = import.meta.glob(['./Pages/**/*.tsx', './Themes/Modern/Pages/**/*.tsx']);
 

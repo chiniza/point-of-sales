@@ -524,7 +524,7 @@
             "usersList": "User Data",
             "usersCreate": "Add User",
             "paymentGateway": "Payment Gateway",
-            "storeProfile": "Store Profile",
+            "storeProfile": "General",
             "bankAccounts": "Bank Accounts",
             "loyalty": "Loyalty",
             "courier": "Courier",
@@ -954,7 +954,9 @@
             "qris": "QRIS",
             "creditCard": "Credit Card",
             "debitCard": "Debit Card",
-            "payLater": "Pay Later"
+            "payLater": "Pay Later",
+            "card": "Card",
+            "mercadoPago": "Mercado Pago"
         },
         "cashInput": "Cash Amount",
         "change": "Change",
@@ -2083,7 +2085,7 @@
             "nib": "NIB",
             "saved": "Store profile saved",
             "saveFailed": "Failed to save store profile",
-            "pageTitle": "Store Settings",
+            "pageTitle": "General",
             "description": "Configure the store identity shown on receipts and reports.",
             "logo": "Logo",
             "uploadLogo": "Upload Logo",
@@ -2102,7 +2104,16 @@
             "nibDescription": "Business Identification Number",
             "defaultTaxRate": "Default VAT Rate (%)",
             "defaultTaxRateHint": "Default rate for new products. Can be changed per product.",
-            "saveProfile": "Save Profile"
+            "saveProfile": "Save Profile",
+            "brandTitle": "Brand (white label)",
+            "appName": "App name",
+            "primaryColor": "Primary color",
+            "accentColor": "Accent color",
+            "favicon": "Favicon",
+            "loginTitle": "Login title",
+            "loginSubtitle": "Login subtitle",
+            "ticketHeader": "Ticket header",
+            "ticketFooter": "Ticket footer"
         },
         "payment": {
             "title": "Payment Settings",

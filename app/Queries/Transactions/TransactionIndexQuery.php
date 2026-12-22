@@ -7,7 +7,6 @@ use App\Models\BankAccount;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\DineSession;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
@@ -19,7 +18,6 @@ use App\Models\Transaction;
 use App\Models\User;
 use App\Services\CashierShiftService;
 use App\Services\LoyaltyService;
-use App\Services\ModifierService;
 use App\Services\OutletAccessService;
 use App\Services\PriceListService;
 use App\Services\PricingService;
@@ -37,7 +35,6 @@ class TransactionIndexQuery
         private readonly CashierShiftService $cashierShiftService,
         private readonly PricingService $pricingService,
         private readonly LoyaltyService $loyaltyService,
-        private readonly ModifierService $modifierService,
         private readonly OutletAccessService $outletAccessService,
         private readonly PriceListService $priceListService,
     ) {}
@@ -49,7 +46,7 @@ class TransactionIndexQuery
         $warehouseId = $activeShift?->warehouse_id;
         $outlet = $activeShift?->warehouse?->outlet;
 
-        $carts = Cart::with(['product', 'modifiers'])
+        $carts = Cart::with(['product'])
             ->where('cashier_id', $user->id)
             ->active()
             ->latest()
@@ -84,7 +81,7 @@ class TransactionIndexQuery
             ->latest()
             ->get();
 
-        $products = Product::with(['units', 'modifierGroups.modifiers', 'modifierOverrides'])
+        $products = Product::with(['units'])
             ->select('id', 'barcode', 'title', 'image', 'sell_price', 'stock', 'category_id', 'is_composite', 'track_stock')
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {
@@ -100,11 +97,9 @@ class TransactionIndexQuery
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
         $products = $products->map(function (Product $product) use ($pricingBadges) {
             $pricing = $pricingBadges->get($product->id);
-            $attachableGroups = $this->modifierService->attachableGroups($product);
 
             // Explicit whitelist instead of $product->toArray(): drops unused
             // columns (description, buy_price, timestamps) and relation dumps
-            // (modifier_overrides) that bloated the Inertia payload.
             return [
                 'id' => (int) $product->id,
                 'barcode' => $product->barcode,
@@ -131,20 +126,6 @@ class TransactionIndexQuery
                     'base_price' => $pricing['base_unit_price'],
                     'kind' => $pricing['pricing_rule']['kind'],
                 ] : null,
-                'has_modifiers' => $attachableGroups->isNotEmpty(),
-                'modifier_groups' => $attachableGroups->map(fn ($group) => [
-                    'id' => $group->id,
-                    'name' => $group->name,
-                    'selection_type' => $group->selection_type,
-                    'min_select' => (int) $group->min_select,
-                    'max_select' => $group->max_select !== null ? (int) $group->max_select : null,
-                    'options' => $group->modifiers->map(fn ($modifier) => [
-                        'id' => $modifier->id,
-                        'name' => $modifier->name,
-                        'price_delta' => (int) $modifier->effective_price_delta,
-                        'is_default' => (bool) $modifier->is_default,
-                    ])->values(),
-                ])->values(),
             ];
         });
 
@@ -160,24 +141,12 @@ class TransactionIndexQuery
         }
 
         $defaultGateway = $paymentSetting?->default_gateway ?? 'cash';
-        if (
-            $defaultGateway !== 'cash'
-            && (! $paymentSetting || ! $paymentSetting->isGatewayReady($defaultGateway))
-        ) {
+        if (! in_array($defaultGateway, ['cash', 'card', 'bank_transfer', 'mercado_pago'], true)) {
             $defaultGateway = 'cash';
         }
 
         $bankAccounts = BankAccount::active()->forOutlet($outlet)->ordered()->get();
 
-        $dineEnabled = Setting::getBool('dine_in_enabled', true);
-        $dineTables = $dineEnabled
-            ? DiningTable::with('area')->active()->orderBy('name')->get()
-            : collect();
-        $dineSessions = $dineEnabled
-            ? DineSession::with(['bills:id,dine_session_id,sequence,status,grand_total'])
-                ->where('status', DineSession::STATUS_OPEN)
-                ->get()
-            : collect();
 
         return [
             'carts' => $carts,
@@ -193,8 +162,6 @@ class TransactionIndexQuery
             'warehouses' => $this->outletAccessService->salesWarehousesFor($user)->values(),
             'shiftSummary' => $this->cashierShiftService->summarizeForDisplay($activeShift),
             'loyaltyTierOptions' => $this->loyaltyService->tierOptions(),
-            'dineTables' => $dineTables,
-            'dineSessions' => $dineSessions,
             // Precios por lista para que el catálogo POS muestre la lista
             // del cliente seleccionado (directa) o Menudeo por defecto.
             // El cobro siempre recalcula en servidor (PricingService).

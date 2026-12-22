@@ -9,29 +9,21 @@ use App\Models\CustomerCampaign;
 use App\Models\CustomerCampaignLog;
 use App\Models\CustomerSegment;
 use App\Models\CustomerSegmentMembership;
-use App\Models\DineArea;
-use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\DiscountApprovalLog;
-use App\Models\KitchenStation;
-use App\Models\KitchenStationCategory;
 use App\Models\LoyaltyPointHistory;
-use App\Models\Modifier;
-use App\Models\ModifierGroup;
 use App\Models\Outlet;
 use App\Models\PriceList;
 use App\Models\PricingRule;
 use App\Models\PricingRuleBuyGetItem;
 use App\Models\Product;
 use App\Models\ProductBatch;
-use App\Models\ProductModifierOverride;
 use App\Models\ProductWarehouse;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\Unit;
 use App\Models\User;
 use App\Models\Warehouse;
-use App\Services\DineOrderService;
 use App\Services\StockTransferService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
@@ -86,14 +78,11 @@ class FeatureDemoSeeder extends Seeder
             $this->seedUnits($products);
             $this->seedProductBatches($products, $warehouses);
             $this->seedCompositeProduct($products);
-            $modifiers = $this->seedModifiers($products);
-            $this->seedKitchenStations();
             $this->seedPricingRules($products);
             $this->seedPriceLists($products);
             $this->seedCustomerSegments($customers);
             $this->seedCustomerCampaigns($customers);
             $this->seedStockTransfers($products, $warehouses, $admin);
-            $this->seedDineIn($products, $customers, $cashier, $modifiers);
             $this->seedDiscountApprovalLogs($cashier, $admin);
             $this->seedLoyaltyPointHistory($customers);
             $this->seedSplitPayment();
@@ -179,10 +168,6 @@ class FeatureDemoSeeder extends Seeder
             'customer_campaign_logs',
             'stock_transfers',
             'stock_transfer_items',
-            'dine_areas',
-            'dine_tables',
-            'dine_orders',
-            'dine_order_items',
             'discount_approval_logs',
             'loyalty_point_histories',
         ])->every(fn (string $table) => Schema::hasTable($table));
@@ -193,23 +178,6 @@ class FeatureDemoSeeder extends Seeder
         Schema::disableForeignKeyConstraints();
 
         $tables = [
-            'kitchen_ticket_items',
-            'kitchen_tickets',
-            'product_kitchen_station_overrides',
-            'kitchen_station_categories',
-            'kitchen_stations',
-            'dine_order_item_modifiers',
-            'dine_order_item_batch_allocations',
-            'dine_order_items',
-            'dine_orders',
-            'dine_bills',
-            'dine_sessions',
-            'dine_tables',
-            'dine_areas',
-            'product_modifier_overrides',
-            'product_modifier_groups',
-            'modifiers',
-            'modifier_groups',
             'stock_transfer_items',
             'stock_transfers',
             'customer_campaign_logs',
@@ -382,220 +350,7 @@ class FeatureDemoSeeder extends Seeder
         $this->command?->info('  - Producto compuesto (Nasi Goreng Kampung) creado.');
     }
 
-    /**
-     * @return array{groups: array<string, ModifierGroup>, items: array<string, Modifier>}
-     */
-    private function seedModifiers(Collection $products): array
-    {
-        if (! Schema::hasTable('modifier_groups') || ! Schema::hasTable('modifiers')) {
-            return ['groups' => [], 'items' => []];
-        }
 
-        $definitions = [
-            [
-                'name' => 'Ukuran',
-                'selection_type' => ModifierGroup::SELECTION_SINGLE,
-                'min_select' => 1,
-                'max_select' => 1,
-                'sort_order' => 1,
-                'items' => [
-                    ['Regular', 0, true],
-                    ['Large', 6000, false],
-                ],
-            ],
-            [
-                'name' => 'Suhu',
-                'selection_type' => ModifierGroup::SELECTION_SINGLE,
-                'min_select' => 1,
-                'max_select' => 1,
-                'sort_order' => 2,
-                'items' => [
-                    ['Panas', 0, true],
-                    ['Dingin', 2000, false],
-                ],
-            ],
-            [
-                'name' => 'Level Gula',
-                'selection_type' => ModifierGroup::SELECTION_SINGLE,
-                'min_select' => 0,
-                'max_select' => 1,
-                'sort_order' => 3,
-                'items' => [
-                    ['Normal', 0, true],
-                    ['Less Sugar', 0, false],
-                    ['No Sugar', 0, false],
-                ],
-            ],
-            [
-                'name' => 'Pilihan Susu',
-                'selection_type' => ModifierGroup::SELECTION_SINGLE,
-                'min_select' => 0,
-                'max_select' => 1,
-                'sort_order' => 4,
-                'items' => [
-                    ['Susu Segar', 0, true],
-                    ['Oat Milk', 8000, false],
-                    ['Susu Almond', 8000, false],
-                ],
-            ],
-            [
-                'name' => 'Extra Shot',
-                'selection_type' => ModifierGroup::SELECTION_MULTIPLE,
-                'min_select' => 0,
-                'max_select' => 2,
-                'sort_order' => 5,
-                'items' => [
-                    ['Extra Espresso', 7000, false],
-                    ['Extra Vanilla Syrup', 5000, false],
-                ],
-            ],
-            [
-                'name' => 'Topping',
-                'selection_type' => ModifierGroup::SELECTION_MULTIPLE,
-                'min_select' => 0,
-                'max_select' => 3,
-                'sort_order' => 6,
-                'items' => [
-                    ['Whipped Cream', 5000, false],
-                    ['Boba', 6000, false],
-                    ['Cinnamon', 3000, false],
-                ],
-            ],
-        ];
-
-        $groups = [];
-        $items = [];
-
-        foreach ($definitions as $definition) {
-            $group = ModifierGroup::create([
-                'name' => $definition['name'],
-                'selection_type' => $definition['selection_type'],
-                'min_select' => $definition['min_select'],
-                'max_select' => $definition['max_select'],
-                'is_active' => true,
-                'sort_order' => $definition['sort_order'],
-            ]);
-
-            $group->modifiers()->createMany(collect($definition['items'])
-                ->map(fn (array $item, int $index) => [
-                    'name' => $item[0],
-                    'price_delta' => $item[1],
-                    'is_default' => $item[2],
-                    'is_active' => true,
-                    'sort_order' => $index + 1,
-                ])
-                ->all());
-
-            $group->load('modifiers');
-
-            $groups[$group->name] = $group;
-
-            foreach ($group->modifiers as $modifier) {
-                $items[$modifier->name] = $modifier;
-            }
-        }
-
-        $categorySlugs = [
-            'Café' => ['Ukuran', 'Suhu', 'Level Gula', 'Pilihan Susu', 'Extra Shot'],
-            'Sin café' => ['Ukuran', 'Suhu', 'Level Gula', 'Pilihan Susu', 'Topping'],
-            'Postres' => ['Topping'],
-        ];
-
-        $categoryNames = Category::pluck('name', 'id');
-
-        foreach ($products as $product) {
-            $categoryName = $categoryNames[$product->category_id] ?? null;
-
-            if (! $categoryName || ! isset($categorySlugs[$categoryName])) {
-                continue;
-            }
-
-            $pivot = [];
-            $sort = 1;
-
-            foreach ($categorySlugs[$categoryName] as $groupName) {
-                if (! isset($groups[$groupName])) {
-                    continue;
-                }
-
-                $pivot[$groups[$groupName]->id] = ['sort_order' => $sort++, 'is_active' => true];
-            }
-
-            if ($pivot !== []) {
-                $product->modifierGroups()->syncWithoutDetaching($pivot);
-            }
-        }
-
-        // Oat milk is charged a little more on the signature gula aren latte.
-        $signature = $products->get('KOP-0003');
-        $oatMilk = $items['Oat Milk'] ?? null;
-
-        if ($signature && $oatMilk && Schema::hasTable('product_modifier_overrides')) {
-            ProductModifierOverride::updateOrCreate(
-                ['product_id' => $signature->id, 'modifier_id' => $oatMilk->id],
-                ['price_delta' => 9000, 'is_active' => true]
-            );
-        }
-
-        $this->command?->info('  - Grupos de modificadores sembrados (tamaño, temperatura, azúcar, leche, shot extra, cobertura).');
-
-        return ['groups' => $groups, 'items' => $items];
-    }
-
-    private function seedKitchenStations(): void
-    {
-        if (! Schema::hasTable('kitchen_stations') || ! Schema::hasTable('kitchen_station_categories')) {
-            return;
-        }
-
-        /** @var Collection<int, Outlet> $outlets */
-        $outlets = Outlet::whereIn('code', ['TJH', 'CBN', 'BGT'])->get();
-
-        if ($outlets->isEmpty()) {
-            return;
-        }
-
-        $stationSort = ['Barra' => 1, 'Cocina caliente' => 2, 'Repostería' => 3];
-
-        $categoryNames = Category::pluck('id', 'name');
-
-        $routes = [
-            'Café' => 'Barra',
-            'Sin café' => 'Barra',
-            'Antojitos' => 'Repostería',
-            'Postres' => 'Repostería',
-            'Platillos fuertes' => 'Cocina caliente',
-        ];
-
-        foreach ($outlets as $outlet) {
-            $stations = [];
-
-            foreach ($stationSort as $name => $sort) {
-                $stations[$name] = KitchenStation::create([
-                    'outlet_id' => $outlet->id,
-                    'name' => $name,
-                    'sort_order' => $sort,
-                    'is_active' => true,
-                ]);
-            }
-
-            foreach ($routes as $categoryName => $stationName) {
-                $categoryId = $categoryNames[$categoryName] ?? null;
-
-                if (! $categoryId) {
-                    continue;
-                }
-
-                KitchenStationCategory::create([
-                    'kitchen_station_id' => $stations[$stationName]->id,
-                    'category_id' => $categoryId,
-                    'outlet_id' => $outlet->id,
-                ]);
-            }
-        }
-
-        $this->command?->info('  - Estaciones de cocina sembradas (Barra, Cocina caliente, Repostería por sucursal).');
-    }
 
     private function seedPricingRules(Collection $products): void
     {
@@ -842,167 +597,6 @@ class FeatureDemoSeeder extends Seeder
         $this->command?->info('  - Traspaso de existencia completado (PUSAT → WH-CBN).');
     }
 
-    /**
-     * @param  array{groups: array<string, ModifierGroup>, items: array<string, Modifier>}  $modifiers
-     */
-    private function seedDineIn(Collection $products, Collection $customers, User $cashier, array $modifiers): void
-    {
-        $tjhOutletId = Warehouse::where('code', 'WH-TJH')->value('outlet_id');
-        $cbnOutletId = Warehouse::where('code', 'WH-CBN')->value('outlet_id');
-
-        if (! $tjhOutletId) {
-            return;
-        }
-
-        $indoor = $this->createDineArea($tjhOutletId, 'Indoor', 1, [
-            ['Meja 1', 'circle', 2, 10, 10],
-            ['Meja 2', 'circle', 2, 30, 10],
-            ['Meja 3', 'rectangle', 4, 10, 30],
-            ['Meja 4', 'rectangle', 4, 30, 30],
-        ]);
-
-        $this->createDineArea($tjhOutletId, 'Teras', 2, [
-            ['Meja 5', 'circle', 4, 10, 10],
-            ['Meja 6', 'circle', 4, 30, 10],
-        ]);
-
-        $this->createDineArea($tjhOutletId, 'Bar', 3, [
-            ['Meja 7', 'rectangle', 2, 10, 10],
-            ['Meja 8', 'rectangle', 2, 30, 10],
-        ]);
-
-        if ($cbnOutletId) {
-            $this->createDineArea($cbnOutletId, 'Indoor', 1, [
-                ['Meja 1', 'rectangle', 4, 10, 10],
-                ['Meja 2', 'rectangle', 4, 30, 10],
-                ['Meja 3', 'circle', 2, 10, 30],
-                ['Meja 4', 'circle', 2, 30, 30],
-            ]);
-        }
-
-        $customer = $customers->get('Andi Nugraha');
-        $signature = $products->get('KOP-0003');
-        $croissant = $products->get('SNK-0001');
-        $table = $indoor[0] ?? null;
-
-        if (! $table) {
-            return;
-        }
-
-        $order = DineOrder::create([
-            'dine_table_id' => $table->id,
-            'customer_id' => $customer?->id,
-            'status' => DineOrder::STATUS_SUBMITTED,
-            'notes' => 'Demo: pesanan dine-in sore, es kopi susu dan croissant.',
-            'payment_option' => DineOrder::PAY_AT_COUNTER,
-            'payment_method' => 'cash',
-            'payment_status' => 'unpaid',
-            'cashier_id' => $cashier->id,
-            'subtotal' => 0,
-            'item_count' => 0,
-        ]);
-
-        $subtotal = 0;
-        $count = 0;
-
-        $large = $modifiers['items']['Large'] ?? null;
-        $iced = $modifiers['items']['Dingin'] ?? null;
-        $sizeGroup = $modifiers['groups']['Ukuran'] ?? null;
-        $tempGroup = $modifiers['groups']['Suhu'] ?? null;
-
-        if ($signature) {
-            $modifierDelta = (int) ($large?->price_delta ?? 0) + (int) ($iced?->price_delta ?? 0);
-
-            $item = $order->items()->create([
-                'product_id' => $signature->id,
-                'unit_id' => null,
-                'conversion_factor' => 1,
-                'qty' => 2,
-                'price' => (int) $signature->sell_price + $modifierDelta,
-                'note' => 'Es sedikit',
-            ]);
-
-            if ($large && $sizeGroup) {
-                $item->modifiers()->create([
-                    'modifier_id' => $large->id,
-                    'modifier_group_id' => $sizeGroup->id,
-                    'group_name' => $sizeGroup->name,
-                    'name' => $large->name,
-                    'price_delta' => $large->price_delta,
-                ]);
-            }
-
-            if ($iced && $tempGroup) {
-                $item->modifiers()->create([
-                    'modifier_id' => $iced->id,
-                    'modifier_group_id' => $tempGroup->id,
-                    'group_name' => $tempGroup->name,
-                    'name' => $iced->name,
-                    'price_delta' => $iced->price_delta,
-                ]);
-            }
-
-            $subtotal += ((int) $signature->sell_price + $modifierDelta) * 2;
-            $count += 2;
-        }
-
-        if ($croissant) {
-            $order->items()->create([
-                'product_id' => $croissant->id,
-                'unit_id' => null,
-                'conversion_factor' => 1,
-                'qty' => 1,
-                'price' => $croissant->sell_price,
-                'note' => null,
-            ]);
-            $subtotal += (int) $croissant->sell_price;
-            $count += 1;
-        }
-
-        $order->update(['subtotal' => $subtotal, 'item_count' => $count]);
-
-        $service = app(DineOrderService::class);
-
-        try {
-            $service->accept($order);
-        } catch (\Throwable $e) {
-            $this->command?->warn('  - Aceptación de consumo en el local omitida: '.$e->getMessage());
-        }
-
-        $this->command?->info('  - Áreas, mesas y pedidos de consumo en el local sembrados.');
-    }
-
-    /**
-     * @param  array<int, array{0: string, 1: string, 2: int, 3: int, 4: int}>  $tables
-     * @return array<int, DiningTable>
-     */
-    private function createDineArea(int $outletId, string $name, int $sortOrder, array $tables): array
-    {
-        $area = DineArea::create([
-            'outlet_id' => $outletId,
-            'name' => $name,
-            'sort_order' => $sortOrder,
-            'is_active' => true,
-        ]);
-
-        $created = [];
-        $order = 1;
-
-        foreach ($tables as [$label, $shape, $capacity, $posX, $posY]) {
-            $created[] = DiningTable::create([
-                'dine_area_id' => $area->id,
-                'name' => $label,
-                'capacity' => $capacity,
-                'pos_x' => $posX,
-                'pos_y' => $posY,
-                'shape' => $shape,
-                'sort_order' => $order++,
-                'is_active' => true,
-            ]);
-        }
-
-        return $created;
-    }
 
     private function seedDiscountApprovalLogs(User $cashier, User $admin): void
     {

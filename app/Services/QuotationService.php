@@ -82,7 +82,7 @@ class QuotationService
      */
     public function createFromCart(User $user, ?Customer $customer, ?string $validUntil, ?string $note, int $discount): Quotation
     {
-        $carts = Cart::with(['product', 'modifiers'])
+        $carts = Cart::with(['product'])
             ->where('cashier_id', $user->id)->active()->get();
         if ($carts->isEmpty()) {
             throw ValidationException::withMessages(['cart' => 'El carrito está vacío, no se puede cotizar.']);

@@ -92,9 +92,7 @@ export default function PaymentConfirmModal({
                         className="text-warning-600 dark:text-warning-400 flex-shrink-0 mt-0.5"
                     />
                     <p className="text-sm text-warning-800 dark:text-warning-300">
-                        Pastikan dana sudah diterima sebelum
-                        mengkonfirmasi pembayaran ini. Tindakan ini
-                        tidak dapat dibatalkan.
+                        Asegúrate de haber recibido el pago antes de confirmar. Esta acción no se puede deshacer.
                     </p>
                 </div>
             </div>

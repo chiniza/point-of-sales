@@ -6,7 +6,6 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
 use App\Models\Category;
-use App\Models\ModifierGroup;
 use App\Models\PriceList;
 use App\Models\PriceListItem;
 use App\Models\Product;
@@ -16,7 +15,6 @@ use App\Models\Unit;
 use App\Models\Warehouse;
 use App\Services\AuditLogService;
 use App\Services\ImageUploadService;
-use App\Services\ModifierService;
 use App\Services\OutletAccessService;
 use App\Services\StockMutationService;
 use App\Support\Appearance\Appearance;
@@ -31,7 +29,6 @@ class ProductController extends Controller
         private readonly StockMutationService $stockMutationService,
         private readonly AuditLogService $auditLogService,
         private readonly OutletAccessService $outletAccessService,
-        private readonly ModifierService $modifierService,
         private readonly ImageUploadService $imageUploadService,
     ) {}
 
@@ -75,7 +72,6 @@ class ProductController extends Controller
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
-            'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
             'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
@@ -137,7 +133,6 @@ class ProductController extends Controller
             $this->stockMutationService->recordInitialStock($product, $request->user()?->id, $warehouse?->id);
         }
 
-        $this->syncModifiers($request, $product);
         $this->syncPriceListPrices($request, $product);
 
         $this->auditLogService->log(
@@ -175,9 +170,6 @@ class ProductController extends Controller
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
-            'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
-            'productModifierGroups' => $product->modifierGroups()->pluck('modifier_groups.id'),
-            'productModifierOverrides' => $product->modifierOverrides()->pluck('price_delta', 'modifier_id'),
             'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name', 'slug']),
             'productPriceListPrices' => PriceListItem::where('product_id', $product->id)->pluck('price', 'price_list_id'),
         ]);
@@ -238,8 +230,7 @@ class ProductController extends Controller
                 $this->syncUnits($product, $request->input('units'));
             }
 
-            $this->syncModifiers($request, $product);
-        $this->syncPriceListPrices($request, $product);
+            $this->syncPriceListPrices($request, $product);
 
             $this->logProductUpdate($product, $before);
 
@@ -273,7 +264,6 @@ class ProductController extends Controller
             $this->syncUnits($product, $request->input('units'));
         }
 
-        $this->syncModifiers($request, $product);
         $this->syncPriceListPrices($request, $product);
 
         $this->logProductUpdate($product, $before);
@@ -443,27 +433,10 @@ class ProductController extends Controller
         }
     }
 
-    private function syncModifiers(Request $request, Product $product): void
-    {
-        if ($request->has('modifier_groups')) {
-            $this->modifierService->syncProductGroups($product, $request->input('modifier_groups', []));
-        }
-
-        if ($request->has('modifier_overrides')) {
-            $this->modifierService->syncOverrides($product, $request->input('modifier_overrides', []));
-        }
-    }
-
     private function productAuditPayload(Product $product): array
     {
         return $this->auditLogService->only($product->toArray(), [
-            'title',
-            'barcode',
-            'sku',
-            'buy_price',
-            'sell_price',
-            'stock',
-            'category_id',
+            'title', 'barcode', 'sku', 'buy_price', 'sell_price', 'stock', 'category_id',
         ]);
     }
 }

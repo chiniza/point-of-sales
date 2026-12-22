@@ -5,7 +5,6 @@ import Button, { buttonStyles } from "@/Components/UI/Button";
 import ProductBasicInfo from "@/Components/Products/ProductBasicInfo";
 import ProductComponentsSection from "@/Components/Products/ProductComponentsSection";
 import ProductImageSection from "@/Components/Products/ProductImageSection";
-import ProductModifiersSection from "@/Components/Products/ProductModifiersSection";
 import ProductPricingSection from "@/Components/Products/ProductPricingSection";
 import ProductPriceListsSection, { type PriceListOption } from "@/Components/Products/ProductPriceListsSection";
 import ProductSatSection from "@/Components/Products/ProductSatSection";
@@ -272,12 +271,6 @@ export default function ProductForm({
                                     />
                                 )}
                             </ProductPricingSection>
-                            {restaurant && (<ProductModifiersSection
-                                modifierGroups={modifierGroups}
-                                data={data}
-                                setData={setData}
-                                errors={errors}
-                            />)}
                         </>
                     ) : (
                         <>
@@ -287,12 +280,6 @@ export default function ProductForm({
                                 errors={errors}
                                 hideSellPrice={visiblePriceLists.length > 0}
                             />
-                            {restaurant && (<ProductModifiersSection
-                                modifierGroups={modifierGroups}
-                                data={data}
-                                setData={setData}
-                                errors={errors}
-                            />)}
                             {!data.is_composite && (
                                 <ProductUnitsSection
                                     data={data}

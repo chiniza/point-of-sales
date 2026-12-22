@@ -139,8 +139,9 @@ class SyncController extends Controller
                 $createdCartIds[] = $cart->id;
             }
 
-            $isBankTransfer = ! $isPayLater
-                && ($payload['payment_method'] ?? 'cash') === 'bank_transfer';
+            $offlineMethod = in_array($payload['payment_method'] ?? 'cash', ['cash', 'card', 'bank_transfer', 'mercado_pago'], true)
+                ? ($payload['payment_method'] ?? 'cash')
+                : 'cash';
 
             // Split payment offline: tenders dari antrean offline diteruskan apa
             // adanya ke checkout online; `CheckoutService` menormalisasi dan
@@ -176,7 +177,7 @@ class SyncController extends Controller
                     ? 'pay_later'
                     : ($tenders !== []
                         ? ($payload['payment_method'] ?? 'cash')
-                        : ($isBankTransfer ? 'bank_transfer' : 'cash')),
+                        : $offlineMethod),
                 'tenders' => $tenders !== [] ? $tenders : null,
                 'bank_account_id' => $payload['bank_account_id'] ?? null,
                 'due_date' => $isPayLater ? ($payload['due_date'] ?? null) : null,

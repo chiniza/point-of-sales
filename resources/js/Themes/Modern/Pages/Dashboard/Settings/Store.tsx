@@ -22,7 +22,15 @@ export default function Store({ settings }) {
         store_city: settings.store_city || '',
         store_npwp: settings.store_npwp || '',
         store_nib: settings.store_nib || '',
-        tax_default_rate: settings.tax_default_rate || '11.00',
+        tax_default_rate: settings.tax_default_rate || '16.00',
+        brand_app_name: settings.brand_app_name || '',
+        brand_primary_color: settings.brand_primary_color || '#0053E2',
+        brand_accent_color: settings.brand_accent_color || '#FF7700',
+        brand_favicon: null,
+        brand_login_title: settings.brand_login_title || '',
+        brand_login_subtitle: settings.brand_login_subtitle || '',
+        brand_ticket_header: settings.brand_ticket_header || '',
+        brand_ticket_footer: settings.brand_ticket_footer || '',
     });
 
     const [logoPreview, setLogoPreview] = useState(settings.store_logo || null);
@@ -185,6 +193,20 @@ export default function Store({ settings }) {
                             </div>
                         </div>
 
+
+                        <div className="space-y-4 border-t border-[var(--m-border)] pt-4">
+                            <h2 className="text-base font-semibold">{t('settings.storeProfile.brandTitle')}</h2>
+                            <div className="grid gap-4 md:grid-cols-2">
+                                {[['brand_app_name','appName','text'],['brand_primary_color','primaryColor','color'],['brand_accent_color','accentColor','color'],['brand_login_title','loginTitle','text'],['brand_login_subtitle','loginSubtitle','text'],['brand_ticket_header','ticketHeader','text'],['brand_ticket_footer','ticketFooter','text']].map(([key,label,type]) => (
+                                    <Field key={key} label={t(`settings.storeProfile.${label}`)} error={errors[key]}>
+                                        <Input type={type} value={data[key]} onChange={(e) => setData(key as any, e.target.value)} />
+                                    </Field>
+                                ))}
+                                <Field label={t('settings.storeProfile.favicon')} error={errors.brand_favicon}>
+                                    <Input type="file" accept="image/*,.ico" onChange={(e) => setData('brand_favicon', e.target.files?.[0] ?? null)} />
+                                </Field>
+                            </div>
+                        </div>
                         <div className="flex justify-end border-t border-[var(--m-border)] pt-4">
                             <Button type="submit" loading={processing}>
                                 <IconDeviceFloppy size={18} aria-hidden="true" />

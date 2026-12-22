@@ -20,7 +20,7 @@ class SecureHeaders
             'camera=(), microphone=(), geolocation=(), payment=(), usb=(), accelerometer=(), gyroscope=()'
         );
 
-        if ($request->is('login', 'setup', 'dashboard', 'dashboard/*', 'share/*', 'portal/*', 'dine/*', 'password/*')) {
+        if ($request->is('login', 'setup', 'dashboard', 'dashboard/*', 'share/*', 'portal/*', 'password/*')) {
             $response->headers->set('X-Robots-Tag', 'noindex, nofollow');
         }
 

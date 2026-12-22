@@ -76,6 +76,14 @@ class SettingController extends Controller
             'store_npwp' => Setting::get('store_npwp', ''),
             'store_nib' => Setting::get('store_nib', ''),
             'tax_default_rate' => Setting::get('tax_default_rate', '16.00'),
+            'brand_app_name' => Setting::get('brand_app_name', ''),
+            'brand_primary_color' => Setting::get('brand_primary_color', '#0053E2'),
+            'brand_accent_color' => Setting::get('brand_accent_color', '#FF7700'),
+            'brand_favicon' => Setting::get('brand_favicon', ''),
+            'brand_login_title' => Setting::get('brand_login_title', ''),
+            'brand_login_subtitle' => Setting::get('brand_login_subtitle', ''),
+            'brand_ticket_header' => Setting::get('brand_ticket_header', ''),
+            'brand_ticket_footer' => Setting::get('brand_ticket_footer', ''),
         ];
 
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Settings/Store'), [
@@ -122,6 +130,16 @@ class SettingController extends Controller
         Setting::set('store_npwp', $validated['store_npwp'] ?? null, 'RFC de la tienda');
         Setting::set('store_nib', $validated['store_nib'] ?? null, 'Registro empresarial de la tienda');
         Setting::set('tax_default_rate', $validated['tax_default_rate'] ?? null, 'Tasa de IVA por defecto (%)');
+        foreach (['brand_app_name','brand_primary_color','brand_accent_color','brand_login_title','brand_login_subtitle','brand_ticket_header','brand_ticket_footer'] as $brandKey) {
+            Setting::set($brandKey, $validated[$brandKey] ?? null, 'Marca blanca');
+        }
+        if ($request->file('brand_favicon')) {
+            $oldFavicon = Setting::get('brand_favicon');
+            if ($oldFavicon) {
+                Storage::disk('public')->delete($oldFavicon);
+            }
+            Setting::set('brand_favicon', $this->imageUploadService->store($request->file('brand_favicon'), 'brand', 256), 'Favicon');
+        }
 
         $this->auditLogService->log(
             event: 'store.setting.updated',

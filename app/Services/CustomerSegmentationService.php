@@ -91,7 +91,7 @@ class CustomerSegmentationService
             ->where('is_active', true)
             ->get();
 
-        Customer::query()
+        Customer::query()->excludeVentaPublico()
             ->with(['receivables'])
             ->orderBy('id')
             ->chunkById(100, function ($customers) use ($segments, $at) {

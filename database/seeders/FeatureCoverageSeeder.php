@@ -208,21 +208,21 @@ class FeatureCoverageSeeder extends Seeder
     {
         $rows = collect([
             [
-                'bank_name' => 'BCA',
+                'bank_name' => 'BBVA',
                 'account_number' => '0149988776',
                 'account_name' => 'PT Cafeatrya Bogor',
                 'is_active' => true,
                 'sort_order' => 0,
             ],
             [
-                'bank_name' => 'Mandiri',
+                'bank_name' => 'Banorte',
                 'account_number' => '1370012345678',
                 'account_name' => 'PT Cafeatrya Bogor',
                 'is_active' => true,
                 'sort_order' => 1,
             ],
             [
-                'bank_name' => 'BRI',
+                'bank_name' => 'Santander',
                 'account_number' => '002401998877503',
                 'account_name' => 'PT Cafeatrya Bogor',
                 'is_active' => false,
@@ -247,7 +247,7 @@ class FeatureCoverageSeeder extends Seeder
 
     private function assignBankTransferTransaction(Collection $bankAccounts, User $cashier): void
     {
-        $bankAccount = $bankAccounts->get('BCA');
+        $bankAccount = $bankAccounts->get('BBVA');
         $transaction = Transaction::query()
             ->whereNull('customer_id')
             ->latest('id')
@@ -724,9 +724,9 @@ class FeatureCoverageSeeder extends Seeder
             description: 'Urutan rekening bank diperbarui.',
             before: [
                 'order' => [
-                    ['bank_name' => 'Mandiri', 'sort_order' => 0],
-                    ['bank_name' => 'BCA', 'sort_order' => 1],
-                    ['bank_name' => 'BRI', 'sort_order' => 2],
+                    ['bank_name' => 'Banorte', 'sort_order' => 0],
+                    ['bank_name' => 'BBVA', 'sort_order' => 1],
+                    ['bank_name' => 'Santander', 'sort_order' => 2],
                 ],
             ],
             after: [

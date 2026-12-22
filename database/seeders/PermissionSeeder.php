@@ -190,25 +190,10 @@ class PermissionSeeder extends Seeder
         $create('whatsapp-settings-update');
 
         // consumo en el local
-        $create('dine-tables-access');
-        $create('dine-tables-create');
-        $create('dine-tables-update');
-        $create('dine-tables-delete');
-        $create('dine-orders-access');
-        $create('dine-orders-process');
-        $create('dine-bills-access');
-        $create('dine-bills-process');
 
         // cocina
-        $create('kitchen-access');
-        $create('kitchen-process');
-        $create('kitchen-manage');
 
         // modificadores
-        $create('modifiers-access');
-        $create('modifiers-create');
-        $create('modifiers-edit');
-        $create('modifiers-delete');
 
         // webhooks salientes
         $create('webhooks-access');

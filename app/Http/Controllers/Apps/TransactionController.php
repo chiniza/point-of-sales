@@ -25,7 +25,6 @@ use App\Services\BatchService;
 use App\Services\CashierShiftService;
 use App\Services\CheckoutService;
 use App\Services\LoyaltyService;
-use App\Services\ModifierService;
 use App\Services\NetworkPrintService;
 use App\Services\OutletAccessService;
 use App\Services\Payments\PaymentGatewayManager;
@@ -55,7 +54,6 @@ class TransactionController extends Controller
         protected readonly TransactionTenderService $tenderService,
         protected readonly OutletAccessService $outletAccessService,
         protected readonly CheckoutService $checkoutService,
-        protected readonly ModifierService $modifierService,
         protected readonly TransactionIndexQuery $transactionIndexQuery,
         protected readonly NetworkPrintService $networkPrintService,
         protected readonly ThermalPrintService $thermalPrintService,
@@ -179,11 +177,8 @@ class TransactionController extends Controller
             return $this->cartFailure('Producto no encontrado.');
         }
 
-        $modifierIds = $validated['modifier_ids'] ?? [];
-        $snapshot = $this->modifierService->selectionSnapshot($product, $modifierIds);
-        $modifierDelta = $this->modifierService->deltaFor($snapshot);
         $note = $validated['note'] ?? null;
-        $lineSignature = CartLineSignature::make(array_column($snapshot, 'modifier_id'), $note);
+        $lineSignature = CartLineSignature::make([], $note);
 
         // ponytail: composite branch skips unit logic; null unit_id is fine for composite carts
         $unitId = null;
@@ -231,9 +226,9 @@ class TransactionController extends Controller
             $conversionFactor = 1;
         }
 
-        $unitPrice = $sellPrice + $modifierDelta;
+        $unitPrice = $sellPrice;
 
-        $cart = Cart::with(['product', 'modifiers'])
+        $cart = Cart::with(['product'])
             ->where('product_id', $validated['product_id'])
             ->where('cashier_id', auth()->user()->id)
             ->where('unit_id', $unitId)
@@ -258,7 +253,6 @@ class TransactionController extends Controller
                 'line_signature' => $lineSignature,
             ]);
 
-            $cart->modifiers()->createMany($snapshot);
         }
 
         return redirect()->route('transactions.index')->with('success', 'Producto agregado correctamente.');
@@ -321,9 +315,7 @@ class TransactionController extends Controller
             ], 404);
         }
 
-        $cart->loadMissing('modifiers');
 
-        $modifierDelta = (int) $cart->modifiers->sum('price_delta');
 
         if ($product->is_composite) {
             $product->load('components');
@@ -352,7 +344,7 @@ class TransactionController extends Controller
             : app(UnitConversionService::class)->getSellPrice($product, $cart->unit_id);
 
         $cart->qty = $request->qty;
-        $cart->price = ($baseUnitPrice + $modifierDelta) * $request->qty;
+        $cart->price = $baseUnitPrice * $request->qty;
         $cart->save();
 
         return back()->with('success', 'Cantidad actualizada correctamente');
@@ -525,6 +517,9 @@ class TransactionController extends Controller
         $paymentGateway = $isPayLater ? null : $request->input('payment_gateway');
         if ($paymentGateway) {
             $paymentGateway = strtolower($paymentGateway);
+            if (! in_array($paymentGateway, ['card', 'bank_transfer', 'mercado_pago'], true)) {
+                return redirect()->route('transactions.index')->with('error', 'Método de pago no es válido.');
+            }
         }
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $activeShift?->load('warehouse.outlet');
@@ -562,21 +557,6 @@ class TransactionController extends Controller
                 ->with('error', 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.');
         }
 
-        $paymentSetting = null;
-        if ($paymentGateway) {
-            $paymentSetting = PaymentSetting::forOutlet($outlet);
-
-            $gatewayReady = $paymentSetting && ($paymentGateway === 'qris'
-                ? $paymentSetting->isGatewayReady(PaymentSetting::GATEWAY_MIDTRANS)
-                    || $paymentSetting->isGatewayReady(PaymentSetting::GATEWAY_XENDIT)
-                : $paymentSetting->isGatewayReady($paymentGateway));
-
-            if (! $gatewayReady) {
-                return redirect()
-                    ->route('transactions.index')
-                    ->with('error', 'La pasarela de pago aún no está configurada.');
-            }
-        }
 
         $tenderInput = is_array($request->input('tenders')) ? $request->input('tenders') : [];
         $useTenders = ! $isPayLater && $tenderInput !== [];
@@ -628,53 +608,6 @@ class TransactionController extends Controller
                 ->with('info', 'Transacción en espera de aprobación del supervisor.');
         }
 
-        if ($useTenders) {
-            $gatewayTenders = $result->transaction->tenders()
-                ->whereIn('method', [TransactionTender::METHOD_MIDTRANS, TransactionTender::METHOD_XENDIT, TransactionTender::METHOD_QRIS])
-                ->where('payment_status', TransactionTender::STATUS_PENDING)
-                ->get();
-
-            try {
-                foreach ($gatewayTenders as $tender) {
-                    $response = $paymentGatewayManager->createTenderPayment(
-                        $result->transaction,
-                        $tender,
-                        $paymentSetting ?? PaymentSetting::forOutlet($outlet),
-                    );
-
-                    $tender->update([
-                        'payment_reference' => $response['reference'] ?? null,
-                        'payment_url' => $response['payment_url'] ?? null,
-                        'qr_string' => $response['qr_string'] ?? null,
-                    ]);
-                }
-
-                if ($gatewayTenders->count() === 1) {
-                    $result->transaction->update($gatewayTenders->first()->only(['payment_reference', 'payment_url', 'qr_string']));
-                }
-            } catch (PaymentGatewayException $exception) {
-                return redirect()
-                    ->route('transactions.print', $result->transaction->invoice)
-                    ->with('error', $exception->getMessage());
-            }
-        } elseif ($paymentGateway) {
-            try {
-                $paymentResponse = $paymentGateway === 'qris'
-                    ? $paymentGatewayManager->createQrisPayment($result->transaction, $paymentSetting)
-                    : $paymentGatewayManager->createPayment($result->transaction, $paymentGateway, $paymentSetting);
-
-                $result->transaction->update([
-                    'payment_reference' => $paymentResponse['reference'] ?? null,
-                    'payment_url' => $paymentResponse['payment_url'] ?? null,
-                    'qr_string' => $paymentResponse['qr_string'] ?? null,
-                ]);
-            } catch (PaymentGatewayException $exception) {
-                return redirect()
-                    ->route('transactions.print', $result->transaction->invoice)
-                    ->with('error', $exception->getMessage());
-            }
-        }
-
         return to_route('transactions.print', $result->transaction->invoice);
     }
 
@@ -724,8 +657,7 @@ class TransactionController extends Controller
     {
         $transaction = $this->transactionIndexQuery->findByInvoice($invoice, [
             'details.product',
-            'details.modifiers',
-            'cashier',
+                        'cashier',
             'customer',
             'warehouse.outlet',
         ]);

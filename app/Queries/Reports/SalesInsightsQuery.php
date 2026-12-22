@@ -310,6 +310,10 @@ class SalesInsightsQuery
         $grouped = $this->applyTransactionFilters(Transaction::query(), $filters)
             ->whereNotNull('transactions.customer_id')
             ->leftJoin('customers', 'customers.id', '=', 'transactions.customer_id')
+            // Venta a Público no es cliente recurrente: fuera de frecuencia/retención.
+            ->where(function ($q) {
+                $q->whereNull('customers.rfc')->orWhereNotIn('customers.rfc', ['XAXX010101000', 'XEXX010101000']);
+            })
             ->selectRaw('
                 transactions.customer_id,
                 customers.name as customer_name,

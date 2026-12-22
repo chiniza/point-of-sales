@@ -13,7 +13,7 @@ class ThermalPrintService
     public function generateReceiptText(Transaction $transaction, string $paperSize = '80mm'): string
     {
         $outlet = $transaction->warehouse?->outlet;
-        $storeName = Setting::getForOutlet('store_name', $outlet, 'Dikasir');
+        $storeName = Setting::getForOutlet('store_name', $outlet, 'Tienda');
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $storePhone = Setting::getForOutlet('store_phone', $outlet, '');
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
@@ -21,6 +21,9 @@ class ThermalPrintService
         $lines = [];
         $lines[] = '';
         $lines[] = $this->center(strtoupper($storeName ?? 'TU TIENDA'), $maxWidth);
+        if ($ticketHeader = Setting::get('brand_ticket_header', '')) {
+            $lines[] = $this->center($ticketHeader, $maxWidth);
+        }
         if ($storeAddress) {
             $lines[] = $this->center($storeAddress, $maxWidth);
         }
@@ -37,7 +40,7 @@ class ThermalPrintService
         }
         $lines[] = $this->line($maxWidth);
 
-        $transaction->loadMissing(['details.product', 'details.modifiers']);
+        $transaction->loadMissing(['details.product']);
 
         foreach ($transaction->details as $detail) {
             $title = mb_substr($detail->product?->title ?? 'Producto', 0, $maxWidth - 10);
@@ -45,14 +48,6 @@ class ThermalPrintService
             $lineTotal = "{$detail->qty}x @ ".number_format((int) ($detail->unit_price ?: $detail->price / max(1, $detail->qty)), 0, '.', ',');
             $lines[] = $this->left($title, $maxWidth);
 
-            foreach ($detail->modifiers as $modifier) {
-                $delta = (int) $modifier->price_delta;
-                $suffix = $delta === 0
-                    ? ''
-                    : ' ('.($delta > 0 ? '+' : '-').number_format(abs($delta), 0, '.', ',').')';
-
-                $lines[] = $this->left('  + '.mb_substr($modifier->name, 0, $maxWidth - 6).$suffix, $maxWidth);
-            }
 
             if ($detail->note) {
                 $lines[] = $this->left('  Nota: '.mb_substr($detail->note, 0, $maxWidth - 12), $maxWidth);
@@ -85,6 +80,8 @@ class ThermalPrintService
                 $label = match ($tender->method) {
                     'cash' => 'Efectivo',
                     'bank_transfer' => 'Transferencia',
+                    'card' => 'Tarjeta',
+                    'mercado_pago' => 'Mercado Pago',
                     'midtrans' => 'Midtrans',
                     'xendit' => 'Xendit',
                     'qris' => 'QRIS',
@@ -108,6 +105,9 @@ class ThermalPrintService
                 $lines[] = $this->left('Nota: '.$noteLine, $maxWidth);
             }
         }
+        if ($ticketFooter = Setting::get('brand_ticket_footer', '')) {
+            $lines[] = $this->center($ticketFooter, $maxWidth);
+        }
         $lines[] = $this->center('Gracias por su compra', $maxWidth);
         $lines[] = $this->center('Mercancía vendida no se aceptan', $maxWidth);
         $lines[] = $this->center('cambios ni devoluciones', $maxWidth);
@@ -127,7 +127,7 @@ class ThermalPrintService
     public function generateShiftReportText(CashierShift $shift, string $paperSize = '80mm', string $reportType = 'X'): string
     {
         $outlet = $shift->warehouse?->outlet;
-        $storeName = Setting::getForOutlet('store_name', $outlet, 'Dikasir');
+        $storeName = Setting::getForOutlet('store_name', $outlet, 'Tienda');
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
         $maxWidth = $paperSize === '58mm' ? 32 : 48;
         $isX = $reportType === 'X';
@@ -135,6 +135,9 @@ class ThermalPrintService
         $lines = [];
         $lines[] = '';
         $lines[] = $this->center(strtoupper($storeName ?? 'TU TIENDA'), $maxWidth);
+        if ($ticketHeader = Setting::get('brand_ticket_header', '')) {
+            $lines[] = $this->center($ticketHeader, $maxWidth);
+        }
         if ($storeAddress) {
             $lines[] = $this->center($storeAddress, $maxWidth);
         }

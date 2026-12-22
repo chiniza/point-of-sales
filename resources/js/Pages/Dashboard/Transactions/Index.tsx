@@ -4,10 +4,8 @@ import toast from "react-hot-toast";
 import { useTranslation } from "react-i18next";
 import POSLayout from "@/Layouts/POSLayout";
 import ProductGrid from "@/Components/POS/ProductGrid";
-import ModifierModal from "@/Components/POS/ModifierModal";
 import CustomerSelect from "@/Components/POS/CustomerSelect";
 import NumpadModal from "@/Components/POS/NumpadModal";
-import TableSelector from "@/Components/POS/TableSelector";
 import HeldTransactions from "@/Components/POS/HeldTransactions";
 import PosShiftGate from "@/Components/POS/PosShiftGate";
 import PosMobileTabs from "@/Components/POS/PosMobileTabs";
@@ -333,30 +331,6 @@ export default function Index({
                         <h2>{t("transactions.currentOrder")}</h2>
                         <p>{t("transactions.currentOrderHint")}</p>
                     </div>
-                    {restaurant && dineTables.length > 0 && (
-                        <div className="border-b border-slate-200 dark:border-slate-800 flex-shrink-0 p-3">
-                            <TableSelector
-                                tables={dineTables}
-                                sessions={dineSessions}
-                                selectedTable={checkout.selectedDineTable}
-                                selectedBillId={checkout.selectedDineBillId}
-                                onSelectTable={(table) => {
-                                    checkout.setSelectedDineTable(table);
-                                    const session = table
-                                        ? (dineSessions ?? []).find((candidate) => candidate.dine_table_id === table.id)
-                                        : null;
-                                    checkout.setSelectedDineBillId(
-                                        (session?.bills ?? []).find((bill) => bill.status === "open")?.id ?? null
-                                    );
-                                }}
-                                onSelectBill={checkout.setSelectedDineBillId}
-                                onClear={() => {
-                                    checkout.setSelectedDineTable(null);
-                                    checkout.setSelectedDineBillId(null);
-                                }}
-                            />
-                        </div>
-                    )}
 
                     <div
                         data-tour="pos-customer"
@@ -432,15 +406,6 @@ export default function Index({
                 isCurrency={true}
             />
 
-            {restaurant && (<ModifierModal
-                show={Boolean(modifierTarget)}
-                product={modifierTarget?.product}
-                unit={modifierTarget?.unit}
-                initialModifierIds={modifierTarget?.modifierIds}
-                initialNote={modifierTarget?.note}
-                onClose={() => setModifierTarget(null)}
-                onConfirm={handleConfirmModifiers}
-            />)}
 
             <PosShortcutModal
                 open={showShortcuts}

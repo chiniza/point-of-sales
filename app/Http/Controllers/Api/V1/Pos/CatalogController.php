@@ -25,7 +25,7 @@ class CatalogController extends Controller
         $warehouseId = $shift?->warehouse_id;
 
         $products = Product::query()
-            ->with(['category', 'modifierGroups.modifiers', 'modifierOverrides'])
+            ->with(['category'])
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {
                     $sub->where('track_stock', false)
@@ -77,7 +77,7 @@ class CatalogController extends Controller
             ? (int) ($product->warehouses()->where('warehouse_id', $warehouseId)->first()?->pivot->stock ?? 0)
             : (int) $product->stock;
 
-        $data = (new ProductResource($product->load(['category', 'modifierGroups.modifiers', 'modifierOverrides'])))->resolve();
+        $data = (new ProductResource($product->load(['category'])))->resolve();
         $data['stock'] = $stock;
         $data['units'] = $product->units()->get()->map(fn ($u) => [
             'id' => $u->id,

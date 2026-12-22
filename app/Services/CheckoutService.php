@@ -27,7 +27,6 @@ class CheckoutService
         private readonly BatchService $batchService,
         private readonly TransactionTenderService $tenderService,
         private readonly StockMutationService $stockMutationService,
-        private readonly KitchenTicketService $kitchenTicketService,
         private readonly QuotationService $quotationService,
     ) {}
 
@@ -39,7 +38,7 @@ class CheckoutService
                 lockForUpdate: true,
             );
 
-            $carts = Cart::with(['product', 'modifiers'])
+            $carts = Cart::with(['product'])
                 ->where('cashier_id', $ctx->userId)
                 ->active()
                 ->when($ctx->onlyCartIds, fn ($q, $ids) => $q->whereIn('id', $ids))
@@ -100,7 +99,7 @@ class CheckoutService
                 : ($ctx->isPayLater ? 'pay_later' : ($ctx->paymentGateway ?: 'cash'));
             $paymentStatus = $ctx->useTenders
                 ? $this->tenderService->aggregateStatus($tenders)
-                : ($ctx->isCashPayment ? 'paid' : ($ctx->isPayLater ? 'unpaid' : 'pending'));
+                : ($ctx->isPayLater ? 'unpaid' : 'paid');
             $tenderBankAccountId = $ctx->useTenders
                 ? (collect($tenders)->firstWhere('bank_account_id', '!==', null)['bank_account_id'] ?? null)
                 : ($ctx->paymentGateway === 'bank_transfer' ? $ctx->bankAccountId : null);
@@ -157,9 +156,6 @@ class CheckoutService
             // convertida y ligada a esta transacción.
             $this->quotationService->markConverted($carts->pluck('quotation_id'), $transaction);
 
-            if (in_array($ctx->orderType, ['takeaway', 'delivery'], true)) {
-                $this->kitchenTicketService->createForTransaction($transaction);
-            }
 
             Cart::where('cashier_id', $ctx->userId)
                 ->active()
@@ -237,16 +233,6 @@ class CheckoutService
                 'pricing_group_label' => data_get($pricingItem, 'pricing_group_label'),
             ]);
 
-            $detail->modifiers()->createMany(
-                $cart->modifiers->map(fn ($modifier) => [
-                    'modifier_id' => $modifier->modifier_id,
-                    'modifier_group_id' => $modifier->modifier_group_id,
-                    'group_name' => $modifier->group_name,
-                    'name' => $modifier->name,
-                    'price_delta' => $modifier->price_delta,
-                    'cost' => $modifier->cost,
-                ])->all()
-            );
 
             $product = Product::find($cart->product_id);
 
@@ -259,8 +245,6 @@ class CheckoutService
                 $totalBuyPrice = $product->buy_price * $cart->qty * (float) ($cart->conversion_factor ?? 1);
             }
 
-            // Modifier ingredient cost is per selected option; multiply by the line quantity.
-            $totalBuyPrice += (int) $cart->modifiers->sum('cost') * (int) $cart->qty;
 
             $lineShare = $subtotalAfterPromo > 0 ? $lineTotal / $subtotalAfterPromo : 0;
             $allocatedManualDiscount = (int) round($appliedManualDiscount * $lineShare);

@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { Head, Link, useForm } from "@inertiajs/react";
+import { Head, Link, useForm, usePage } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import AuthBotGuardFields from "@/Components/AuthBotGuardFields";
 import { BrandLogo } from "@/Components/Brand/Logo";
@@ -20,6 +20,7 @@ import { useState } from "react";
 
 export default function Login({ status, canResetPassword, canRegister, botGuard }) {
     const { t } = useTranslation();
+    const { storeProfile } = usePage().props as any;
     const demoAccounts = t("auth.login.demoAccounts", { returnObjects: true }) as { email: string; label: string }[];
     const honeypotField = botGuard?.honeypot_field || "company_website";
     const tokenField = botGuard?.token_field || "bot_guard_token";
@@ -61,8 +62,8 @@ export default function Login({ status, canResetPassword, canRegister, botGuard 
                                 <BrandLogo height={48} />
                             </Link>
                             <PageHeader
-                                title={t("auth.login.subtitle")}
-                                description={t("auth.login.description")}
+                                title={storeProfile?.loginTitle || t("auth.login.subtitle")}
+                                description={storeProfile?.loginSubtitle || t("auth.login.description")}
                             />
                         </div>
 

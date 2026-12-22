@@ -33,7 +33,7 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     };
 
     emphasize(true);
-    center(data.store_name || "Dikasir");
+    center(data.store_name || "Tienda");
     emphasize(false);
     if (data.store_address) center(data.store_address.slice(0, width));
     if (data.store_phone) center(`Tel: ${data.store_phone}`);

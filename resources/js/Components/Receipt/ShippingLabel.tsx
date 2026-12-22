@@ -48,7 +48,7 @@ export default function ShippingLabel({ transaction, store = {} }: ShippingLabel
         );
     };
 
-    const storeName = store?.name || "Dikasir";
+    const storeName = store?.name || "Tienda";
     const storeInitial = storeName?.[0] || "T";
     const storeLogo = store?.logo;
     const customer = transaction?.customer || {};

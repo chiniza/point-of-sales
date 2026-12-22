@@ -108,7 +108,7 @@
         $taxRate = $transaction->tax_rate ?? 0;
         $cash = $transaction->cash ?? 0;
         $change = $transaction->change ?? 0;
-        $paymentMethod = ['cash' => 'EFECTIVO', 'bank_transfer' => 'TRANSFERENCIA', 'qris' => 'QRIS', 'midtrans' => 'MIDTRANS', 'xendit' => 'XENDIT', 'split' => 'DIVIDIDO', 'pay_later' => 'CRÉDITO'][strtolower($transaction->payment_method ?? 'cash')] ?? strtoupper($transaction->payment_method);
+        $paymentMethod = ['cash' => 'EFECTIVO', 'bank_transfer' => 'TRANSFERENCIA', 'card' => 'TARJETA', 'mercado_pago' => 'MERCADO PAGO', 'qris' => 'QRIS', 'midtrans' => 'MIDTRANS', 'xendit' => 'XENDIT', 'split' => 'DIVIDIDO', 'pay_later' => 'CRÉDITO'][strtolower($transaction->payment_method ?? 'cash')] ?? strtoupper($transaction->payment_method);
     @endphp
 
     <div class="section">

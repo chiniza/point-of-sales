@@ -58,15 +58,7 @@ class RoleSeeder extends Seeder
         $this->createRoleWithPermissions('units-access', '%units%');
         $this->createRoleWithPermissions('webhooks-access', '%webhooks%');
 
-        $this->createRoleWithPermissions('dine-tables-access', '%dine-tables%');
-        $this->createRoleWithPermissions('dine-orders-access', '%dine-orders%');
-        $this->createRoleWithPermissions('dine-bills-access', '%dine-bills%');
 
-        $kitchenRole = Role::firstOrCreate(['name' => 'kitchen']);
-        $kitchenRole->syncPermissions(Permission::whereIn('name', [
-            'kitchen-access',
-            'kitchen-process',
-        ])->get());
 
         $superAdminRole = Role::firstOrCreate(['name' => 'super-admin']);
         $superAdminRole->syncPermissions(Permission::all());
@@ -87,11 +79,6 @@ class RoleSeeder extends Seeder
             'payables-access',
             'payables-pay',
             'suppliers-access',
-            'dine-orders-access',
-            'dine-orders-process',
-            'dine-tables-access',
-            'dine-bills-access',
-            'dine-bills-process',
             'cfdi-access',
             'cfdi-create',
             'quotations-access',

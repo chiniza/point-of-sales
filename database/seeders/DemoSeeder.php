@@ -27,7 +27,6 @@ class DemoSeeder extends Seeder
             PermissionSeeder::class,
             RoleSeeder::class,
             PaymentSettingSeeder::class,
-            DineInSettingsSeeder::class,
             DemoOutletSeeder::class,
             UserSeeder::class,
             SampleDataSeeder::class,

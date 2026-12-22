@@ -524,7 +524,7 @@
             "usersList": "Datos de usuarios",
             "usersCreate": "Agregar usuario",
             "paymentGateway": "Pasarela de pagos",
-            "storeProfile": "Perfil de la tienda",
+            "storeProfile": "General",
             "bankAccounts": "Cuentas bancarias",
             "loyalty": "Lealtad",
             "courier": "Paquetería",
@@ -954,7 +954,9 @@
             "qris": "QRIS",
             "creditCard": "Tarjeta de crédito",
             "debitCard": "Tarjeta de débito",
-            "payLater": "Pagar después"
+            "payLater": "Pagar después",
+            "card": "Tarjeta",
+            "mercadoPago": "Mercado Pago"
         },
         "cashInput": "Monto en efectivo",
         "change": "Cambio",
@@ -2083,7 +2085,7 @@
             "nib": "Registro empresarial",
             "saved": "Perfil de la tienda guardado",
             "saveFailed": "No se pudo guardar el perfil de la tienda",
-            "pageTitle": "Configuración de la tienda",
+            "pageTitle": "General",
             "description": "Configura la identidad de la tienda que se muestra en tickets y reportes.",
             "logo": "Logo",
             "uploadLogo": "Subir logo",
@@ -2102,7 +2104,16 @@
             "nibDescription": "Número de identificación empresarial",
             "defaultTaxRate": "Tasa de IVA predeterminada (%)",
             "defaultTaxRateHint": "Tasa predeterminada para productos nuevos. Se puede cambiar por producto.",
-            "saveProfile": "Guardar perfil"
+            "saveProfile": "Guardar perfil",
+            "brandTitle": "Marca (white label)",
+            "appName": "Nombre de la app",
+            "primaryColor": "Color primario",
+            "accentColor": "Color de acento",
+            "favicon": "Favicon",
+            "loginTitle": "Título de login",
+            "loginSubtitle": "Subtítulo de login",
+            "ticketHeader": "Encabezado del ticket",
+            "ticketFooter": "Pie del ticket"
         },
         "payment": {
             "title": "Configuración de pagos",

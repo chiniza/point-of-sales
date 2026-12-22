@@ -13,17 +13,12 @@ class TransactionTenderService
 {
     public const METHODS = [
         TransactionTender::METHOD_CASH,
+        TransactionTender::METHOD_CARD,
         TransactionTender::METHOD_BANK_TRANSFER,
-        TransactionTender::METHOD_MIDTRANS,
-        TransactionTender::METHOD_XENDIT,
-        TransactionTender::METHOD_QRIS,
+        TransactionTender::METHOD_MERCADO_PAGO,
     ];
 
-    public const GATEWAY_METHODS = [
-        TransactionTender::METHOD_MIDTRANS,
-        TransactionTender::METHOD_XENDIT,
-        TransactionTender::METHOD_QRIS,
-    ];
+    public const GATEWAY_METHODS = [];
 
     public function __construct(private readonly PaymentSetting $paymentSetting) {}
 
@@ -123,10 +118,7 @@ class TransactionTenderService
                 'cash_received' => $cashReceived,
                 'change' => $change,
                 'bank_account_id' => $bankAccountId,
-                'payment_status' => $method === TransactionTender::METHOD_CASH
-                || $method === TransactionTender::METHOD_BANK_TRANSFER
-                    ? TransactionTender::STATUS_PAID
-                    : TransactionTender::STATUS_PENDING,
+                'payment_status' => TransactionTender::STATUS_PAID,
             ];
         }
 

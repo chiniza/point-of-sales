@@ -14,9 +14,6 @@ class PaymentSettingSeeder extends Seeder
     {
         PaymentSetting::firstOrCreate([], [
             'default_gateway' => 'cash',
-            'midtrans_enabled' => false,
-            'xendit_enabled' => false,
-            'xendit_callback_token' => null,
         ]);
     }
 }

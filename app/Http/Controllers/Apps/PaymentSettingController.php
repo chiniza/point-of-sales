@@ -21,61 +21,17 @@ class PaymentSettingController extends Controller
     {
         $setting = $this->paymentSettingQuery->forActiveOutlet();
 
-        $midtransWebhookUrl = route('webhooks.midtrans');
-        $xenditWebhookUrl = route('webhooks.xendit');
-        $appUrl = (string) config('app.url');
-        $webhookWarnings = [];
-
-        if (blank($appUrl)) {
-            $webhookWarnings[] = 'APP_URL aún no está configurada. La URL de webhook generada puede no ser válida para Midtrans/Xendit.';
-        } elseif ($this->paymentSettingQuery->isLocalAppUrl($appUrl)) {
-            $webhookWarnings[] = 'APP_URL todavía apunta a localhost o 127.0.0.1. La pasarela de pago necesita una URL pública accesible desde internet.';
-        }
-
-        if ($setting->xendit_enabled && ! $setting->secretConfigured('xendit_callback_token')) {
-            $webhookWarnings[] = 'Xendit está activo pero el token de callback aún no se ha completado. El webhook de Xendit se rechazará hasta que el token esté disponible.';
-        }
-
-        if (collect($setting->paymentSettingSources())->contains(fn (array $source) => $source['source'] === 'env')) {
-            $this->auditLogService->log(
-                event: 'security.payment_secret_source_overridden',
-                module: 'security',
-                auditable: $setting,
-                description: 'La configuración de pagos usa la variable de entorno para los secretos sensibles.',
-                meta: [
-                    'severity' => 'info',
-                    'sources' => collect($setting->paymentSettingSources())
-                        ->filter(fn (array $source) => $source['source'] === 'env')
-                        ->keys()
-                        ->values()
-                        ->all(),
-                ],
-            );
-        }
-
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Settings/Payment'), [
             'setting' => [
                 'default_gateway' => $setting->default_gateway,
                 'bank_transfer_enabled' => (bool) $setting->bank_transfer_enabled,
-                'midtrans_enabled' => (bool) $setting->midtrans_enabled,
-                'midtrans_client_key' => $setting->midtrans_client_key,
-                'midtrans_production' => (bool) $setting->midtrans_production,
-                'xendit_enabled' => (bool) $setting->xendit_enabled,
-                'xendit_public_key' => $setting->xendit_public_key,
-                'xendit_production' => (bool) $setting->xendit_production,
             ],
-            'paymentSettingSources' => $setting->paymentSettingSources(),
             'supportedGateways' => [
                 ['value' => 'cash', 'label' => 'Efectivo'],
+                ['value' => 'card', 'label' => 'Tarjeta'],
                 ['value' => PaymentSetting::GATEWAY_BANK_TRANSFER, 'label' => 'Transferencia bancaria'],
-                ['value' => PaymentSetting::GATEWAY_MIDTRANS, 'label' => 'Midtrans'],
-                ['value' => PaymentSetting::GATEWAY_XENDIT, 'label' => 'Xendit'],
+                ['value' => 'mercado_pago', 'label' => 'Mercado Pago'],
             ],
-            'webhookUrls' => [
-                'midtrans' => $midtransWebhookUrl,
-                'xendit' => $xenditWebhookUrl,
-            ],
-            'webhookWarnings' => $webhookWarnings,
         ]);
     }
 
@@ -83,121 +39,33 @@ class PaymentSettingController extends Controller
     {
         $setting = $this->paymentSettingQuery->forActiveOutlet();
         $beforeState = $setting->replicate();
-
         $data = $request->validated();
 
-        $midtransEnabled = (bool) ($data['midtrans_enabled'] ?? false);
-        $xenditEnabled = (bool) ($data['xendit_enabled'] ?? false);
-        $resolvedMidtransServerKey = $setting->secretManagedByEnvironment('midtrans_server_key')
-            ? $setting->resolvedSecret('midtrans_server_key')
-            : (($data['midtrans_server_key'] ?? null) ?: $setting->getAttributeValue('midtrans_server_key'));
-        $resolvedXenditSecretKey = $setting->secretManagedByEnvironment('xendit_secret_key')
-            ? $setting->resolvedSecret('xendit_secret_key')
-            : (($data['xendit_secret_key'] ?? null) ?: $setting->getAttributeValue('xendit_secret_key'));
-        $resolvedXenditCallbackToken = $setting->secretManagedByEnvironment('xendit_callback_token')
-            ? $setting->resolvedSecret('xendit_callback_token')
-            : (($data['xendit_callback_token'] ?? null) ?: $setting->getAttributeValue('xendit_callback_token'));
-
-        if ($midtransEnabled && (blank($resolvedMidtransServerKey) || empty($data['midtrans_client_key']))) {
-            return back()->withErrors([
-                'midtrans_server_key' => 'La clave de servidor y la clave de cliente de Midtrans deben completarse al activar Midtrans.',
-            ])->withInput();
-        }
-
-        if ($xenditEnabled && blank($resolvedXenditSecretKey)) {
-            return back()->withErrors([
-                'xendit_secret_key' => 'La clave secreta de Xendit debe completarse al activar Xendit.',
-            ])->withInput();
-        }
-
-        if ($xenditEnabled && blank($resolvedXenditCallbackToken)) {
-            return back()->withErrors([
-                'xendit_callback_token' => 'El token de callback de Xendit debe completarse al activar Xendit.',
-            ])->withInput();
-        }
-
-        if (
-            $data['default_gateway'] !== 'cash'
-            && ! (($data['default_gateway'] === PaymentSetting::GATEWAY_MIDTRANS && $midtransEnabled)
-                || ($data['default_gateway'] === PaymentSetting::GATEWAY_XENDIT && $xenditEnabled))
-        ) {
-            return back()->withErrors([
-                'default_gateway' => 'La pasarela de pago predeterminada debe estar activa.',
-            ])->withInput();
-        }
-
+        // Pasarelas indonesias retiradas: quedan apagadas aunque hubiera credenciales guardadas.
         $setting->update([
             'default_gateway' => $data['default_gateway'],
             'bank_transfer_enabled' => (bool) ($data['bank_transfer_enabled'] ?? false),
-            'midtrans_enabled' => $midtransEnabled,
-            'midtrans_server_key' => $setting->secretManagedByEnvironment('midtrans_server_key')
-                ? $setting->getRawOriginal('midtrans_server_key')
-                : (($data['midtrans_server_key'] ?? null) ?: $setting->getAttributeValue('midtrans_server_key')),
-            'midtrans_client_key' => $data['midtrans_client_key'] ?? $setting->getAttributeValue('midtrans_client_key'),
-            'midtrans_production' => (bool) ($data['midtrans_production'] ?? false),
-            'xendit_enabled' => $xenditEnabled,
-            'xendit_secret_key' => $setting->secretManagedByEnvironment('xendit_secret_key')
-                ? $setting->getRawOriginal('xendit_secret_key')
-                : (($data['xendit_secret_key'] ?? null) ?: $setting->getAttributeValue('xendit_secret_key')),
-            'xendit_public_key' => $data['xendit_public_key'] ?? $setting->getAttributeValue('xendit_public_key'),
-            'xendit_callback_token' => $setting->secretManagedByEnvironment('xendit_callback_token')
-                ? $setting->getRawOriginal('xendit_callback_token')
-                : (($data['xendit_callback_token'] ?? null) ?: $setting->getAttributeValue('xendit_callback_token')),
-            'xendit_production' => (bool) ($data['xendit_production'] ?? false),
+            'midtrans_enabled' => false,
+            'xendit_enabled' => false,
         ]);
 
         $this->auditLogService->log(
             event: 'payment.setting.updated',
             module: 'payment_settings',
             auditable: $setting,
-            description: 'Configuración de la pasarela de pago se actualizó.',
+            description: 'Configuración de métodos de pago se actualizó.',
             before: [
                 'default_gateway' => $beforeState->default_gateway,
                 'bank_transfer_enabled' => (bool) $beforeState->bank_transfer_enabled,
-                'midtrans_enabled' => (bool) $beforeState->midtrans_enabled,
-                'midtrans_production' => (bool) $beforeState->midtrans_production,
-                'xendit_enabled' => (bool) $beforeState->xendit_enabled,
-                'xendit_production' => (bool) $beforeState->xendit_production,
-                'midtrans_server_key' => filled($beforeState->midtrans_server_key) ? 'configured' : 'empty',
-                'midtrans_client_key' => filled($beforeState->midtrans_client_key) ? 'configured' : 'empty',
-                'xendit_secret_key' => filled($beforeState->xendit_secret_key) ? 'configured' : 'empty',
-                'xendit_public_key' => filled($beforeState->xendit_public_key) ? 'configured' : 'empty',
-                'xendit_callback_token' => filled($beforeState->xendit_callback_token) ? 'configured' : 'empty',
             ],
             after: [
                 'default_gateway' => $setting->default_gateway,
                 'bank_transfer_enabled' => (bool) $setting->bank_transfer_enabled,
-                'midtrans_enabled' => (bool) $setting->midtrans_enabled,
-                'midtrans_production' => (bool) $setting->midtrans_production,
-                'xendit_enabled' => (bool) $setting->xendit_enabled,
-                'xendit_production' => (bool) $setting->xendit_production,
-                'midtrans_server_key' => $this->auditLogService->credentialState($beforeState->midtrans_server_key, $setting->midtrans_server_key),
-                'midtrans_client_key' => $this->auditLogService->credentialState($beforeState->midtrans_client_key, $setting->midtrans_client_key),
-                'xendit_secret_key' => $this->auditLogService->credentialState($beforeState->xendit_secret_key, $setting->xendit_secret_key),
-                'xendit_public_key' => $this->auditLogService->credentialState($beforeState->xendit_public_key, $setting->xendit_public_key),
-                'xendit_callback_token' => $this->auditLogService->credentialState($beforeState->xendit_callback_token, $setting->xendit_callback_token),
             ],
         );
 
-        if (collect($setting->paymentSettingSources())->contains(fn (array $source) => $source['source'] === 'env')) {
-            $this->auditLogService->log(
-                event: 'security.payment_secret_source_overridden',
-                module: 'security',
-                auditable: $setting,
-                description: 'Los cambios en la configuración de pagos siguen sujetos a la variable de entorno para los secretos sensibles.',
-                meta: [
-                    'severity' => 'info',
-                    'sources' => collect($setting->paymentSettingSources())
-                        ->filter(fn (array $source) => $source['source'] === 'env')
-                        ->keys()
-                        ->values()
-                        ->all(),
-                ],
-            );
-        }
-
         return redirect()
             ->route('settings.payments.edit')
-            ->with('success', 'Configuración de la pasarela de pago se guardó correctamente.');
+            ->with('success', 'Configuración de métodos de pago se guardó correctamente.');
     }
 }

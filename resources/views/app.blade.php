@@ -11,9 +11,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <meta name="theme-color" content="#4f46e5">
-    <meta name="author" content="Arya Dwi Putra">
-    <link rel="author" href="https://aryadwip.com">
+    @php
+        $hasSettings = \Illuminate\Support\Facades\Schema::hasTable('settings');
+        $brandName = ($hasSettings ? \App\Models\Setting::get('brand_app_name') : null) ?: config('app.name', 'Tienda');
+        $brandColor = $hasSettings ? \App\Models\Setting::get('brand_primary_color', '#0053E2') : '#0053E2';
+        $brandFavicon = $hasSettings ? \App\Models\Setting::get('brand_favicon') : null;
+    @endphp
+    <meta name="theme-color" content="{{ $brandColor }}">
     <script>
         (function () {
             var root = document.documentElement;
@@ -32,14 +36,11 @@
     </script>
     <meta name="robots" content="noindex, nofollow">
 
-    <link rel="manifest" href="/manifest.json">
-    <link rel="icon" href="/favicon.ico" sizes="48x48">
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
-    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png">
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+    @if ($brandFavicon)
+        <link rel="icon" href="{{ asset('storage/'.ltrim($brandFavicon, '/')) }}">
+    @endif
 
-    <title data-inertia>{{ config('app.name', 'Dikasir') }}</title>
+    <title data-inertia>{{ $brandName }}</title>
 
     <!-- Fonts - Preconnect for performance -->
     <link rel="preconnect" href="https://fonts.googleapis.com">

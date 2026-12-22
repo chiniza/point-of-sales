@@ -73,6 +73,14 @@ class Customer extends Model
             || strtoupper((string) $this->rfc) === 'XEXX010101000';
     }
 
+    /** Excluye Venta a Público (RFC genérico) de métricas de recurrentes/frecuencia/retención. */
+    public function scopeExcludeVentaPublico($query)
+    {
+        return $query->where(function ($q) {
+            $q->whereNull('rfc')->orWhereNotIn('rfc', ['XAXX010101000', 'XEXX010101000']);
+        });
+    }
+
     /** Solo clientes registrados (no Venta a Público/eventuales) pueden comprar a crédito. */
     public function allowsCredit(): bool
     {

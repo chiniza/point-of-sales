@@ -13,7 +13,7 @@ import { useTranslation } from "react-i18next";
  */
 export default function ThermalReceipt({
     transaction,
-    storeName = "Dikasir",
+    storeName = "Tienda",
     storeAddress = "",
     storePhone = "",
     storeEmail = "",
@@ -48,6 +48,8 @@ export default function ThermalReceipt({
     const paymentLabels = {
         cash: t("transactions.paymentMethods.cash").toUpperCase(),
         bank_transfer: t("receipt.bankTransfer").toUpperCase(),
+        card: "TARJETA",
+        mercado_pago: "MERCADO PAGO",
         midtrans: "MIDTRANS",
         xendit: "XENDIT",
         qris: "QRIS",
@@ -280,7 +282,7 @@ export default function ThermalReceipt({
  */
 export function ThermalReceipt58mm({
     transaction,
-    storeName = "Dikasir",
+    storeName = "Tienda",
     storePhone = "",
     storeEmail = "",
     storeWebsite = "",
@@ -289,6 +291,8 @@ export function ThermalReceipt58mm({
     const paymentLabels = {
         cash: t("transactions.paymentMethods.cash").toUpperCase(),
         bank_transfer: t("receipt.bankTransfer").toUpperCase(),
+        card: "TARJETA",
+        mercado_pago: "MERCADO PAGO",
         midtrans: "MIDTRANS",
         xendit: "XENDIT",
         qris: "QRIS",

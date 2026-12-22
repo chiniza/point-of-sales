@@ -24,6 +24,14 @@ class UpdateStoreProfileRequest extends FormRequest
             'store_npwp' => 'nullable|string|max:20',
             'store_nib' => 'nullable|string|max:30',
             'tax_default_rate' => 'nullable|numeric|min:0|max:100',
+            'brand_app_name' => 'nullable|string|max:80',
+            'brand_primary_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'brand_accent_color' => ['nullable', 'regex:/^#[0-9A-Fa-f]{6}$/'],
+            'brand_favicon' => 'nullable|image|mimes:jpeg,jpg,png,webp,gif,svg,ico|max:2048',
+            'brand_login_title' => 'nullable|string|max:120',
+            'brand_login_subtitle' => 'nullable|string|max:255',
+            'brand_ticket_header' => 'nullable|string|max:255',
+            'brand_ticket_footer' => 'nullable|string|max:255',
         ];
     }
 }

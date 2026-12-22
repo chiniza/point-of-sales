@@ -12,6 +12,12 @@ class TransactionTender extends Model
 
     public const METHOD_BANK_TRANSFER = 'bank_transfer';
 
+    public const METHOD_CARD = 'card';
+
+    public const METHOD_MERCADO_PAGO = 'mercado_pago';
+
+    // Métodos heredados de Indonesia: solo para leer ventas pasadas, ya no se ofrecen ni se aceptan en ventas nuevas.
+
     public const METHOD_MIDTRANS = 'midtrans';
 
     public const METHOD_XENDIT = 'xendit';
