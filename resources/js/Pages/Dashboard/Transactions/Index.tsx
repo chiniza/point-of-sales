@@ -48,6 +48,8 @@ export default function Index({
     loyaltyTierOptions = [],
     dineTables = [],
     dineSessions = [],
+    priceListPrices = {},
+    defaultPriceListId = null,
     offlineMasterData = { members: [], suppliers: [] },
 }) {
     const { t } = useTranslation();
@@ -57,7 +59,9 @@ export default function Index({
         flash,
         activeCashierShift,
         courierSettings,
-    } = usePage<{ courierSettings: { name: string | null; defaultFee: number } }>().props;
+        features,
+    } = usePage<{ courierSettings: { name: string | null; defaultFee: number }; features?: { restaurant?: boolean } }>().props;
+    const restaurant = !!features?.restaurant;
     const offlineScopeKey = `${auth?.user?.id ?? "guest"}:${activeCashierShift?.warehouse_id ?? "none"}`;
     const { can } = useAuthorization();
     const canOpenShift = can("cashier-shifts-open");
@@ -111,7 +115,9 @@ export default function Index({
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [isSearching] = useState(false);
-    const [selectedCustomer, setSelectedCustomer] = useState(null);
+    const [selectedCustomer, setSelectedCustomer] = useState(
+        () => customers.find((c) => c.rfc === "XAXX010101000") ?? null
+    );
     const [mobileView, setMobileView] = useState("products");
     const [numpadOpen, setNumpadOpen] = useState(false);
     const [showShortcuts, setShowShortcuts] = useState(false);
@@ -226,8 +232,22 @@ export default function Index({
         [activeCartItems]
     );
 
+    // Catálogo con la lista del cliente: asignación directa si tiene,
+    // si no la lista por defecto (Menudeo). El servidor recalcula al cobrar.
+    const pricedProducts = useMemo(() => {
+        const listId = selectedCustomer?.price_list_id ?? defaultPriceListId;
+        // Lista directa inactiva/inexistente: cae a la por defecto, igual que el servidor.
+        const prices = (listId && priceListPrices[listId]) ?? priceListPrices[defaultPriceListId] ?? {};
+        if (Object.keys(prices).length === 0) return products;
+        return products.map((product) =>
+            prices[product.id] != null && Number(prices[product.id]) !== Number(product.sell_price)
+                ? { ...product, sell_price: Number(prices[product.id]), pricing_badge: null }
+                : product
+        );
+    }, [products, priceListPrices, defaultPriceListId, selectedCustomer?.price_list_id]);
+
     const allProducts = useMemo(() => {
-        return products.filter((product) => {
+        return pricedProducts.filter((product) => {
             const matchesCategory =
                 normalizedSelectedCategory === null ||
                 Number(product.category_id) === normalizedSelectedCategory;
@@ -241,7 +261,7 @@ export default function Index({
                     .includes(searchQuery.toLowerCase());
             return matchesCategory && matchesSearch;
         });
-    }, [products, normalizedSelectedCategory, searchQuery]);
+    }, [pricedProducts, normalizedSelectedCategory, searchQuery]);
 
     if (!activeCashierShift) {
         return (
@@ -302,7 +322,7 @@ export default function Index({
                         <h2>{t("transactions.currentOrder")}</h2>
                         <p>{t("transactions.currentOrderHint")}</p>
                     </div>
-                    {dineTables.length > 0 && (
+                    {restaurant && dineTables.length > 0 && (
                         <div className="border-b border-slate-200 dark:border-slate-800 flex-shrink-0 p-3">
                             <TableSelector
                                 tables={dineTables}
@@ -401,7 +421,7 @@ export default function Index({
                 isCurrency={true}
             />
 
-            <ModifierModal
+            {restaurant && (<ModifierModal
                 show={Boolean(modifierTarget)}
                 product={modifierTarget?.product}
                 unit={modifierTarget?.unit}
@@ -409,7 +429,7 @@ export default function Index({
                 initialNote={modifierTarget?.note}
                 onClose={() => setModifierTarget(null)}
                 onConfirm={handleConfirmModifiers}
-            />
+            />)}
 
             <PosShortcutModal
                 open={showShortcuts}

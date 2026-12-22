@@ -64,7 +64,7 @@ class BankAccountController extends Controller
             event: 'bank_account.created',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: 'Rekening bank ditambahkan.',
+            description: 'Cuenta bancaria se agregó.',
             after: $this->bankAccountQuery->payload($bankAccount)
         );
 
@@ -102,7 +102,7 @@ class BankAccountController extends Controller
             event: 'bank_account.updated',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: 'Rekening bank diperbarui.',
+            description: 'Cuenta bancaria se actualizó.',
             before: $before,
             after: $this->bankAccountQuery->payload($bankAccount->fresh())
         );
@@ -119,7 +119,7 @@ class BankAccountController extends Controller
 
         if ($bankAccount->transactions()->exists()) {
             throw ValidationException::withMessages([
-                'bank_account' => 'Rekening bank tidak bisa dihapus karena sudah digunakan di transaksi.',
+                'bank_account' => 'La cuenta bancaria no se puede eliminar porque ya se usó en transacciones.',
             ]);
         }
 
@@ -134,7 +134,7 @@ class BankAccountController extends Controller
             event: 'bank_account.deleted',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: 'Rekening bank dihapus.',
+            description: 'Cuenta bancaria se eliminó.',
             before: $before
         );
 
@@ -155,7 +155,7 @@ class BankAccountController extends Controller
             event: 'bank_account.toggled',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: "Status rekening bank {$status}.",
+            description: "Estatus de la cuenta bancaria: {$status}.",
             before: $this->bankAccountQuery->payload($bankAccount),
             after: $this->bankAccountQuery->payload($bankAccount->fresh())
         );
@@ -191,8 +191,8 @@ class BankAccountController extends Controller
         $this->auditLogService->log(
             event: 'bank_account.reordered',
             module: 'bank_accounts',
-            auditable: ['target_label' => 'Bank Accounts'],
-            description: 'Urutan rekening bank diperbarui.',
+            auditable: ['target_label' => 'Cuentas bancarias'],
+            description: 'Orden de las cuentas bancarias se actualizó.',
             before: ['order' => $beforeOrder],
             after: ['order' => $afterOrder]
         );

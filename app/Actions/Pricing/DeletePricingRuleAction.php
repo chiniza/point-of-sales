@@ -23,7 +23,7 @@ class DeletePricingRuleAction
             event: 'pricing_rule.deleted',
             module: 'pricing_rules',
             auditable: $rule,
-            description: 'Rule promo/harga dihapus.',
+            description: 'Regla de promoción/precio se eliminó.',
             before: $before
         );
     }

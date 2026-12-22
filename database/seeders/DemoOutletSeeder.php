@@ -6,6 +6,14 @@ use App\Models\Outlet;
 use App\Models\Warehouse;
 use Illuminate\Database\Seeder;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class DemoOutletSeeder extends Seeder
 {
     /**
@@ -16,11 +24,11 @@ class DemoOutletSeeder extends Seeder
         $outlets = [
             [
                 'code' => 'PUSAT',
-                'name' => 'Dapur Pusat Cafeatrya',
+                'name' => 'Cocina central Cafeatrya',
                 'sales' => false,
                 'address' => 'Jl. Raya Tajurhalang No. 21, Tajurhalang, Kabupaten Bogor',
                 'phone' => '0251-8765432',
-                'warehouse' => ['code' => 'PUSAT', 'name' => 'Dapur & Gudang Pusat', 'type' => 'main'],
+                'warehouse' => ['code' => 'PUSAT', 'name' => 'Cocina y almacén central', 'type' => 'main'],
             ],
             [
                 'code' => 'TJH',
@@ -28,7 +36,7 @@ class DemoOutletSeeder extends Seeder
                 'sales' => true,
                 'address' => 'Jl. Raya Tajurhalang No. 21, Tajurhalang, Kabupaten Bogor',
                 'phone' => '0251-8765432',
-                'warehouse' => ['code' => 'WH-TJH', 'name' => 'Gudang Cafeatrya Tajurhalang', 'type' => 'branch'],
+                'warehouse' => ['code' => 'WH-TJH', 'name' => 'Almacén Cafeatrya Tajurhalang', 'type' => 'branch'],
             ],
             [
                 'code' => 'CBN',
@@ -36,7 +44,7 @@ class DemoOutletSeeder extends Seeder
                 'sales' => true,
                 'address' => 'Jl. Raya Cibinong No. 88, Cibinong, Kabupaten Bogor',
                 'phone' => '0251-8654321',
-                'warehouse' => ['code' => 'WH-CBN', 'name' => 'Gudang Cafeatrya Cibinong', 'type' => 'branch'],
+                'warehouse' => ['code' => 'WH-CBN', 'name' => 'Almacén Cafeatrya Cibinong', 'type' => 'branch'],
             ],
             [
                 'code' => 'BGT',
@@ -44,7 +52,7 @@ class DemoOutletSeeder extends Seeder
                 'sales' => true,
                 'address' => 'Jl. Pajajaran No. 45, Bogor Tengah, Kota Bogor',
                 'phone' => '0251-8321100',
-                'warehouse' => ['code' => 'WH-BGT', 'name' => 'Gudang Cafeatrya Bogor Tengah', 'type' => 'branch'],
+                'warehouse' => ['code' => 'WH-BGT', 'name' => 'Almacén Cafeatrya Bogor Tengah', 'type' => 'branch'],
             ],
         ];
 

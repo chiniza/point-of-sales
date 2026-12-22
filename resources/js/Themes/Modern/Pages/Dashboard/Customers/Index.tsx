@@ -52,9 +52,10 @@ function CustomerCard({ customer, canUpdate, canDelete, onDelete }) {
                         </h3>
                         <div className="mt-1 flex flex-wrap gap-1">
                             <Badge tone={customer.is_loyalty_member ? 'accent' : 'neutral'}>
-                                {customer.is_loyalty_member ? customer.loyalty_tier : 'non-member'}
+                                {customer.is_loyalty_member ? customer.loyalty_tier : t('customers.notMember')}
                             </Badge>
                             <Badge tone="neutral">{customer.loyalty_points || 0} poin</Badge>
+                            <Badge tone="neutral">{customer.price_list?.name || 'Menudeo'}</Badge>
                         </div>
                     </div>
                 </div>
@@ -211,6 +212,7 @@ export default function Index({ customers }) {
                                     <Table.Th className="w-10">{t('common.labels.no')}</Table.Th>
                                     <Table.Th>{t('customers.title')}</Table.Th>
                                     <Table.Th>{t('customers.loyalty')}</Table.Th>
+                                    <Table.Th>Lista de precios</Table.Th>
                                     <Table.Th>{t('customers.phoneTable')}</Table.Th>
                                     <Table.Th>{t('customers.address')}</Table.Th>
                                     <Table.Th></Table.Th>
@@ -245,12 +247,15 @@ export default function Index({ customers }) {
                                         <Table.Td>
                                             <div className="flex flex-col">
                                                 <span className="text-xs font-semibold text-[var(--m-accent-text)]">
-                                                    {customer.is_loyalty_member ? customer.loyalty_tier : 'non-member'}
+                                                    {customer.is_loyalty_member ? customer.loyalty_tier : t('customers.notMember')}
                                                 </span>
                                                 <span className="text-xs text-[var(--m-muted)]">
                                                     {customer.loyalty_points || 0} poin
                                                 </span>
                                             </div>
+                                        </Table.Td>
+                                        <Table.Td>
+                                            <span className="text-sm text-[var(--m-muted)]">{customer.price_list?.name || 'Menudeo'}</span>
                                         </Table.Td>
                                         <Table.Td>
                                             <span className="text-sm text-[var(--m-muted)]">{customer.no_telp || '-'}</span>

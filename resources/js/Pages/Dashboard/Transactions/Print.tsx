@@ -168,9 +168,10 @@ export default function Print({ transaction }) {
 
     const receiptData = useMemo(() => {
         const orderTypeLabels = {
-            in_store: "Di Tempat",
-            takeaway: "Bawa Pulang",
-            delivery: "Diantar",
+            in_store: t("status.inStore"),
+            takeaway: t("status.takeaway"),
+            delivery: t("status.delivery"),
+            dine_in: t("status.dineIn"),
         };
         const discountTotal =
             Number(transaction.discount || 0) +
@@ -190,7 +191,7 @@ export default function Print({ transaction }) {
                 orderTypeLabels[transaction.order_type] ?? transaction.order_type,
             items: items.map((item) => ({
                 qty: Number(item.qty),
-                name: item.product?.title ?? item.product?.name ?? "Item",
+                name: item.product?.title ?? item.product?.name ?? t("common.labels.item"),
                 price: Number(item.price),
             })),
             money: formatCurrency,
@@ -203,7 +204,7 @@ export default function Print({ transaction }) {
             cash_received: isNonCash ? null : Number(transaction.cash || 0),
             change: Number(transaction.change || 0),
             note: transaction.note,
-            footer: "Terima kasih!",
+            footer: t("receipt.thankYouExclaim"),
         };
     }, [
         store,
@@ -215,12 +216,13 @@ export default function Print({ transaction }) {
         voucherDiscountTotal,
         paymentMethodLabel,
         isNonCash,
+        t,
     ]);
 
     const openThermalFallback = async (popup) => {
         const target = popup || window.open("", "_blank", "width=400,height=600");
         if (!target) {
-            throw new Error("Popup print diblokir. Izinkan popup untuk mencetak struk.");
+            throw new Error(t("transactions.popupBlocked"));
         }
 
         try {

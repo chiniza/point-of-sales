@@ -135,7 +135,7 @@ export default function Login({ status, canResetPassword, canRegister, botGuard 
                                     type="button"
                                     variant="ghost"
                                     size="sm"
-                                    label={showPassword ? "Sembunyikan password" : "Tampilkan password"}
+                                    label={showPassword ? t("auth.confirmPassword.hidePassword") : t("auth.confirmPassword.showPassword")}
                                     onClick={() =>
                                         setShowPassword(!showPassword)
                                     }

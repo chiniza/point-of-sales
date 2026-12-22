@@ -71,7 +71,7 @@ class WebhookService
             'event' => WebhookEndpoint::EVENT_TEST,
             'created_at' => now()->toIso8601String(),
             'data' => [
-                'message' => 'Test webhook dari Dikasir.',
+                'message' => 'Webhook de prueba de Dikasir.',
                 'endpoint' => $endpoint->name,
             ],
         ];

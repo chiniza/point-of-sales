@@ -33,7 +33,7 @@ class StoreSetupRequest extends FormRequest
         if ($this->input('branch_mode') === 'multi') {
             $notPusat = static function (string $attribute, mixed $value, Closure $fail): void {
                 if (is_string($value) && strtoupper($value) === 'PUSAT') {
-                    $fail('The PUSAT code is reserved for the central outlet/warehouse.');
+                    $fail('El código PUSAT está reservado para la sucursal/almacén central.');
                 }
             };
 

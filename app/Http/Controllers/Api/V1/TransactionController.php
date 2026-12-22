@@ -72,7 +72,7 @@ class TransactionController extends Controller
         ]);
 
         if (! $transaction) {
-            return $this->notFound('Transaksi tidak ditemukan.');
+            return $this->notFound('Transacción no se encontró.');
         }
 
         $this->ensureTransactionAccess($request, $transaction);
@@ -89,7 +89,7 @@ class TransactionController extends Controller
         $transaction = $this->transactionIndexQuery->findByInvoice($invoice);
 
         if (! $transaction) {
-            return $this->notFound('Transaksi tidak ditemukan.');
+            return $this->notFound('Transacción no se encontró.');
         }
 
         $this->ensureTransactionAccess($request, $transaction);
@@ -109,13 +109,13 @@ class TransactionController extends Controller
         $transaction = $this->transactionIndexQuery->findByInvoice($invoice);
 
         if (! $transaction) {
-            return $this->notFound('Transaksi tidak ditemukan.');
+            return $this->notFound('Transacción no se encontró.');
         }
 
         $this->ensureTransactionAccess($request, $transaction);
 
         if (! filled($transaction->qr_string)) {
-            return $this->notFound('Transaksi ini tidak memiliki QR code.');
+            return $this->notFound('Esta transacción no tiene código QR.');
         }
 
         return $this->ok([
@@ -173,19 +173,19 @@ class TransactionController extends Controller
         $this->ensureTransactionAccess($request, $transaction);
 
         if ($transaction->payment_status === PaymentStatus::Paid) {
-            return $this->error('Transaksi sudah dibayar.', 422);
+            return $this->error('La transacción ya está pagada.', 422);
         }
 
         if ($transaction->payment_method !== 'bank_transfer') {
-            return $this->error('Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.', 422);
+            return $this->error('Solo se puede confirmar el pago de transacciones por transferencia bancaria.', 422);
         }
 
         if (! $transaction->bank_account_id) {
-            return $this->error('Transaksi transfer bank belum memiliki rekening tujuan.', 422);
+            return $this->error('La transacción por transferencia bancaria aún no tiene cuenta de destino.', 422);
         }
 
         if (! in_array($transaction->payment_status, [PaymentStatus::Pending, PaymentStatus::PendingApproval], true)) {
-            return $this->error('Status transaksi tidak dapat dikonfirmasi saat ini.', 422);
+            return $this->error('El estatus de la transacción no se puede confirmar en este momento.', 422);
         }
 
         $beforeStatus = $transaction->payment_status?->value;
@@ -197,7 +197,7 @@ class TransactionController extends Controller
             event: 'transaction.payment_confirmed',
             module: 'transactions',
             auditable: $transaction,
-            description: "Pembayaran untuk invoice {$transaction->invoice} dikonfirmasi.",
+            description: "Pago de la factura {$transaction->invoice} confirmado.",
             before: [
                 'invoice' => $transaction->invoice,
                 'payment_method' => $transaction->payment_method,
@@ -216,7 +216,7 @@ class TransactionController extends Controller
             ],
         );
 
-        return $this->ok($transaction->fresh(), "Pembayaran untuk invoice {$transaction->invoice} berhasil dikonfirmasi.");
+        return $this->ok($transaction->fresh(), "El pago de la factura {$transaction->invoice} se confirmó correctamente.");
     }
 
     protected function ensureTransactionAccess(Request $request, Transaction $transaction, string $ability = 'view'): void

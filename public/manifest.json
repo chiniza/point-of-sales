@@ -1,18 +1,38 @@
 {
-    "name": "Dikasir — Sistem Kasir untuk UMKM",
+    "name": "Dikasir — Punto de venta",
     "short_name": "Dikasir",
-    "description": "Sistem kasir online untuk UMKM",
+    "description": "Sistema de punto de venta para tu tienda",
     "start_url": "/",
     "display": "standalone",
     "background_color": "#ffffff",
     "theme_color": "#4f46e5",
     "orientation": "any",
     "icons": [
-        { "src": "/images/icon-192.png", "sizes": "192x192", "type": "image/png" },
-        { "src": "/images/icon-512.png", "sizes": "512x512", "type": "image/png" },
-        { "src": "/images/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-        { "src": "/favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+        {
+            "src": "/images/icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "/images/maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "/favicon.svg",
+            "sizes": "any",
+            "type": "image/svg+xml"
+        }
     ],
-    "categories": ["business", "finance"],
-    "lang": "id-ID"
+    "categories": [
+        "business",
+        "finance"
+    ],
+    "lang": "es-MX"
 }

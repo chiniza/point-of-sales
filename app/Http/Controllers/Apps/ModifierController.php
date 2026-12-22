@@ -38,11 +38,11 @@ class ModifierController extends Controller
             event: 'modifier_group.created',
             module: 'modifier_groups',
             auditable: $group,
-            description: 'Grup modifier baru dibuat.',
+            description: 'Grupo de modificadores nuevo se creó.',
             after: $this->groupAuditPayload($group->fresh()),
         );
 
-        return back()->with('success', 'Grup modifier berhasil ditambahkan.');
+        return back()->with('success', 'Grupo de modificadores se agregó correctamente.');
     }
 
     public function updateGroup(ModifierGroupRequest $request, ModifierGroup $modifierGroup)
@@ -55,12 +55,12 @@ class ModifierController extends Controller
             event: 'modifier_group.updated',
             module: 'modifier_groups',
             auditable: $modifierGroup,
-            description: 'Grup modifier diperbarui.',
+            description: 'Grupo de modificadores se actualizó.',
             before: $before,
             after: $this->groupAuditPayload($modifierGroup->fresh()),
         );
 
-        return back()->with('success', 'Grup modifier berhasil diperbarui.');
+        return back()->with('success', 'Grupo de modificadores se actualizó correctamente.');
     }
 
     public function destroyGroup(ModifierGroup $modifierGroup)
@@ -73,11 +73,11 @@ class ModifierController extends Controller
             event: 'modifier_group.deleted',
             module: 'modifier_groups',
             auditable: $modifierGroup,
-            description: 'Grup modifier dihapus.',
+            description: 'Grupo de modificadores se eliminó.',
             before: $before,
         );
 
-        return back()->with('success', 'Grup modifier berhasil dihapus.');
+        return back()->with('success', 'Grupo de modificadores se eliminó correctamente.');
     }
 
     public function storeOption(ModifierOptionRequest $request)
@@ -88,11 +88,11 @@ class ModifierController extends Controller
             event: 'modifier_option.created',
             module: 'modifier_options',
             auditable: $option,
-            description: 'Opsi modifier baru dibuat.',
+            description: 'Opción de modificador nueva se creó.',
             after: $this->optionAuditPayload($option->fresh()),
         );
 
-        return back()->with('success', 'Opsi modifier berhasil ditambahkan.');
+        return back()->with('success', 'Opción de modificador se agregó correctamente.');
     }
 
     public function updateOption(ModifierOptionRequest $request, Modifier $modifier)
@@ -105,12 +105,12 @@ class ModifierController extends Controller
             event: 'modifier_option.updated',
             module: 'modifier_options',
             auditable: $modifier,
-            description: 'Opsi modifier diperbarui.',
+            description: 'Opción de modificador se actualizó.',
             before: $before,
             after: $this->optionAuditPayload($modifier->fresh()),
         );
 
-        return back()->with('success', 'Opsi modifier berhasil diperbarui.');
+        return back()->with('success', 'Opción de modificador se actualizó correctamente.');
     }
 
     public function destroyOption(Modifier $modifier)
@@ -123,11 +123,11 @@ class ModifierController extends Controller
             event: 'modifier_option.deleted',
             module: 'modifier_options',
             auditable: $modifier,
-            description: 'Opsi modifier dihapus.',
+            description: 'Opción de modificador se eliminó.',
             before: $before,
         );
 
-        return back()->with('success', 'Opsi modifier berhasil dihapus.');
+        return back()->with('success', 'Opción de modificador se eliminó correctamente.');
     }
 
     private function groupAuditPayload(ModifierGroup $group): array

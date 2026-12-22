@@ -50,6 +50,9 @@ export type ProductEntity = {
     stock?: number;
     tax_type?: string;
     tax_rate?: number | string;
+    sat_clave_prod_serv?: string;
+    sat_clave_unidad?: string;
+    sat_objeto_imp?: string;
     min_stock?: number | string | null;
     max_stock?: number | string | null;
     is_composite?: boolean;

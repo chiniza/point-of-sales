@@ -222,7 +222,7 @@ export default function ProductPricingSection({
                         type="number"
                         value={data.tax_rate}
                         onChange={(e) => setData("tax_rate", e.target.value)}
-                        placeholder="11"
+                        placeholder="16"
                     />
                 </Field>
             </div>

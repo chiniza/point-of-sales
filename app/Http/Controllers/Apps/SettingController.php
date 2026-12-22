@@ -11,6 +11,8 @@ use App\Http\Requests\Settings\UpdateSalesTargetRequest;
 use App\Http\Requests\Settings\UpdateStoreProfileRequest;
 use App\Http\Requests\Settings\UpdateWhatsappSettingsRequest;
 use App\Models\Setting;
+use App\Models\User;
+use App\Services\SellerTargetService;
 use App\Services\AuditLogService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
@@ -32,15 +34,11 @@ class SettingController extends Controller
     /**
      * Show the target settings page
      */
-    public function target()
+    public function target(SellerTargetService $targets)
     {
-        $outlet = $this->outletAccessService->activeOutlet(request());
-        $settings = [
-            'monthly_sales_target' => Setting::getForOutlet('monthly_sales_target', $outlet, 0),
-        ];
-
+        // Meta mensual por vendedor, no global de tienda.
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Settings/Target'), [
-            'settings' => $settings,
+            'sellers' => $targets->progress(),
         ]);
     }
 
@@ -51,14 +49,11 @@ class SettingController extends Controller
     {
         $validated = $request->validated();
 
-        Setting::setForOutlet(
-            'monthly_sales_target',
-            $validated['monthly_sales_target'],
-            $this->outletAccessService->activeOutlet($request),
-            'Target penjualan bulanan'
-        );
+        foreach ($validated['targets'] as $target) {
+            User::whereKey($target['id'])->update(['monthly_sales_target' => $target['monthly_sales_target']]);
+        }
 
-        return back()->with('success', 'Target berhasil disimpan');
+        return back()->with('success', __('messages.commissions.targets_saved'));
     }
 
     /**
@@ -114,22 +109,22 @@ class SettingController extends Controller
             $logoChanged = true;
         }
 
-        Setting::setForOutlet('store_name', $validated['store_name'], $outlet, 'Nama toko');
-        Setting::setForOutlet('store_address', $validated['store_address'], $outlet, 'Alamat toko');
-        Setting::setForOutlet('store_phone', $validated['store_phone'] ?? null, $outlet, 'Telepon toko');
-        Setting::setForOutlet('store_email', $validated['store_email'] ?? null, $outlet, 'Email toko');
-        Setting::setForOutlet('store_website', $validated['store_website'] ?? null, $outlet, 'Website toko');
-        Setting::setForOutlet('store_city', $validated['store_city'] ?? null, $outlet, 'Kota/Kabupaten toko');
-        Setting::setForOutlet('store_logo', $logoPath, $outlet, 'Logo toko');
-        Setting::set('store_npwp', $validated['store_npwp'] ?? null, 'NPWP Toko');
-        Setting::set('store_nib', $validated['store_nib'] ?? null, 'NIB Toko');
+        Setting::setForOutlet('store_name', $validated['store_name'], $outlet, 'Nombre de la tienda');
+        Setting::setForOutlet('store_address', $validated['store_address'], $outlet, 'Dirección de la tienda');
+        Setting::setForOutlet('store_phone', $validated['store_phone'] ?? null, $outlet, 'Teléfono de la tienda');
+        Setting::setForOutlet('store_email', $validated['store_email'] ?? null, $outlet, 'Correo de la tienda');
+        Setting::setForOutlet('store_website', $validated['store_website'] ?? null, $outlet, 'Sitio web de la tienda');
+        Setting::setForOutlet('store_city', $validated['store_city'] ?? null, $outlet, 'Ciudad/municipio de la tienda');
+        Setting::setForOutlet('store_logo', $logoPath, $outlet, 'Logotipo de la tienda');
+        Setting::set('store_npwp', $validated['store_npwp'] ?? null, 'RFC de la tienda');
+        Setting::set('store_nib', $validated['store_nib'] ?? null, 'Registro empresarial de la tienda');
         Setting::set('tax_default_rate', $validated['tax_default_rate'] ?? null, 'Tasa de IVA por defecto (%)');
 
         $this->auditLogService->log(
             event: 'store.setting.updated',
             module: 'store_settings',
-            auditable: ['target_label' => 'Store Profile'],
-            description: 'Profil toko diperbarui.',
+            auditable: ['target_label' => 'Perfil de la tienda'],
+            description: 'Perfil de la tienda se actualizó.',
             before: $before,
             after: [
                 'store_name' => $validated['store_name'],
@@ -144,7 +139,7 @@ class SettingController extends Controller
             ],
         );
 
-        return back()->with('success', 'Profil toko berhasil diperbarui');
+        return back()->with('success', 'Perfil de la tienda se actualizó correctamente');
     }
 
     public function printer()
@@ -167,16 +162,16 @@ class SettingController extends Controller
         $outlet = $this->outletAccessService->activeOutlet($request);
         $validated = $request->validated();
 
-        Setting::setForOutlet('printer_auto_print', ! empty($validated['printer_auto_print']) ? '1' : '0', $outlet, 'Auto-print receipt setelah transaksi');
-        Setting::setForOutlet('printer_paper_size', $validated['printer_paper_size'], $outlet, 'Ukuran kertas printer thermal');
-        Setting::setForOutlet('printer_mode', $validated['printer_mode'], $outlet, 'Mode printer: usb (WebUSB) atau network (TCP/IP)');
+        Setting::setForOutlet('printer_auto_print', ! empty($validated['printer_auto_print']) ? '1' : '0', $outlet, 'Impresión automática del ticket después de la transacción');
+        Setting::setForOutlet('printer_paper_size', $validated['printer_paper_size'], $outlet, 'Tamaño de papel de la impresora térmica');
+        Setting::setForOutlet('printer_mode', $validated['printer_mode'], $outlet, 'Modo de impresora: USB (WebUSB) o red (TCP/IP)');
 
         if ($validated['printer_mode'] === 'network') {
-            Setting::setForOutlet('printer_host', $validated['printer_host'], $outlet, 'Host/IP printer jaringan');
-            Setting::setForOutlet('printer_port', $validated['printer_port'] ?? 9100, $outlet, 'Port printer jaringan (default 9100)');
+            Setting::setForOutlet('printer_host', $validated['printer_host'], $outlet, 'Host/IP de la impresora de red');
+            Setting::setForOutlet('printer_port', $validated['printer_port'] ?? 9100, $outlet, 'Puerto de la impresora de red (predeterminado: 9100)');
         }
 
-        return back()->with('success', 'Pengaturan printer disimpan.');
+        return back()->with('success', 'Configuración de impresora se guardó.');
     }
 
     public function courier()
@@ -196,10 +191,10 @@ class SettingController extends Controller
         $outlet = $this->outletAccessService->activeOutlet($request);
         $validated = $request->validated();
 
-        Setting::setForOutlet('courier_name', $validated['courier_name'] ?? null, $outlet, 'Nama kurir pengiriman');
-        Setting::setForOutlet('courier_default_fee', $validated['courier_default_fee'] ?? 0, $outlet, 'Ongkir default saat order Diantar');
+        Setting::setForOutlet('courier_name', $validated['courier_name'] ?? null, $outlet, 'Nombre del mensajero de entrega');
+        Setting::setForOutlet('courier_default_fee', $validated['courier_default_fee'] ?? 0, $outlet, 'Costo de envío predeterminado para pedidos a domicilio');
 
-        return back()->with('success', 'Pengaturan kurir disimpan.');
+        return back()->with('success', 'Configuración de mensajería se guardó.');
     }
 
     public function loyalty()
@@ -230,13 +225,13 @@ class SettingController extends Controller
         $this->auditLogService->log(
             event: 'loyalty.setting.updated',
             module: 'loyalty_settings',
-            auditable: ['target_label' => 'Loyalty Settings'],
-            description: 'Pengaturan loyalty diperbarui.',
+            auditable: ['target_label' => 'Configuración de lealtad'],
+            description: 'Configuración de lealtad se actualizó.',
             before: $before,
             after: $this->loyaltyService->settingsPayload()
         );
 
-        return back()->with('success', 'Pengaturan loyalty berhasil disimpan');
+        return back()->with('success', 'Configuración de lealtad se guardó correctamente');
     }
 
     public function whatsapp()
@@ -267,12 +262,12 @@ class SettingController extends Controller
         $outlet = $this->outletAccessService->activeOutlet($request);
         $validated = $request->validated();
 
-        Setting::setForOutlet('wa_service_url', $validated['wa_service_url'] ?? '', $outlet, 'URL service WhatsApp');
-        Setting::setForOutlet('wa_enabled', ($validated['wa_enabled'] ?? false) ? '1' : '0', $outlet, 'WhatsApp gateway aktif');
-        Setting::setForOutlet('wa_auto_reminder', ($validated['wa_auto_reminder'] ?? false) ? '1' : '0', $outlet, 'Auto-kirim reminder via WA');
-        Setting::setForOutlet('wa_auto_invoice', ($validated['wa_auto_invoice'] ?? false) ? '1' : '0', $outlet, 'Auto-kirim invoice via WA');
+        Setting::setForOutlet('wa_service_url', $validated['wa_service_url'] ?? '', $outlet, 'URL del servicio de WhatsApp');
+        Setting::setForOutlet('wa_enabled', ($validated['wa_enabled'] ?? false) ? '1' : '0', $outlet, 'Pasarela de WhatsApp activa');
+        Setting::setForOutlet('wa_auto_reminder', ($validated['wa_auto_reminder'] ?? false) ? '1' : '0', $outlet, 'Envío automático de recordatorio por WhatsApp');
+        Setting::setForOutlet('wa_auto_invoice', ($validated['wa_auto_invoice'] ?? false) ? '1' : '0', $outlet, 'Envío automático de factura por WhatsApp');
 
-        return back()->with('success', 'Pengaturan WhatsApp disimpan.');
+        return back()->with('success', 'Configuración de WhatsApp se guardó.');
     }
 
     public function testWhatsapp(SendWhatsappTestRequest $request)
@@ -281,7 +276,7 @@ class SettingController extends Controller
 
         $sent = $this->whatsAppService->send(
             $request->validated('target'),
-            'Test pesan dari Point of Sales — '.config('app.url'),
+            'Mensaje de prueba de Point of Sales — '.config('app.url'),
             $outlet
         );
 

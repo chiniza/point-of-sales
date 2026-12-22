@@ -19,10 +19,18 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class SampleDataSeeder extends Seeder
 {
     /**
-     * Share of a product's central stock that each outlet carries on the shelf.
+     * Parte de la existencia central de un producto que cada sucursal tiene en anaquel.
      */
     private const OUTLET_STOCK_FACTOR = [
         'WH-TJH' => 0.5,
@@ -37,14 +45,14 @@ class SampleDataSeeder extends Seeder
             ->keyBy('code');
 
         if ($warehouses->count() < 4) {
-            $this->command?->warn('Skipping SampleDataSeeder because demo warehouses are missing.');
+            $this->command?->warn('Se omite SampleDataSeeder porque faltan los almacenes demo.');
 
             return;
         }
 
         $this->prepareStorage();
 
-        $this->command?->info('Seeding Cafeatrya menu, customers, and transactions...');
+        $this->command?->info('Sembrando menú, clientes y transacciones de Cafeatrya...');
 
         $customers = $this->seedCustomers();
         $suppliers = $this->seedSuppliers();
@@ -59,7 +67,7 @@ class SampleDataSeeder extends Seeder
         $this->seedReceivables($customers);
         $this->seedPayables($suppliers);
 
-        $this->command?->info('  - Menu: '.$products->count().' produk, '.$categories->count().' kategori F&B.');
+        $this->command?->info('  - Menu: '.$products->count().' productos, '.$categories->count().' categorías de alimentos y bebidas.');
     }
 
     private function prepareStorage(): void
@@ -77,7 +85,7 @@ class SampleDataSeeder extends Seeder
         $source = database_path('seeders/assets/menu/'.$file.'.jpg');
 
         if (! is_file($source)) {
-            $this->command?->warn('  - Missing demo photo: '.$file.'.jpg');
+            $this->command?->warn('  - Falta la foto demo: '.$file.'.jpg');
 
             return null;
         }
@@ -149,13 +157,13 @@ class SampleDataSeeder extends Seeder
     private function seedCategories()
     {
         $rows = [
-            'coffee' => ['name' => 'Coffee', 'description' => 'Espresso based dan manual brew dari biji arabika Gayo serta robusta Puncak.'],
-            'non-coffee' => ['name' => 'Non-Coffee', 'description' => 'Matcha, cokelat, teh, dan minuman segar tanpa kopi.'],
-            'makanan-ringan' => ['name' => 'Makanan Ringan', 'description' => 'Pastry, gorengan, dan camilan pendamping kopi.'],
-            'makanan-berat' => ['name' => 'Makanan Berat', 'description' => 'Nasi, mie, ayam, pasta, dan sandwich porsi kenyang.'],
-            'dessert' => ['name' => 'Dessert', 'description' => 'Kue dan hidangan penutup rumahan.'],
-            'bahan-baku' => ['name' => 'Bahan Baku', 'description' => 'Biji kopi, susu, sirup, bahan dapur, dan kemasan operasional.'],
-            'retail' => ['name' => 'Retail', 'description' => 'Produk siap bawa pulang: biji kopi, tumbler, dan merchandise.'],
+            'coffee' => ['name' => 'Café', 'description' => 'Espresso y métodos manuales con grano arábica de Gayo y robusta de Puncak.'],
+            'non-coffee' => ['name' => 'Sin café', 'description' => 'Matcha, chocolate, té y bebidas frescas sin café.'],
+            'makanan-ringan' => ['name' => 'Antojitos', 'description' => 'Repostería, frituras y bocadillos para acompañar el café.'],
+            'makanan-berat' => ['name' => 'Platillos fuertes', 'description' => 'Arroz, fideos, pollo, pasta y sándwiches en porción completa.'],
+            'dessert' => ['name' => 'Postres', 'description' => 'Pasteles y postres caseros.'],
+            'bahan-baku' => ['name' => 'Materia prima', 'description' => 'Café en grano, leche, jarabes, insumos de cocina y empaques operativos.'],
+            'retail' => ['name' => 'Venta al menudeo', 'description' => 'Productos para llevar: café en grano, termos y mercancía.'],
         ];
 
         $categories = collect();
@@ -341,7 +349,7 @@ class SampleDataSeeder extends Seeder
         $barista2 = User::where('email', 'barista2@gmail.com')->first();
 
         if (! $cashier || ! $barista || ! $barista2) {
-            $this->command?->warn('  - Demo cashier accounts are missing, skipping transactions.');
+            $this->command?->warn('  - Faltan las cuentas de cajero demo; se omiten las transacciones.');
 
             return;
         }
@@ -518,7 +526,7 @@ class SampleDataSeeder extends Seeder
             paymentStatus: 'partial',
         );
 
-        $this->command?->info('  - 14 transaksi demo tersebar di 3 outlet.');
+        $this->command?->info('  - 14 transacciones demo repartidas en 3 sucursales.');
     }
 
     /**

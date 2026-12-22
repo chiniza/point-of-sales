@@ -8,9 +8,9 @@ use Illuminate\Support\Facades\DB;
 
 class InventoryReconcileCommand extends Command
 {
-    protected $signature = 'inventory:reconcile {--fix : Set products.stock to the sum of per-warehouse stock}';
+    protected $signature = 'inventory:reconcile {--fix : Ajusta products.stock a la suma de la existencia por almacén}';
 
-    protected $description = 'Compare legacy products.stock against the per-warehouse pivot total and report (or fix) mismatches';
+    protected $description = 'Compara products.stock heredado contra el total pivote por almacén y reporta (o corrige) las diferencias';
 
     public function handle(): int
     {
@@ -24,16 +24,16 @@ class InventoryReconcileCommand extends Command
         $mismatches = $rows->filter(fn ($row) => (int) $row->stock !== (int) $row->pivot_total);
 
         if ($mismatches->isEmpty()) {
-            $this->info('Inventory is consistent (products.stock matches per-warehouse totals).');
+            $this->info('El inventario es consistente (products.stock coincide con los totales por almacén).');
 
             return self::SUCCESS;
         }
 
-        $this->warn("Found {$mismatches->count()} product(s) where products.stock differs from the per-warehouse total.");
+        $this->warn("Se encontraron {$mismatches->count()} producto(s) donde products.stock difiere del total por almacén.");
 
         foreach ($mismatches as $row) {
             $this->line(sprintf(
-                '  #%d %s — products.stock: %d, pivot total: %d',
+                '  #%d %s — products.stock: %d, total pivote: %d',
                 $row->id,
                 $row->title,
                 (int) $row->stock,
@@ -42,7 +42,7 @@ class InventoryReconcileCommand extends Command
         }
 
         if (! $this->option('fix')) {
-            $this->info('Run with --fix to align products.stock to the pivot totals.');
+            $this->info('Ejecuta con --fix para alinear products.stock a los totales pivote.');
 
             return self::SUCCESS;
         }
@@ -53,7 +53,7 @@ class InventoryReconcileCommand extends Command
             }
         });
 
-        $this->info('Fixed: products.stock aligned to per-warehouse totals.');
+        $this->info('Corregido: products.stock alineado a los totales por almacén.');
 
         return self::SUCCESS;
     }

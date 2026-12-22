@@ -40,7 +40,7 @@ class StockTransferService
 
         if ($data['source_warehouse_id'] === $data['destination_warehouse_id']) {
             throw ValidationException::withMessages([
-                'destination_warehouse_id' => 'Gudang asal dan tujuan harus berbeda.',
+                'destination_warehouse_id' => 'El almacén de origen y el de destino deben ser diferentes.',
             ]);
         }
 
@@ -68,7 +68,7 @@ class StockTransferService
                     event: 'stock_transfer.created',
                     module: 'stock',
                     auditable: $transfer,
-                    description: 'Transfer stok '.$transfer->document_number.' dibuat.',
+                    description: 'Traspaso de existencia '.$transfer->document_number.' se creó.',
                     after: [
                         'document_number' => $transfer->document_number,
                         'source_warehouse_id' => $transfer->source_warehouse_id,
@@ -95,7 +95,7 @@ class StockTransferService
 
             if (! $transfer->isDraft()) {
                 throw ValidationException::withMessages([
-                    'transfer' => 'Hanya transfer dengan status draft yang bisa dikirim.',
+                    'transfer' => 'Solo se pueden enviar traspasos en estatus borrador.',
                 ]);
             }
 
@@ -112,7 +112,7 @@ class StockTransferService
                 $available = $pw ? (int) $pw->stock : 0;
                 if ($available < $item->qty) {
                     throw ValidationException::withMessages([
-                        'transfer' => "Stok {$item->product->title} tidak mencukupi di gudang asal (tersedia: {$available}).",
+                        'transfer' => "Existencia {$item->product->title} es insuficiente en almacén de origen (disponible: {$available}).",
                     ]);
                 }
 
@@ -131,7 +131,7 @@ class StockTransferService
                     qty: $item->qty,
                     stockBefore: $available,
                     stockAfter: $stockAfter,
-                    notes: 'Transfer ke '.$transfer->destinationWarehouse->code,
+                    notes: 'Traspaso a '.$transfer->destinationWarehouse->code,
                     userId: $userId,
                 );
             }
@@ -144,7 +144,7 @@ class StockTransferService
                 event: 'stock_transfer.sent',
                 module: 'stock',
                 auditable: $transfer,
-                description: 'Transfer stok '.$transfer->document_number.' dikirim.',
+                description: 'Traspaso de existencia '.$transfer->document_number.' se envió.',
                 before: ['status' => $before->status?->value],
                 after: ['status' => 'in_transit'],
                 meta: ['stock_transfer_id' => $transfer->id],
@@ -161,7 +161,7 @@ class StockTransferService
 
             if (! $transfer->isInTransit()) {
                 throw ValidationException::withMessages([
-                    'transfer' => 'Hanya transfer dengan status in_transit yang bisa diterima.',
+                    'transfer' => 'Solo se pueden recibir traspasos en estatus en tránsito.',
                 ]);
             }
 
@@ -190,7 +190,7 @@ class StockTransferService
                     qty: $item->qty,
                     stockBefore: $stockBefore,
                     stockAfter: (int) $product->stock,
-                    notes: 'Transfer dari '.$transfer->sourceWarehouse->code,
+                    notes: 'Traspaso desde '.$transfer->sourceWarehouse->code,
                     userId: $userId,
                 );
             }
@@ -204,7 +204,7 @@ class StockTransferService
                 event: 'stock_transfer.received',
                 module: 'stock',
                 auditable: $transfer,
-                description: 'Transfer stok '.$transfer->document_number.' diterima.',
+                description: 'Traspaso de existencia '.$transfer->document_number.' se recibió.',
                 before: ['status' => $before->status?->value],
                 after: ['status' => 'completed'],
                 meta: ['stock_transfer_id' => $transfer->id],
@@ -221,7 +221,7 @@ class StockTransferService
 
             if (! in_array($transfer->status, [DocumentStatus::Draft, DocumentStatus::InTransit], true)) {
                 throw ValidationException::withMessages([
-                    'transfer' => 'Hanya transfer draft atau in_transit yang bisa dibatalkan.',
+                    'transfer' => 'Solo se pueden cancelar traspasos en borrador o en tránsito.',
                 ]);
             }
 
@@ -251,7 +251,7 @@ class StockTransferService
                 event: 'stock_transfer.cancelled',
                 module: 'stock',
                 auditable: $transfer,
-                description: 'Transfer stok '.$transfer->document_number.' dibatalkan.'.($returnStock ? ' Stok dikembalikan ke gudang asal.' : ''),
+                description: 'Traspaso de existencia '.$transfer->document_number.' se canceló.'.($returnStock ? ' La existencia se devolvió al almacén de origen.' : ''),
                 before: ['status' => $before->status?->value],
                 after: ['status' => 'cancelled'],
                 meta: ['stock_transfer_id' => $transfer->id],

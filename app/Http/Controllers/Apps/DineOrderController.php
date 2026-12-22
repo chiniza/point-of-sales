@@ -29,7 +29,7 @@ class DineOrderController extends Controller
         $this->dineOrderQuery->ensureOutletAccess($request, $dineOrder);
         $this->service->accept($dineOrder);
 
-        return back()->with('success', 'Pesanan diterima dan siap diproses di kasir.');
+        return back()->with('success', 'Pedido recibido y listo para procesarse en caja.');
     }
 
     public function reject(Request $request, DineOrder $dineOrder)
@@ -37,6 +37,6 @@ class DineOrderController extends Controller
         $this->dineOrderQuery->ensureOutletAccess($request, $dineOrder);
         $this->service->reject($dineOrder, $request->input('reason'));
 
-        return back()->with('success', 'Pesanan ditolak.');
+        return back()->with('success', 'Pedido se rechazó.');
     }
 }

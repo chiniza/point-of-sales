@@ -94,7 +94,7 @@ export default function Features() {
                                 <div className="aspect-[16/10] overflow-hidden border-b border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-900">
                                     <img
                                         src={visual.screenshot}
-                                        alt={`Screenshot ${mod.title}`}
+                                        alt={t("pages.features.screenshotAlt", { title: mod.title })}
                                         className="w-full h-full object-cover object-top"
                                         loading="lazy"
                                     />

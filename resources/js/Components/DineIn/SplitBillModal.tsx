@@ -49,7 +49,7 @@ export default function SplitBillModal({ show, bill, onClose }) {
     };
 
     return (
-        <Modal open={show} onClose={onClose} title={`Split Bill ${bill?.sequence ?? ""}`} size="lg">
+        <Modal open={show} onClose={onClose} title={t("dineIn.splitBill", { sequence: bill?.sequence ?? "" })} size="lg">
             <div className="space-y-2">
                 {items.map((item) => (
                     <label

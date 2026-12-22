@@ -48,6 +48,7 @@ class SharedProps
         return [
             'auth' => $this->auth($user, $activeShift, $activeOutlet, $availableOutlets),
             'appearance' => Appearance::for($user),
+            'features' => ['restaurant' => (bool) config('features.restaurant')],
             'appearanceThemes' => Appearance::presets('themes'),
             'locale' => $this->locale(),
             'lowStockNotifications' => $user ? $this->lowStockNotifications($user, $warehouseIds, $includeLegacy) : [],
@@ -189,8 +190,8 @@ class SharedProps
 
                 return [
                     'id' => $item->id,
-                    'title' => "Piutang: {$item->invoice}",
-                    'subtitle' => 'Sisa '.number_format($remaining, 0, ',', '.'),
+                    'title' => "Cuenta por cobrar: {$item->invoice}",
+                    'subtitle' => 'Saldo: $'.number_format($remaining, 0, '.', ','),
                     'time' => optional($item->due_date)->diffForHumans(),
                     'status' => $item->status?->value,
                     'aging_bucket' => $item->aging_bucket,
@@ -212,8 +213,8 @@ class SharedProps
 
                 return [
                     'id' => $item->id,
-                    'title' => "Hutang: {$item->document_number}",
-                    'subtitle' => 'Sisa '.number_format($remaining, 0, ',', '.'),
+                    'title' => "Cuenta por pagar: {$item->document_number}",
+                    'subtitle' => 'Saldo: $'.number_format($remaining, 0, '.', ','),
                     'time' => optional($item->due_date)->diffForHumans(),
                     'status' => $item->status?->value,
                     'aging_bucket' => $item->aging_bucket,

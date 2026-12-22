@@ -8,27 +8,27 @@ use Illuminate\Support\Facades\Schema;
 
 class AuditOutletCommand extends Command
 {
-    protected $signature = 'outlet:audit {--strict : Exit with failure when rollout invariants are not clean}';
+    protected $signature = 'outlet:audit {--strict : Termina con error cuando las invariantes de despliegue no estén limpias}';
 
-    protected $description = 'Report outlet, warehouse, assignment, legacy-location, and stock data without changing it';
+    protected $description = 'Reporta datos de sucursales, almacenes, asignaciones, ubicaciones heredadas y existencia sin cambiarlos';
 
     public function handle(): int
     {
         if (! Schema::hasTable('outlets') || ! Schema::hasTable('warehouses')) {
-            $this->warn('Outlet schema is not installed. Run migrations first.');
+            $this->warn('El esquema de sucursales no está instalado. Ejecuta primero las migraciones.');
 
             return self::SUCCESS;
         }
 
-        $this->info('Outlet data audit (read-only)');
-        $this->line('Outlets: '.DB::table('outlets')->count());
-        $this->line('Active outlets: '.DB::table('outlets')->where('is_active', true)->count());
-        $this->line('Sales-enabled outlets: '.DB::table('outlets')->where('is_sales_enabled', true)->count());
-        $this->line('Warehouses: '.DB::table('warehouses')->count());
+        $this->info('Auditoría de datos de sucursales (solo lectura)');
+        $this->line('Sucursales: '.DB::table('outlets')->count());
+        $this->line('Sucursales activas: '.DB::table('outlets')->where('is_active', true)->count());
+        $this->line('Sucursales con ventas activadas: '.DB::table('outlets')->where('is_sales_enabled', true)->count());
+        $this->line('Almacenes: '.DB::table('warehouses')->count());
         $warehousesWithoutOutlet = DB::table('warehouses')->whereNull('outlet_id')->count();
-        $this->line('Warehouses without outlet: '.$warehousesWithoutOutlet);
+        $this->line('Almacenes sin sucursal: '.$warehousesWithoutOutlet);
         $issues = $warehousesWithoutOutlet > 0
-            ? ["{$warehousesWithoutOutlet} warehouses without outlet"]
+            ? ["{$warehousesWithoutOutlet} almacenes sin sucursal"]
             : [];
         if (Schema::hasTable('users') && Schema::hasTable('user_outlets')) {
             $usersWithoutAssignment = DB::table('users')
@@ -36,13 +36,13 @@ class AuditOutletCommand extends Command
                     ->from('user_outlets')
                     ->whereColumn('user_outlets.user_id', 'users.id'))
                 ->count();
-            $this->line('Users without outlet assignment: '.$usersWithoutAssignment);
+            $this->line('Usuarios sin sucursal asignada: '.$usersWithoutAssignment);
             if ($usersWithoutAssignment > 0) {
-                $issues[] = "{$usersWithoutAssignment} users without outlet assignment";
+                $issues[] = "{$usersWithoutAssignment} usuarios sin sucursal asignada";
             }
         }
         if (Schema::hasTable('cashier_shifts')) {
-            $this->line('Open shifts: '.DB::table('cashier_shifts')->where('status', 'open')->count());
+            $this->line('Turnos abiertos: '.DB::table('cashier_shifts')->where('status', 'open')->count());
         }
 
         $issues = array_merge(
@@ -54,7 +54,7 @@ class AuditOutletCommand extends Command
         );
 
         if ($this->option('strict') && $issues !== []) {
-            $this->error('Strict audit failed: '.implode('; ', $issues));
+            $this->error('La auditoría estricta falló: '.implode('; ', $issues));
 
             return self::FAILURE;
         }
@@ -77,9 +77,9 @@ class AuditOutletCommand extends Command
         ] as $table) {
             if (Schema::hasTable($table) && Schema::hasColumn($table, 'warehouse_id')) {
                 $count = DB::table($table)->whereNull('warehouse_id')->count();
-                $this->line("{$table} without warehouse: {$count}");
+                $this->line("{$table} sin almacén: {$count}");
                 if ($count > 0) {
-                    $issues[] = "{$table} has {$count} legacy rows";
+                    $issues[] = "{$table} tiene {$count} filas heredadas";
                 }
             }
         }
@@ -101,9 +101,9 @@ class AuditOutletCommand extends Command
             ->havingRaw('products.stock <> pivot_total')
             ->count();
 
-        $this->line("Product stock mismatches: {$mismatches}");
+        $this->line("Diferencias de existencia de productos: {$mismatches}");
 
-        return $mismatches > 0 ? ["{$mismatches} product stock mismatches"] : [];
+        return $mismatches > 0 ? ["{$mismatches} diferencias de existencia de productos"] : [];
     }
 
     private function auditSettings(): array
@@ -116,7 +116,7 @@ class AuditOutletCommand extends Command
 
             $global = DB::table($table)->whereNull('outlet_id')->count();
             $scoped = DB::table($table)->whereNotNull('outlet_id')->count();
-            $this->line("{$table}: {$global} global, {$scoped} outlet-scoped");
+            $this->line("{$table}: {$global} globales, {$scoped} por sucursal");
         }
 
         return $issues;
@@ -128,19 +128,19 @@ class AuditOutletCommand extends Command
         if (! $pusat) {
             // Single-outlet installs (setup single mode) have no PUSAT.
             if (DB::table('outlets')->count() > 1) {
-                $this->warn('PUSAT outlet not found.');
+                $this->warn('Sucursal PUSAT no encontrada.');
 
-                return ['PUSAT outlet not found'];
+                return ['Sucursal PUSAT no encontrada'];
             }
 
-            $this->line('PUSAT outlet not found (single-outlet install).');
+            $this->line('Sucursal PUSAT no encontrada (instalación de una sola sucursal).');
 
             return [];
         }
 
-        $this->line('PUSAT sales enabled: '.((int) $pusat->is_sales_enabled ? 'yes' : 'no'));
-        $this->line('PUSAT warehouses: '.DB::table('warehouses')->where('outlet_id', $pusat->id)->count());
+        $this->line('Ventas activadas en PUSAT: '.((int) $pusat->is_sales_enabled ? 'sí' : 'no'));
+        $this->line('Almacenes de PUSAT: '.DB::table('warehouses')->where('outlet_id', $pusat->id)->count());
 
-        return $pusat->is_sales_enabled ? ['PUSAT is sales-enabled'] : [];
+        return $pusat->is_sales_enabled ? ['PUSAT tiene las ventas activadas'] : [];
     }
 }

@@ -76,7 +76,7 @@ class DineOrderController extends Controller
 
             // ponytail: a non-stocked menu item has no inventory gate; composites always consume their components
             if (($product->is_composite || $product->tracksStock()) && $available < $baseQty) {
-                return back()->with('error', "Stok {$product->title} tidak mencukupi (tersedia: {$available}).");
+                return back()->with('error', "Existencia {$product->title} es insuficiente (disponible: {$available}).");
             }
 
             $preview = $previews->get($product->id);
@@ -138,7 +138,7 @@ class DineOrderController extends Controller
 
         return redirect()
             ->route('dine-order.status', $order->access_token)
-            ->with('success', 'Pesanan berhasil dikirim.');
+            ->with('success', 'Pedido se envió correctamente.');
     }
 
     /**
@@ -154,7 +154,7 @@ class DineOrderController extends Controller
 
         if (! $setting) {
             return redirect()->route('dine.menu', $order->table?->token ?? '')
-                ->with('error', 'Gateway pembayaran belum dikonfigurasi.');
+                ->with('error', 'La pasarela de pago aún no está configurada.');
         }
 
         $hasOnlineGateway = $setting->isGatewayReady(PaymentSetting::GATEWAY_MIDTRANS)
@@ -162,7 +162,7 @@ class DineOrderController extends Controller
 
         if (! $hasOnlineGateway) {
             return redirect()->route('dine.menu', $order->table?->token ?? '')
-                ->with('error', 'Gateway pembayaran belum dikonfigurasi.');
+                ->with('error', 'La pasarela de pago aún no está configurada.');
         }
 
         $transaction = Transaction::make([
@@ -219,7 +219,7 @@ class DineOrderController extends Controller
             ->where('is_active', true)
             ->firstOrFail();
 
-        $storeName = Setting::getForOutlet('store_name', $order->table?->area?->outlet, 'Restoran');
+        $storeName = Setting::getForOutlet('store_name', $order->table?->area?->outlet, 'Restaurante');
 
         return Inertia::render('Public/DineOrderStatus', [
             'order' => $order,
@@ -238,12 +238,12 @@ class DineOrderController extends Controller
             ->first(['id', 'status', 'payment_option', 'payment_status', 'payment_url', 'subtotal', 'item_count', 'updated_at']);
 
         if (! $order) {
-            return response()->json(['message' => 'Pesanan tidak ditemukan.'], 404);
+            return response()->json(['message' => 'Pedido no se encontró.'], 404);
         }
 
         // ponytail: the URL token is the only auth factor — poll access is bounded by a 24h window and a rate limit on the route
         if ($order->updated_at->lt(now()->subHours(24))) {
-            return response()->json(['message' => 'Pesanan sudah kedaluwarsa.'], 410);
+            return response()->json(['message' => 'El pedido ya venció.'], 410);
         }
 
         return response()->json(['order' => $order]);

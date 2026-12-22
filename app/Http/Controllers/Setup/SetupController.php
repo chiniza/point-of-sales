@@ -19,7 +19,6 @@ use Inertia\Response;
 class SetupController extends Controller
 {
     public const BUSINESS_TYPES = [
-        'food' => ['food', 'beverages', 'snacks', 'coffeeTea'],
         'retail' => ['general', 'electronics', 'homeSupplies', 'beauty'],
         'grocery' => ['staples', 'produce', 'meatSeafood', 'snacks'],
         'fashion' => ['clothing', 'shoes', 'bags', 'accessories'],
@@ -75,7 +74,7 @@ class SetupController extends Controller
                 $warehouse = Warehouse::create([
                     'outlet_id' => $outlet->id,
                     'code' => 'WH-UTM',
-                    'name' => 'Gudang '.$outlet->name,
+                    'name' => 'Almacén '.$outlet->name,
                     'type' => 'main',
                     'is_active' => true,
                     'sort_order' => 0,
@@ -130,7 +129,7 @@ class SetupController extends Controller
                     Warehouse::create([
                         'outlet_id' => $branchOutlet->id,
                         'code' => strtoupper($branch['warehouse_code'] ?? 'WH-'.$branchOutlet->code),
-                        'name' => $branch['warehouse_name'] ?? 'Gudang '.$branchOutlet->name,
+                        'name' => $branch['warehouse_name'] ?? 'Almacén '.$branchOutlet->name,
                         'type' => 'branch',
                         'is_active' => true,
                         'sort_order' => $i + 1,
@@ -155,12 +154,12 @@ class SetupController extends Controller
             ] as $key => $value) {
                 Setting::set($key, $value);
             }
-            Setting::set('app_setup_completed', true, 'Penanda wizard setup awal sudah diselesaikan');
+            Setting::set('app_setup_completed', true, 'Marca de configuración inicial completada');
         });
 
         if ($request->file('store_logo')) {
             $path = $request->file('store_logo')->store('store', 'public');
-            Setting::set('store_logo', $path, 'Logo toko');
+            Setting::set('store_logo', $path, 'Logotipo de la tienda');
         }
 
         // Halaman login membaca flash `status` (lihat AuthenticatedSessionController),

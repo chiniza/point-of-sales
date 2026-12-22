@@ -81,7 +81,7 @@ class CartController extends Controller
         $shift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
 
         if (! $shift) {
-            return $this->error('Shift kasir belum dibuka.', 422);
+            return $this->error('El turno de caja aún no se ha abierto.', 422);
         }
 
         $warehouseId = $shift->warehouse_id;
@@ -89,7 +89,7 @@ class CartController extends Controller
         $product = Product::find($validated['product_id']);
 
         if (! $product) {
-            return $this->notFound('Produk tidak ditemukan.');
+            return $this->notFound('Producto no se encontró.');
         }
 
         $snapshot = $this->modifierService->selectionSnapshot($product, $validated['modifier_ids'] ?? []);
@@ -103,7 +103,7 @@ class CartController extends Controller
                 $needed = (float) $component->pivot->qty * $validated['qty'];
                 $avail = (int) ($component->warehouses()->where('warehouse_id', $warehouseId)->first()?->pivot->stock ?? 0);
                 if ($avail < $needed) {
-                    return $this->error("Stok {$component->title} tidak mencukupi.", 422);
+                    return $this->error("Existencia {$component->title} es insuficiente.", 422);
                 }
             }
             $sellPrice = (int) $product->components->sum(fn ($c) => $c->sell_price * (float) $c->pivot->qty);
@@ -113,7 +113,7 @@ class CartController extends Controller
             $unitId = isset($validated['unit_id']) ? (int) $validated['unit_id'] : $product->baseUnit()?->id;
 
             if (isset($validated['unit_id']) && ! $product->units()->whereKey($unitId)->exists()) {
-                return $this->error('Satuan tidak valid untuk produk ini.', 422);
+                return $this->error('La unidad no es válida para este producto.', 422);
             }
 
             if ($product->tracksStock()) {
@@ -124,7 +124,7 @@ class CartController extends Controller
                     : (int) $product->stock;
 
                 if ($availableStock < $baseQty) {
-                    return $this->error("Stok tidak mencukupi. Tersedia: {$availableStock}", 422);
+                    return $this->error("Existencia es insuficiente. Disponible: {$availableStock}", 422);
                 }
             }
 
@@ -164,7 +164,7 @@ class CartController extends Controller
 
         return $this->ok(
             new CartResource($cart->load('product', 'unit', 'modifiers')),
-            'Produk ditambahkan ke keranjang'
+            'Producto agregado al carrito'
         );
     }
 
@@ -173,13 +173,13 @@ class CartController extends Controller
         $validated = $request->validated();
 
         if ($cart->cashier_id !== $request->user()->id) {
-            return $this->forbidden('Bukan keranjang milik Anda.');
+            return $this->forbidden('No es tu carrito.');
         }
 
         $shift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
 
         if (! $shift) {
-            return $this->error('Shift kasir belum dibuka.', 422);
+            return $this->error('El turno de caja aún no se ha abierto.', 422);
         }
 
         $warehouseId = $shift->warehouse_id;
@@ -203,7 +203,7 @@ class CartController extends Controller
                 : (int) $product->stock;
 
             if ($availableStock < $baseQty) {
-                return $this->error("Stok tidak mencukupi. Tersedia: {$availableStock}", 422);
+                return $this->error("Existencia es insuficiente. Disponible: {$availableStock}", 422);
             }
         }
 
@@ -215,13 +215,13 @@ class CartController extends Controller
         $cart->price = ($baseUnitPrice + $modifierDelta) * $validated['qty'];
         $cart->save();
 
-        return $this->ok(new CartResource($cart->load('product', 'unit', 'modifiers')), 'Keranjang diperbarui');
+        return $this->ok(new CartResource($cart->load('product', 'unit', 'modifiers')), 'Carrito se actualizó');
     }
 
     public function removeFromCart(Request $request, Cart $cart): JsonResponse
     {
         if ($cart->cashier_id !== $request->user()->id) {
-            return $this->forbidden('Bukan keranjang milik Anda.');
+            return $this->forbidden('No es tu carrito.');
         }
 
         $cart->delete();
@@ -233,7 +233,7 @@ class CartController extends Controller
     {
         Cart::where('cashier_id', $request->user()->id)->active()->delete();
 
-        return $this->ok(null, 'Keranjang dikosongkan');
+        return $this->ok(null, 'Carrito se vació');
     }
 
     public function holdCart(HoldCartRequest $request): JsonResponse
@@ -244,11 +244,11 @@ class CartController extends Controller
         $activeCarts = Cart::where('cashier_id', $userId)->active()->get();
 
         if ($activeCarts->isEmpty()) {
-            return $this->error('Keranjang kosong, tidak ada yang bisa ditahan.', 422);
+            return $this->error('El carrito está vacío; no hay nada que poner en espera.', 422);
         }
 
         $holdId = 'HOLD-'.strtoupper(Str::random(10));
-        $label = $validated['label'] ?? 'Transaksi '.now()->format('H:i');
+        $label = $validated['label'] ?? 'Transacción '.now()->format('H:i');
 
         Cart::where('cashier_id', $userId)->active()->update([
             'hold_id' => $holdId,
@@ -256,7 +256,7 @@ class CartController extends Controller
             'held_at' => now(),
         ]);
 
-        return $this->ok(['hold_id' => $holdId, 'label' => $label], 'Transaksi ditahan');
+        return $this->ok(['hold_id' => $holdId, 'label' => $label], 'Transacción en espera');
     }
 
     public function heldCarts(Request $request): JsonResponse
@@ -288,12 +288,12 @@ class CartController extends Controller
 
         $activeCount = Cart::where('cashier_id', $userId)->active()->count();
         if ($activeCount > 0) {
-            return $this->error('Selesaikan atau tahan transaksi aktif terlebih dahulu.', 422);
+            return $this->error('Completa o pon en espera la transacción activa primero.', 422);
         }
 
         $held = Cart::where('cashier_id', $userId)->forHold($holdId)->get();
         if ($held->isEmpty()) {
-            return $this->notFound('Transaksi ditahan tidak ditemukan.');
+            return $this->notFound('Transacción en espera no se encontró.');
         }
 
         Cart::where('cashier_id', $userId)->forHold($holdId)->update([
@@ -302,7 +302,7 @@ class CartController extends Controller
             'held_at' => null,
         ]);
 
-        return $this->ok(null, 'Transaksi dilanjutkan');
+        return $this->ok(null, 'Transacción se retomó');
     }
 
     public function deleteHold(Request $request, string $holdId): JsonResponse
@@ -310,7 +310,7 @@ class CartController extends Controller
         $deleted = Cart::where('cashier_id', $request->user()->id)->forHold($holdId)->delete();
 
         if ($deleted === 0) {
-            return $this->notFound('Transaksi ditahan tidak ditemukan.');
+            return $this->notFound('Transacción en espera no se encontró.');
         }
 
         return $this->noContent();

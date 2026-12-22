@@ -42,7 +42,8 @@
         "titleAccent": "Gratis & Open Source",
         "desc": "Dikasir adalah aplikasi point of sale lengkap untuk warung, toko, dan UMKM Indonesia — multi-warehouse, PPN, loyalty & CRM, WhatsApp gateway, hingga offline mode. Self-hosted, data 100% milik Anda.",
         "ctaStar": "Star di GitHub",
-        "ctaDemo": "Coba Demo"
+        "ctaDemo": "Coba Demo",
+        "previewAlt": "Preview POS Dikasir"
     },
     "stats": {
         "stars": "GitHub Stars",
@@ -348,7 +349,8 @@
                     ]
                 }
             ],
-            "moreItems": "+{{count}} lainnya"
+            "moreItems": "+{{count}} lainnya",
+            "screenshotAlt": "Screenshot {{title}}"
         },
         "docs": {
             "badge": "Dokumentasi",

@@ -23,6 +23,7 @@ export default function Edit({ customer }) {
         districts = [],
         villages = [],
         tierOptions = [],
+        priceLists = [],
     } = usePage<{
         errors: Record<string, string>;
         provinces: GeoEntity[];
@@ -30,6 +31,7 @@ export default function Edit({ customer }) {
         districts: GeoEntity[];
         villages: GeoEntity[];
         tierOptions: TierOption[];
+        priceLists: Array<{ id: number; name: string; is_active: boolean }>;
     }>().props;
 
     const { data, setData, post, processing } = useForm({
@@ -39,6 +41,7 @@ export default function Edit({ customer }) {
         address: customer.address,
         is_loyalty_member: Boolean(customer.is_loyalty_member),
         loyalty_tier: customer.loyalty_tier || 'regular',
+        price_list_id: customer.price_list_id || '',
         province_id: customer.province_id || '',
         regency_id: customer.regency_id || '',
         district_id: customer.district_id || '',
@@ -198,6 +201,18 @@ export default function Edit({ customer }) {
                                 </Field>
                             )}
                         </div>
+
+                        <Field label="Lista de precios" error={errors.price_list_id}>
+                            <Select value={data.price_list_id} onChange={(event) => setData('price_list_id', event.target.value)}>
+                                <option value="">Sin lista (Menudeo)</option>
+                                {priceLists.map((list) => (
+                                    <option key={list.id} value={list.id}>
+                                        {list.name}
+                                        {list.is_active ? '' : ' (inactiva)'}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
 
                         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                             <Field label={t('customers.province')} error={errors.province_id}>

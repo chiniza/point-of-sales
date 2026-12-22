@@ -57,7 +57,7 @@ class MemberController extends Controller
             event: 'member.created',
             module: 'members',
             auditable: $member,
-            description: 'Member baru dibuat.',
+            description: 'Miembro nuevo se creó.',
             after: $this->auditPayload($member->fresh()),
         );
 
@@ -108,7 +108,7 @@ class MemberController extends Controller
             event: 'member.updated',
             module: 'members',
             auditable: $member,
-            description: 'Data member diperbarui.',
+            description: 'Datos del miembro se actualizaron.',
             before: $before,
             after: $this->auditPayload($member->fresh()),
         );

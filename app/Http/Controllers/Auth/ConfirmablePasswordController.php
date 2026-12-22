@@ -40,7 +40,7 @@ class ConfirmablePasswordController extends Controller
                 event: 'auth.password_confirmation_failed',
                 module: 'auth',
                 auditable: $request->user(),
-                description: 'Konfirmasi password untuk aksi sensitif gagal.',
+                description: 'La confirmación de contraseña para la acción sensible falló.',
                 meta: [
                     'severity' => 'warning',
                     'route' => $request->route()?->getName(),
@@ -61,7 +61,7 @@ class ConfirmablePasswordController extends Controller
             event: 'auth.password_confirmed',
             module: 'auth',
             auditable: $request->user(),
-            description: 'Password berhasil dikonfirmasi ulang.',
+            description: 'La contraseña se volvió a confirmar correctamente.',
             meta: [
                 'severity' => 'info',
                 'route' => $request->route()?->getName(),
@@ -72,7 +72,7 @@ class ConfirmablePasswordController extends Controller
             event: 'security.privileged_action_confirmed',
             module: 'security',
             auditable: $request->user(),
-            description: 'Aksi sensitif diotorisasi setelah konfirmasi password.',
+            description: 'Acción sensible autorizada tras confirmar la contraseña.',
             meta: [
                 'severity' => 'high',
                 'challenge' => $challenge,

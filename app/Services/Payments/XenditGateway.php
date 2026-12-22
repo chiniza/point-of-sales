@@ -29,7 +29,7 @@ class XenditGateway
     private function createInvoiceRequest(Transaction $transaction, array $config, ?array $channels = null, ?int $amount = null, ?string $externalId = null): array
     {
         if (! ($config['enabled'] ?? false)) {
-            throw new PaymentGatewayException('Xendit tidak aktif atau belum dikonfigurasi.');
+            throw new PaymentGatewayException('Xendit no está activo o aún no está configurado.');
         }
 
         $customer = $transaction->customer;
@@ -37,9 +37,9 @@ class XenditGateway
         $payload = [
             'external_id' => $externalId ?? $transaction->invoice,
             'amount' => $amount ?? (int) $transaction->grand_total,
-            'description' => 'Pembayaran transaksi #'.$transaction->invoice,
+            'description' => 'Pago de la transacción #'.$transaction->invoice,
             'customer' => [
-                'given_names' => optional($customer)->name ?? 'Customer',
+                'given_names' => optional($customer)->name ?? 'Cliente',
                 'email' => optional($customer)->email ?? config('mail.from.address'),
                 'mobile_number' => optional($customer)->no_telp,
             ],
@@ -55,7 +55,7 @@ class XenditGateway
 
         if ($response->failed()) {
             throw new PaymentGatewayException(
-                'Xendit error: '.$response->json('message', $response->body())
+                'Error de Xendit: '.$response->json('message', $response->body())
             );
         }
 

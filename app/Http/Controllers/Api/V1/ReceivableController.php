@@ -137,7 +137,7 @@ class ReceivableController extends Controller
             'payment' => $payment->fresh(),
             'pending_approval' => $payment->isPending(),
             'receivable' => $payment->receivable?->fresh(),
-        ], $payment->isPending() ? 'Menunggu persetujuan' : 'OK', $payment->isPending() ? 202 : 200);
+        ], $payment->isPending() ? 'En espera de aprobación' : 'OK', $payment->isPending() ? 202 : 200);
     }
 
     /**

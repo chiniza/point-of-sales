@@ -11,19 +11,33 @@ use Maatwebsite\Excel\Concerns\WithValidation;
 
 class CustomersImport implements ToModel, WithBatchInserts, WithChunkReading, WithHeadingRow, WithValidation
 {
+    /** Encabezados en español (plantilla actual) y legacy en indonesio. */
+    private function val(array $row, string ...$keys): mixed
+    {
+        foreach ($keys as $key) {
+            if (isset($row[$key]) && $row[$key] !== '') {
+                return $row[$key];
+            }
+        }
+
+        return null;
+    }
+
     public function model(array $row)
     {
         return new Customer([
-            'name' => $row['nama'],
-            'no_telp' => $row['telepon'] ?? null,
-            'address' => $row['alamat'] ?? null,
+            'name' => $this->val($row, 'nombre', 'nama'),
+            'no_telp' => $this->val($row, 'telefono', 'telepon'),
+            'address' => $this->val($row, 'direccion', 'alamat'),
         ]);
     }
 
     public function rules(): array
     {
         return [
-            'nama' => ['required', 'string', 'max:255'],
+            'nombre' => ['required_without:nama', 'nullable', 'string', 'max:255'],
+            'nama' => ['required_without:nombre', 'nullable', 'string', 'max:255'],
+            'telefono' => ['nullable', 'string', 'max:20'],
             'telepon' => ['nullable', 'string', 'max:20'],
         ];
     }
@@ -31,7 +45,8 @@ class CustomersImport implements ToModel, WithBatchInserts, WithChunkReading, Wi
     public function customValidationMessages()
     {
         return [
-            'nama.required' => 'Nama customer wajib diisi.',
+            'nombre.required_without' => 'El nombre del cliente debe completarse.',
+            'nama.required_without' => 'El nombre del cliente debe completarse.',
         ];
     }
 

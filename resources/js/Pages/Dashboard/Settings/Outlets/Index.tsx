@@ -552,14 +552,11 @@ export default function Outlets({ outlets = [] }) {
                                 <Select
                                     value={warehouseForm.type}
                                     onChange={(event) => updateWarehouseField("type", event.target.value)}
-                                    disabled={editingWarehouse?.type === "main"}
                                     className="h-11"
                                 >
-                                    {editingWarehouse?.type === "main" && (
-                                        <option value="main">
-                                            {t("settings.warehouse.types.main")}
-                                        </option>
-                                    )}
+                                    <option value="main">
+                                        {t("settings.warehouse.types.main")}
+                                    </option>
                                     <option value="branch">
                                         {t("settings.warehouse.types.branch")}
                                     </option>

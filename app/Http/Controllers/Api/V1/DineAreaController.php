@@ -69,7 +69,7 @@ class DineAreaController extends Controller
         abort_unless($this->dineAreaQuery->owns($request->user(), $dineArea), 404);
 
         if ($dineArea->tables()->exists()) {
-            return $this->error('Area memiliki meja. Hapus atau pindahkan meja terlebih dahulu.', 422);
+            return $this->error('El área tiene mesas. Elimina o traslada las mesas primero.', 422);
         }
 
         $dineArea->delete();

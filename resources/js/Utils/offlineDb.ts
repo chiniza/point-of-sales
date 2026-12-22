@@ -1,4 +1,5 @@
 import { openDB } from "idb";
+import i18n from "@/i18n";
 
 const DB_NAME = "pos-offline";
 const DB_VERSION = 4;
@@ -173,7 +174,7 @@ export async function getPendingTransactions(scopeKey = null) {
             return row.status === "syncing" &&
                 Number.isFinite(lastAttempt) &&
                 lastAttempt < staleSyncCutoff
-                ? { ...row, status: "failed", last_error: "Sync sebelumnya terhenti." }
+                ? { ...row, status: "failed", last_error: i18n.t("transactions.queue.syncInterrupted") }
                 : row;
         })
         // Null scope is a legacy v1 row. Keep it visible so an upgrade cannot
@@ -196,7 +197,7 @@ export async function getQueueRecords(scopeKey = null) {
     return rows.filter((row) => !["synced", "duplicate"].includes(row.status));
 }
 
-/** Reset a record for a fresh automatic attempt (manual "Coba lagi"). */
+/** Reset a record for a fresh automatic attempt (manual "Reintentar"). */
 export async function retryQueueRecord(id) {
     await updatePendingTransaction(id, {
         status: "pending",
@@ -211,7 +212,7 @@ export async function discardQueueRecord(id) {
     return removePendingTransaction(id);
 }
 
-/** Replace a queued record's payload (conflict resolution "override qty"). */
+/** Replace a queued record's payload (resolución de conflicto "cambiar cantidad"). */
 export async function overrideQueueData(id, data) {
     await updatePendingTransaction(id, { data });
 }

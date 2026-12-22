@@ -61,6 +61,7 @@ use App\Http\Controllers\Public\PublicPortalController;
 use App\Http\Controllers\Reports\AdvancedSalesInsightsController;
 use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\SalesReportController;
+use App\Http\Controllers\Reports\CommissionReportController;
 use App\Http\Controllers\Setup\SetupController;
 use App\Models\Setting;
 use App\Services\GitHubRepositoryService;
@@ -490,86 +491,94 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     // reports
     Route::get('/reports/sales', [SalesReportController::class, 'index'])->middleware('permission:reports-access')->name('reports.sales.index');
     Route::get('/reports/profits', [ProfitReportController::class, 'index'])->middleware('permission:profits-access')->name('reports.profits.index');
+    Route::get('/reports/commissions', [CommissionReportController::class, 'index'])->middleware('permission:commissions-access')->name('reports.commissions.index');
+    Route::post('/reports/commissions/transactions/{transaction}', [CommissionReportController::class, 'updateSale'])->middleware('permission:commissions-update')->name('reports.commissions.sale');
+    Route::post('/reports/commissions/rates', [CommissionReportController::class, 'updateRates'])->middleware('permission:commissions-update')->name('reports.commissions.rates');
     Route::get('/reports/insights', [AdvancedSalesInsightsController::class, 'index'])->middleware('permission:reports-access')->name('reports.insights.index');
 
     // aging & reminders
     Route::get('/aging', [AgingController::class, 'index'])->middleware('permission:receivables-access')->name('aging.index');
 
-    // dine-in areas
-    Route::resource('/dine-areas', DineAreaController::class)
-        ->middleware('permission:dine-tables-access')
-        ->except(['create', 'edit', 'show']);
+    // Restaurante (mesas/dine-in/cocina/modificadores): apagado en TMHC.
+    if (config('features.restaurant')) {
+        // dine-in areas
+        Route::resource('/dine-areas', DineAreaController::class)
+            ->middleware('permission:dine-tables-access')
+            ->except(['create', 'edit', 'show']);
 
-    // dine-in tables
-    Route::get('/dine-tables', [DineTableController::class, 'index'])->middleware('permission:dine-tables-access')->name('dine-tables.index');
-    Route::post('/dine-tables', [DineTableController::class, 'store'])->middleware('permission:dine-tables-create')->name('dine-tables.store');
-    Route::patch('/dine-tables/{dineTable}', [DineTableController::class, 'update'])->middleware('permission:dine-tables-update')->name('dine-tables.update');
-    Route::delete('/dine-tables/{dineTable}', [DineTableController::class, 'destroy'])->middleware('permission:dine-tables-delete')->name('dine-tables.destroy');
-    Route::get('/dine-tables/{dineTable}/qr', [DineTableController::class, 'qr'])->middleware('permission:dine-tables-access')->name('dine-tables.qr');
+        // dine-in tables
+        Route::get('/dine-tables', [DineTableController::class, 'index'])->middleware('permission:dine-tables-access')->name('dine-tables.index');
+        Route::post('/dine-tables', [DineTableController::class, 'store'])->middleware('permission:dine-tables-create')->name('dine-tables.store');
+        Route::patch('/dine-tables/{dineTable}', [DineTableController::class, 'update'])->middleware('permission:dine-tables-update')->name('dine-tables.update');
+        Route::delete('/dine-tables/{dineTable}', [DineTableController::class, 'destroy'])->middleware('permission:dine-tables-delete')->name('dine-tables.destroy');
+        Route::get('/dine-tables/{dineTable}/qr', [DineTableController::class, 'qr'])->middleware('permission:dine-tables-access')->name('dine-tables.qr');
 
-    // dine-in orders
-    Route::get('/dine-orders', [App\Http\Controllers\Apps\DineOrderController::class, 'index'])->middleware('permission:dine-orders-access')->name('dine-orders.index');
-    Route::post('/dine-orders/{dineOrder}/accept', [App\Http\Controllers\Apps\DineOrderController::class, 'accept'])->middleware('permission:dine-orders-process')->name('dine-orders.accept');
-    Route::post('/dine-orders/{dineOrder}/reject', [App\Http\Controllers\Apps\DineOrderController::class, 'reject'])->middleware('permission:dine-orders-process')->name('dine-orders.reject');
+        // dine-in orders
+        Route::get('/dine-orders', [App\Http\Controllers\Apps\DineOrderController::class, 'index'])->middleware('permission:dine-orders-access')->name('dine-orders.index');
+        Route::post('/dine-orders/{dineOrder}/accept', [App\Http\Controllers\Apps\DineOrderController::class, 'accept'])->middleware('permission:dine-orders-process')->name('dine-orders.accept');
+        Route::post('/dine-orders/{dineOrder}/reject', [App\Http\Controllers\Apps\DineOrderController::class, 'reject'])->middleware('permission:dine-orders-process')->name('dine-orders.reject');
 
-    // dine-in sessions & bills
-    Route::post('/dine-tables/{dineTable}/sessions', [DineSessionController::class, 'open'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-sessions.store');
-    Route::post('/dine-sessions/{dineSession}/close', [DineSessionController::class, 'close'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-sessions.close');
-    Route::post('/dine-sessions/{dineSession}/move', [DineSessionController::class, 'move'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-sessions.move');
-    Route::post('/dine-sessions/{dineSession}/merge', [DineSessionController::class, 'merge'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-sessions.merge');
+        // dine-in sessions & bills
+        Route::post('/dine-tables/{dineTable}/sessions', [DineSessionController::class, 'open'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-sessions.store');
+        Route::post('/dine-sessions/{dineSession}/close', [DineSessionController::class, 'close'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-sessions.close');
+        Route::post('/dine-sessions/{dineSession}/move', [DineSessionController::class, 'move'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-sessions.move');
+        Route::post('/dine-sessions/{dineSession}/merge', [DineSessionController::class, 'merge'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-sessions.merge');
 
-    Route::post('/dine-bills/{dineBill}/submit-cart', [DineBillController::class, 'submitCart'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-bills.submit-cart');
-    Route::delete('/dine-bills/{dineBill}/items/{dineOrderItem}', [DineBillController::class, 'voidItem'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-bills.void-item');
-    Route::post('/dine-bills/{dineBill}/split', [DineBillController::class, 'split'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-bills.split');
-    Route::post('/dine-bills/{dineBill}/settle', [DineBillController::class, 'settle'])
-        ->middleware('permission:dine-bills-process')
-        ->name('dine-bills.settle');
+        Route::post('/dine-bills/{dineBill}/submit-cart', [DineBillController::class, 'submitCart'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-bills.submit-cart');
+        Route::delete('/dine-bills/{dineBill}/items/{dineOrderItem}', [DineBillController::class, 'voidItem'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-bills.void-item');
+        Route::post('/dine-bills/{dineBill}/split', [DineBillController::class, 'split'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-bills.split');
+        Route::post('/dine-bills/{dineBill}/settle', [DineBillController::class, 'settle'])
+            ->middleware('permission:dine-bills-process')
+            ->name('dine-bills.settle');
 
-    // kitchen display
-    Route::get('/kitchen', [KitchenController::class, 'index'])->middleware('permission:kitchen-access')->name('kitchen.index');
-    Route::get('/kitchen/board', [KitchenController::class, 'board'])->middleware('permission:kitchen-access')->name('kitchen.board');
-    Route::patch('/kitchen/items/{kitchenTicketItem}/status', [KitchenController::class, 'updateItemStatus'])->middleware('permission:kitchen-process')->name('kitchen.items.status');
-    Route::post('/kitchen/tickets/{kitchenTicket}/cooking', [KitchenController::class, 'ticketCooking'])->middleware('permission:kitchen-process')->name('kitchen.tickets.cooking');
-    Route::post('/kitchen/tickets/{kitchenTicket}/ready', [KitchenController::class, 'ticketReady'])->middleware('permission:kitchen-process')->name('kitchen.tickets.ready');
-    Route::post('/kitchen/tickets/{kitchenTicket}/clear', [KitchenController::class, 'clearTicket'])->middleware('permission:kitchen-process')->name('kitchen.tickets.clear');
-    Route::post('/kitchen/settings', [KitchenController::class, 'updateSettings'])->middleware('permission:kitchen-manage')->name('kitchen.settings');
-    Route::get('/kitchen/stations', [KitchenStationController::class, 'index'])->middleware('permission:kitchen-manage')->name('kitchen.stations.index');
-    Route::post('/kitchen/stations', [KitchenStationController::class, 'store'])->middleware('permission:kitchen-manage')->name('kitchen.stations.store');
-    Route::patch('/kitchen/stations/{kitchenStation}', [KitchenStationController::class, 'update'])->middleware('permission:kitchen-manage')->name('kitchen.stations.update');
-    Route::delete('/kitchen/stations/{kitchenStation}', [KitchenStationController::class, 'destroy'])->middleware('permission:kitchen-manage')->name('kitchen.stations.destroy');
+        // kitchen display
+        Route::get('/kitchen', [KitchenController::class, 'index'])->middleware('permission:kitchen-access')->name('kitchen.index');
+        Route::get('/kitchen/board', [KitchenController::class, 'board'])->middleware('permission:kitchen-access')->name('kitchen.board');
+        Route::patch('/kitchen/items/{kitchenTicketItem}/status', [KitchenController::class, 'updateItemStatus'])->middleware('permission:kitchen-process')->name('kitchen.items.status');
+        Route::post('/kitchen/tickets/{kitchenTicket}/cooking', [KitchenController::class, 'ticketCooking'])->middleware('permission:kitchen-process')->name('kitchen.tickets.cooking');
+        Route::post('/kitchen/tickets/{kitchenTicket}/ready', [KitchenController::class, 'ticketReady'])->middleware('permission:kitchen-process')->name('kitchen.tickets.ready');
+        Route::post('/kitchen/tickets/{kitchenTicket}/clear', [KitchenController::class, 'clearTicket'])->middleware('permission:kitchen-process')->name('kitchen.tickets.clear');
+        Route::post('/kitchen/settings', [KitchenController::class, 'updateSettings'])->middleware('permission:kitchen-manage')->name('kitchen.settings');
+        Route::get('/kitchen/stations', [KitchenStationController::class, 'index'])->middleware('permission:kitchen-manage')->name('kitchen.stations.index');
+        Route::post('/kitchen/stations', [KitchenStationController::class, 'store'])->middleware('permission:kitchen-manage')->name('kitchen.stations.store');
+        Route::patch('/kitchen/stations/{kitchenStation}', [KitchenStationController::class, 'update'])->middleware('permission:kitchen-manage')->name('kitchen.stations.update');
+        Route::delete('/kitchen/stations/{kitchenStation}', [KitchenStationController::class, 'destroy'])->middleware('permission:kitchen-manage')->name('kitchen.stations.destroy');
 
-    // modifier library
-    Route::get('/modifiers', [ModifierController::class, 'index'])->middleware('permission:modifiers-access')->name('modifiers.index');
-    Route::post('/modifiers/groups', [ModifierController::class, 'storeGroup'])->middleware('permission:modifiers-create')->name('modifiers.groups.store');
-    Route::patch('/modifiers/groups/{modifierGroup}', [ModifierController::class, 'updateGroup'])->middleware('permission:modifiers-edit')->name('modifiers.groups.update');
-    Route::delete('/modifiers/groups/{modifierGroup}', [ModifierController::class, 'destroyGroup'])->middleware('permission:modifiers-delete')->name('modifiers.groups.destroy');
-    Route::post('/modifiers/options', [ModifierController::class, 'storeOption'])->middleware('permission:modifiers-create')->name('modifiers.options.store');
-    Route::patch('/modifiers/options/{modifier}', [ModifierController::class, 'updateOption'])->middleware('permission:modifiers-edit')->name('modifiers.options.update');
-    Route::delete('/modifiers/options/{modifier}', [ModifierController::class, 'destroyOption'])->middleware('permission:modifiers-delete')->name('modifiers.options.destroy');
+        // modifier library
+        Route::get('/modifiers', [ModifierController::class, 'index'])->middleware('permission:modifiers-access')->name('modifiers.index');
+        Route::post('/modifiers/groups', [ModifierController::class, 'storeGroup'])->middleware('permission:modifiers-create')->name('modifiers.groups.store');
+        Route::patch('/modifiers/groups/{modifierGroup}', [ModifierController::class, 'updateGroup'])->middleware('permission:modifiers-edit')->name('modifiers.groups.update');
+        Route::delete('/modifiers/groups/{modifierGroup}', [ModifierController::class, 'destroyGroup'])->middleware('permission:modifiers-delete')->name('modifiers.groups.destroy');
+        Route::post('/modifiers/options', [ModifierController::class, 'storeOption'])->middleware('permission:modifiers-create')->name('modifiers.options.store');
+        Route::patch('/modifiers/options/{modifier}', [ModifierController::class, 'updateOption'])->middleware('permission:modifiers-edit')->name('modifiers.options.update');
+        Route::delete('/modifiers/options/{modifier}', [ModifierController::class, 'destroyOption'])->middleware('permission:modifiers-delete')->name('modifiers.options.destroy');
+    }
 
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// dine-in public routes
+// dine-in public routes (restaurante, apagado en TMHC)
+if (config('features.restaurant')) {
 Route::get('/dine/{token}', [DineMenuController::class, 'show'])->name('dine.menu');
 Route::post('/dine/{token}/order', [DineOrderController::class, 'store'])->name('dine-order.store');
 Route::get('/dine-order/{accessToken}', [DineOrderController::class, 'status'])->name('dine-order.status');
 Route::get('/dine-order/{accessToken}/check', [DineOrderController::class, 'statusCheck'])->middleware('throttle:30,1')->name('dine-order.status-check');
+}
 
 require __DIR__.'/auth.php';

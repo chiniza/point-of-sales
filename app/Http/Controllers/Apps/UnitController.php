@@ -40,11 +40,11 @@ class UnitController extends Controller
             event: 'unit.created',
             module: 'units',
             auditable: $unit,
-            description: 'Satuan baru dibuat.',
+            description: 'Unidad nueva se creó.',
             after: $this->auditPayload($unit->fresh()),
         );
 
-        return back()->with('success', 'Satuan berhasil ditambahkan.');
+        return back()->with('success', 'Unidad se agregó correctamente.');
     }
 
     public function update(UpdateUnitRequest $request, Unit $unit)
@@ -59,18 +59,18 @@ class UnitController extends Controller
             event: 'unit.updated',
             module: 'units',
             auditable: $unit,
-            description: 'Satuan diperbarui.',
+            description: 'Unidad se actualizó.',
             before: $before,
             after: $this->auditPayload($unit->fresh()),
         );
 
-        return back()->with('success', 'Satuan berhasil diperbarui.');
+        return back()->with('success', 'Unidad se actualizó correctamente.');
     }
 
     public function destroy(Unit $unit)
     {
         if ($unit->products()->exists()) {
-            return back()->with('error', 'Satuan masih dipakai produk. Lepaskan dari produk terlebih dahulu.');
+            return back()->with('error', 'La unidad todavía se usa en productos. Quítala de los productos primero.');
         }
 
         $before = $this->auditPayload($unit);
@@ -81,10 +81,10 @@ class UnitController extends Controller
             event: 'unit.deleted',
             module: 'units',
             auditable: $unit,
-            description: 'Satuan dihapus.',
+            description: 'Unidad se eliminó.',
             before: $before,
         );
 
-        return back()->with('success', 'Satuan berhasil dihapus.');
+        return back()->with('success', 'Unidad se eliminó correctamente.');
     }
 }

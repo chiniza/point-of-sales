@@ -39,7 +39,7 @@ class PublicPortalController extends Controller
                 'tax_total' => (int) $transaction->tax_total,
                 'cash' => (int) $transaction->cash,
                 'change' => (int) $transaction->change,
-                'customer_name' => $transaction->customer?->name ?? 'Umum',
+                'customer_name' => $transaction->customer?->name ?? 'Público en general',
                 'cashier_name' => $transaction->cashier?->name ?? '-',
                 'details' => $transaction->details->map(fn ($d) => [
                     'product_title' => $d->product?->title ?? '-',
@@ -130,7 +130,7 @@ class PublicPortalController extends Controller
         $gateway = $paymentSetting?->default_gateway ?? 'midtrans';
 
         if (! $paymentSetting || ! $paymentSetting->isGatewayReady($gateway)) {
-            return back()->with('error', 'Gateway pembayaran belum dikonfigurasi.');
+            return back()->with('error', 'La pasarela de pago aún no está configurada.');
         }
 
         $response = $paymentGateway->createPayment($transaction, $gateway, $paymentSetting);
@@ -146,6 +146,6 @@ class PublicPortalController extends Controller
             return redirect($response['payment_url']);
         }
 
-        return back()->with('error', 'Gagal memproses pembayaran.');
+        return back()->with('error', 'No se pudo procesar el pago.');
     }
 }

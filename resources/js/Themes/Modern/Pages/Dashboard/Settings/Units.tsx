@@ -113,7 +113,7 @@ export default function Units({ units = [] }) {
                                     <div className="flex shrink-0 items-center gap-2">
                                         {canUpdate && (
                                             <IconButton
-                                                label={`Edit ${unit.name}`}
+                                                label={t('common.a11y.editName', { name: unit.name })}
                                                 variant="ghost"
                                                 onClick={() => openEdit(unit)}
                                             >

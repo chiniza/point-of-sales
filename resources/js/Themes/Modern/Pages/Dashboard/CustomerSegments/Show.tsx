@@ -146,7 +146,7 @@ export default function Show({ segment, customers = [] }) {
                                         <option value="">{t("common.placeholders.selectCustomer")}</option>
                                         {customers.map((customer) => (
                                             <option key={customer.id} value={customer.id}>
-                                                {customer.name} | {customer.no_telp || "-"} | {customer.is_loyalty_member ? customer.loyalty_tier : "non-member"}
+                                                {customer.name} | {customer.no_telp || "-"} | {customer.is_loyalty_member ? customer.loyalty_tier : t("customers.notMember")}
                                             </option>
                                         ))}
                                     </Select>

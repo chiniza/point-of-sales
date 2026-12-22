@@ -63,7 +63,7 @@ class StockMutationService
             qty: $initialStock,
             stockBefore: 0,
             stockAfter: $initialStock,
-            notes: 'Initial stock saat produk dibuat.',
+            notes: 'Existencia inicial al crear el producto.',
             userId: $userId,
         );
 
@@ -71,13 +71,13 @@ class StockMutationService
             event: 'stock.adjusted',
             module: 'stock',
             auditable: $product,
-            description: 'Initial stock produk dicatat.',
+            description: 'Existencia inicial del producto registrada.',
             before: [
                 'product_id' => $product->id,
                 'stock_before' => 0,
                 'stock_after' => 0,
                 'difference' => 0,
-                'reason' => 'Initial stock saat produk dibuat.',
+                'reason' => 'Existencia inicial al crear el producto.',
                 'reference' => 'product:'.$product->id,
             ],
             after: [
@@ -85,7 +85,7 @@ class StockMutationService
                 'stock_before' => 0,
                 'stock_after' => $initialStock,
                 'difference' => $initialStock,
-                'reason' => 'Initial stock saat produk dibuat.',
+                'reason' => 'Existencia inicial al crear el producto.',
                 'reference' => 'product:'.$product->id,
             ],
             meta: [
@@ -121,7 +121,7 @@ class StockMutationService
             qty: abs($stockAfter - $stockBefore),
             stockBefore: $stockBefore,
             stockAfter: $stockAfter,
-            notes: $reason ?: 'Adjustment dari stock opname.',
+            notes: $reason ?: 'Ajuste por inventario físico.',
             userId: $userId,
         );
 
@@ -129,7 +129,7 @@ class StockMutationService
             event: 'stock.adjusted',
             module: 'stock',
             auditable: $product,
-            description: 'Stok produk disesuaikan melalui stock opname.',
+            description: 'La existencia del producto se ajustó mediante inventario físico.',
             before: [
                 'product_id' => $product->id,
                 'stock_before' => $stockBefore,
@@ -143,7 +143,7 @@ class StockMutationService
                 'stock_before' => $stockBefore,
                 'stock_after' => $stockAfter,
                 'difference' => $stockAfter - $stockBefore,
-                'reason' => $reason ?: 'Adjustment dari stock opname.',
+                'reason' => $reason ?: 'Ajuste por inventario físico.',
                 'reference' => $stockOpname->code,
             ],
             meta: [
@@ -179,7 +179,7 @@ class StockMutationService
             qty: abs($stockAfter - $stockBefore),
             stockBefore: $stockBefore,
             stockAfter: $stockAfter,
-            notes: $reason ?: 'Restock dari retur penjualan.',
+            notes: $reason ?: 'Reposición por devolución de venta.',
             userId: $userId,
         );
 
@@ -187,7 +187,7 @@ class StockMutationService
             event: 'stock.adjusted',
             module: 'stock',
             auditable: $product,
-            description: 'Stok produk bertambah dari restock retur penjualan.',
+            description: 'La existencia del producto aumentó por la reposición de la devolución de venta.',
             before: [
                 'product_id' => $product->id,
                 'stock_before' => $stockBefore,
@@ -201,7 +201,7 @@ class StockMutationService
                 'stock_before' => $stockBefore,
                 'stock_after' => $stockAfter,
                 'difference' => $stockAfter - $stockBefore,
-                'reason' => $reason ?: 'Restock dari retur penjualan.',
+                'reason' => $reason ?: 'Reposición por devolución de venta.',
                 'reference' => $salesReturn->code,
             ],
             meta: [
@@ -234,7 +234,7 @@ class StockMutationService
             qty: $qty,
             stockBefore: $stockBefore,
             stockAfter: $stockAfter,
-            notes: $notes ?: 'Stok masuk dari penerimaan barang.',
+            notes: $notes ?: 'Entrada de existencia por recepción de mercancía.',
             userId: $userId,
         );
 
@@ -242,7 +242,7 @@ class StockMutationService
             event: 'stock.adjusted',
             module: 'stock',
             auditable: $product,
-            description: 'Stok masuk dari penerimaan barang '.$goodsReceiving->document_number,
+            description: 'Entrada de existencia por recepción de mercancía '.$goodsReceiving->document_number,
             before: [
                 'product_id' => $product->id,
                 'stock_before' => $stockBefore,
@@ -287,7 +287,7 @@ class StockMutationService
             qty: $qty,
             stockBefore: $stockBefore,
             stockAfter: $stockAfter,
-            notes: $notes ?: 'Retur barang ke supplier.',
+            notes: $notes ?: 'Devolución de mercancía al proveedor.',
             userId: $userId,
         );
 
@@ -295,7 +295,7 @@ class StockMutationService
             event: 'stock.adjusted',
             module: 'stock',
             auditable: $product,
-            description: 'Stok keluar dari retur supplier '.$supplierReturn->document_number,
+            description: 'Salida de existencia por devolución a proveedor '.$supplierReturn->document_number,
             before: [
                 'product_id' => $product->id,
                 'stock_before' => $stockBefore,

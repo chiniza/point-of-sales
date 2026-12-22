@@ -45,12 +45,12 @@ class TransactionController extends Controller
     public function transactionDetail(Request $request, Transaction $transaction): JsonResponse
     {
         if (! $request->user()->isSuperAdmin() && $transaction->cashier_id !== $request->user()->id) {
-            return $this->forbidden('Bukan transaksi Anda.');
+            return $this->forbidden('No es tu transacción.');
         }
 
         $warehouseIds = $this->outletAccessService->warehousesFor($request->user())->pluck('id');
         if (! $warehouseIds->contains($transaction->warehouse_id)) {
-            return $this->notFound('Transaksi tidak ditemukan.');
+            return $this->notFound('Transacción no se encontró.');
         }
 
         $transaction->load('details.product', 'customer', 'cashier', 'warehouse', 'receivable', 'bankAccount', 'tenders');

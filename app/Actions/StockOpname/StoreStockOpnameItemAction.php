@@ -22,7 +22,7 @@ class StoreStockOpnameItemAction
 
         if ($stockOpname->items()->where('product_id', $product->id)->exists()) {
             throw ValidationException::withMessages([
-                'product_id' => 'Produk sudah ada di sesi stock opname ini.',
+                'product_id' => 'El producto ya está en esta sesión de inventario físico.',
             ]);
         }
 

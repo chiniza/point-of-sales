@@ -29,7 +29,7 @@ class DiscountApprovalController extends Controller
 
         $this->discountApprovalQuery->logAndUpdate($transaction, 'approved');
 
-        return back()->with('success', 'Diskon disetujui.');
+        return back()->with('success', 'Descuento se aprobó.');
     }
 
     public function deny(Request $request, Transaction $transaction)
@@ -39,6 +39,6 @@ class DiscountApprovalController extends Controller
 
         $this->discountApprovalQuery->logAndUpdate($transaction, 'denied', $request->notes);
 
-        return back()->with('success', 'Diskon ditolak.');
+        return back()->with('success', 'Descuento se rechazó.');
     }
 }

@@ -38,7 +38,7 @@ export default function PriceListItems({ priceList, products }) {
 
     return (
         <>
-            <Head title={`Price List: ${priceList.name}`} />
+            <Head title={t("priceLists.titleWithName", { name: priceList.name })} />
             <div className="space-y-6">
                 <PageHeader
                     title={priceList.name}
@@ -79,11 +79,11 @@ export default function PriceListItems({ priceList, products }) {
                                 <div key={item.id} className="p-4 flex items-center gap-4">
                                     <div className="flex-1">
                                         <p className="font-semibold">{item.product?.title || "-"}</p>
-                                        <p className="text-sm text-slate-500">{item.product?.sku || "-"} • Harga normal: {formatNumber(item.product?.sell_price)}</p>
+                                        <p className="text-sm text-slate-500">{item.product?.sku || "-"} • {t("priceLists.normalPrice")}: {formatNumber(item.product?.sell_price)}</p>
                                     </div>
                                     <span className="font-bold text-primary-600">{formatNumber(item.price)}</span>
                                     <IconButton
-                                        label={t("common.a11y.deleteName", { name: item.product?.title || "item" })}
+                                        label={t("common.a11y.deleteName", { name: item.product?.title || t("common.labels.item") })}
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => setConfirming(item)}

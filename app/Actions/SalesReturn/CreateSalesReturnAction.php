@@ -45,7 +45,7 @@ class CreateSalesReturnAction
             event: 'sales_return.created',
             module: 'sales_returns',
             auditable: $salesReturn,
-            description: 'Draft retur penjualan dibuat.',
+            description: 'Borrador de devolución de venta se creó.',
             after: $this->salesReturnService->auditPayload($salesReturn),
         );
 

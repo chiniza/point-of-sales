@@ -69,23 +69,23 @@ class GoodsReceivingController extends Controller
         }
 
         if (! in_array($order->status, [DocumentStatus::Ordered, DocumentStatus::PartialReceived], true)) {
-            return $this->error('Hanya PO berstatus ordered/partial yang dapat diterima.', 422);
+            return $this->error('Solo se pueden recibir órdenes de compra en estatus pedida/parcial.', 422);
         }
 
         $seen = [];
         foreach ($data['items'] as $item) {
             if (in_array($item['purchase_order_item_id'], $seen)) {
-                return $this->error('Item PO duplikat dalam satu penerimaan.', 422);
+                return $this->error('Artículo de la orden de compra duplicado en una misma recepción.', 422);
             }
             $seen[] = $item['purchase_order_item_id'];
 
             $poItem = $order->items->firstWhere('id', $item['purchase_order_item_id']);
             if (! $poItem) {
-                return $this->error('Item tidak ditemukan di PO.', 422);
+                return $this->error('Artículo no encontrado en la orden de compra.', 422);
             }
             $outstanding = $poItem->qty_ordered - $poItem->qty_received;
             if ($item['qty_received'] > $outstanding) {
-                return $this->error("Qty diterima melebihi sisa item {$poItem->product_id}.", 422);
+                return $this->error("La cantidad recibida supera el saldo del artículo {$poItem->product_id}.", 422);
             }
         }
 
@@ -96,7 +96,7 @@ class GoodsReceivingController extends Controller
             userId: $request->user()->id,
         );
 
-        return $this->created($this->goodsReceivingQuery->receivingDetail($receiving), 'Penerimaan barang berhasil dicatat.');
+        return $this->created($this->goodsReceivingQuery->receivingDetail($receiving), 'Recepción de mercancía se registró correctamente.');
     }
 
     /**

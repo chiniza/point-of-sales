@@ -27,7 +27,7 @@ class DineSessionService
 
             if (! $locked->is_active) {
                 throw ValidationException::withMessages([
-                    'table' => 'Meja tidak aktif.',
+                    'table' => 'Mesa no está activa.',
                 ]);
             }
 
@@ -39,7 +39,7 @@ class DineSessionService
 
             if ($existing) {
                 throw ValidationException::withMessages([
-                    'table' => 'Meja sudah memiliki sesi aktif.',
+                    'table' => 'Mesa ya tiene sesión activa.',
                 ]);
             }
 
@@ -94,7 +94,7 @@ class DineSessionService
 
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages([
-                    'session' => 'Sesi sudah ditutup.',
+                    'session' => 'La sesión ya está cerrada.',
                 ]);
             }
 
@@ -103,7 +103,7 @@ class DineSessionService
                 DineBill::STATUS_PENDING_APPROVAL,
             ])->exists()) {
                 throw ValidationException::withMessages([
-                    'session' => 'Sesi masih memiliki bill yang belum selesai.',
+                    'session' => 'La sesión todavía tiene una cuenta sin completar.',
                 ]);
             }
 
@@ -154,7 +154,7 @@ class DineSessionService
 
             if (! $locked->isOpen()) {
                 throw ValidationException::withMessages([
-                    'session' => 'Sesi sudah ditutup.',
+                    'session' => 'La sesión ya está cerrada.',
                 ]);
             }
 
@@ -164,7 +164,7 @@ class DineSessionService
 
             if (! $target->is_active) {
                 throw ValidationException::withMessages([
-                    'table' => 'Meja tujuan tidak aktif.',
+                    'table' => 'Mesa de destino no está activa.',
                 ]);
             }
 
@@ -173,7 +173,7 @@ class DineSessionService
 
             if ((int) $sourceOutlet !== (int) $targetOutlet) {
                 throw ValidationException::withMessages([
-                    'table' => 'Meja tujuan harus berada di outlet yang sama.',
+                    'table' => 'La mesa de destino debe estar en la misma sucursal.',
                 ]);
             }
 
@@ -184,7 +184,7 @@ class DineSessionService
 
             if ($occupied) {
                 throw ValidationException::withMessages([
-                    'table' => 'Meja tujuan sedang terpakai.',
+                    'table' => 'La mesa de destino está en uso.',
                 ]);
             }
 
@@ -209,7 +209,7 @@ class DineSessionService
 
             if (! $source?->isOpen() || ! $target?->isOpen()) {
                 throw ValidationException::withMessages([
-                    'session' => 'Kedua sesi harus aktif untuk digabung.',
+                    'session' => 'Ambas sesiones deben estar activas para fusionarse.',
                 ]);
             }
 
@@ -292,7 +292,7 @@ class DineSessionService
 
         if ($outletId !== null && $outlet && (int) $outletId !== (int) $outlet->id) {
             throw ValidationException::withMessages([
-                'outlet' => 'Meja berada di outlet yang berbeda dengan shift kasir.',
+                'outlet' => 'La mesa está en una sucursal diferente a la del turno de caja.',
             ]);
         }
     }
@@ -301,7 +301,7 @@ class DineSessionService
     {
         if ($session->bills()->where('status', DineBill::STATUS_PENDING_APPROVAL)->exists()) {
             throw ValidationException::withMessages([
-                'session' => 'Sesi memiliki bill yang menunggu approval diskon.',
+                'session' => 'La sesión tiene una cuenta en espera de aprobación de descuento.',
             ]);
         }
     }
@@ -316,7 +316,7 @@ class DineSessionService
 
         if ((int) $sourceOutlet !== (int) $targetOutlet) {
             throw ValidationException::withMessages([
-                'session' => 'Sesi harus berada di outlet yang sama.',
+                'session' => 'La sesión debe estar en la misma sucursal.',
             ]);
         }
     }

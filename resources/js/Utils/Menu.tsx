@@ -4,6 +4,7 @@ import {
     IconChartArrowsVertical,
     IconChartBar,
     IconChartBarPopular,
+    IconPercentage,
     IconChartInfographic,
     IconCirclePlus,
     IconClockHour6,
@@ -44,7 +45,8 @@ import { usePage } from "@inertiajs/react";
 
 export default function Menu() {
     const { t } = useTranslation();
-    const { auth } = usePage().props;
+    const { auth, features } = usePage().props;
+    const restaurant = !!(features as { restaurant?: boolean } | undefined)?.restaurant;
     const checkPermission = (permissions) => hasAnyPermission(permissions, null, auth);
 
     // define menu navigations
@@ -240,46 +242,48 @@ export default function Menu() {
                 },
             ],
         },
-        {
-            title: t("sidebar.sections.dineIn"),
-            details: [
-                {
-                    title: t("sidebar.items.dineAreas"),
-                    href: route("dine-areas.index"),
-                    icon: <IconFolder size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dine-tables-access"]),
-                },
-                {
-                    title: t("sidebar.items.dineTables"),
-                    href: route("dine-tables.index"),
-                    icon: <IconTable size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dine-tables-access"]),
-                },
-                {
-                    title: t("sidebar.items.dineOrders"),
-                    href: route("dine-orders.index"),
-                    icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["dine-orders-access"]),
-                },
-            ],
-        },
-        {
-            title: t("sidebar.sections.kitchen"),
-            details: [
-                {
-                    title: t("sidebar.items.kitchenBoard"),
-                    href: route("kitchen.index"),
-                    icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["kitchen-access"]),
-                },
-                {
-                    title: t("sidebar.items.kitchenStations"),
-                    href: route("kitchen.stations.index"),
-                    icon: <IconSettings size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["kitchen-manage"]),
-                },
-            ],
-        },
+        ...(restaurant ? [
+            {
+                title: t("sidebar.sections.dineIn"),
+                details: [
+                    {
+                        title: t("sidebar.items.dineAreas"),
+                        href: route("dine-areas.index"),
+                        icon: <IconFolder size={20} strokeWidth={1.5} />,
+                        permissions: checkPermission(["dine-tables-access"]),
+                    },
+                    {
+                        title: t("sidebar.items.dineTables"),
+                        href: route("dine-tables.index"),
+                        icon: <IconTable size={20} strokeWidth={1.5} />,
+                        permissions: checkPermission(["dine-tables-access"]),
+                    },
+                    {
+                        title: t("sidebar.items.dineOrders"),
+                        href: route("dine-orders.index"),
+                        icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
+                        permissions: checkPermission(["dine-orders-access"]),
+                    },
+                ],
+            },
+            {
+                title: t("sidebar.sections.kitchen"),
+                details: [
+                    {
+                        title: t("sidebar.items.kitchenBoard"),
+                        href: route("kitchen.index"),
+                        icon: <IconToolsKitchen2 size={20} strokeWidth={1.5} />,
+                        permissions: checkPermission(["kitchen-access"]),
+                    },
+                    {
+                        title: t("sidebar.items.kitchenStations"),
+                        href: route("kitchen.stations.index"),
+                        icon: <IconSettings size={20} strokeWidth={1.5} />,
+                        permissions: checkPermission(["kitchen-manage"]),
+                    },
+                ],
+            },
+        ] : []),
         {
             title: t("sidebar.sections.reports"),
             details: [
@@ -294,6 +298,12 @@ export default function Menu() {
                     href: route("reports.profits.index"),
                     icon: <IconChartBarPopular size={20} strokeWidth={1.5} />,
                     permissions: checkPermission(["profits-access"]),
+                },
+                {
+                    title: t("sidebar.items.commissionsReport"),
+                    href: route("reports.commissions.index"),
+                    icon: <IconPercentage size={20} strokeWidth={1.5} />,
+                    permissions: checkPermission(["commissions-access"]),
                 },
                 {
                     title: t("sidebar.items.advancedInsights"),

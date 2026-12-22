@@ -60,7 +60,7 @@ class CustomerSegmentController extends Controller
             event: 'customer_segment.created',
             module: 'customer_segments',
             auditable: $segment,
-            description: 'Segment customer baru dibuat.',
+            description: 'Segmento de clientes nuevo se creó.',
             after: $this->auditPayload($segment->fresh()),
         );
 
@@ -70,7 +70,7 @@ class CustomerSegmentController extends Controller
 
         return redirect()
             ->route('customer-segments.index')
-            ->with('success', 'Segment customer berhasil dibuat.');
+            ->with('success', 'Segmento de clientes se creó correctamente.');
     }
 
     public function show(CustomerSegment $customerSegment)
@@ -96,7 +96,7 @@ class CustomerSegmentController extends Controller
             event: 'customer_segment.updated',
             module: 'customer_segments',
             auditable: $customerSegment,
-            description: 'Segment customer diperbarui.',
+            description: 'Segmento de clientes se actualizó.',
             before: $before,
             after: $this->auditPayload($customerSegment->fresh()),
         );
@@ -107,7 +107,7 @@ class CustomerSegmentController extends Controller
 
         return redirect()
             ->route('customer-segments.show', $customerSegment)
-            ->with('success', 'Segment customer berhasil diperbarui.');
+            ->with('success', 'Segmento de clientes se actualizó correctamente.');
     }
 
     public function destroy(CustomerSegment $customerSegment)
@@ -120,13 +120,13 @@ class CustomerSegmentController extends Controller
             event: 'customer_segment.deleted',
             module: 'customer_segments',
             auditable: $customerSegment,
-            description: 'Segment customer dihapus.',
+            description: 'Segmento de clientes se eliminó.',
             before: $before,
         );
 
         return redirect()
             ->route('customer-segments.index')
-            ->with('success', 'Segment customer berhasil dihapus.');
+            ->with('success', 'Segmento de clientes se eliminó correctamente.');
     }
 
     public function storeMember(StoreCustomerSegmentMemberRequest $request, CustomerSegment $customerSegment)
@@ -143,12 +143,12 @@ class CustomerSegmentController extends Controller
             ->all();
         $this->segmentationService->syncManualSegments($customer, $manualIds);
 
-        return back()->with('success', 'Customer ditambahkan ke segment manual.');
+        return back()->with('success', 'Cliente agregado al segmento manual.');
     }
 
     public function destroyMember(CustomerSegment $customerSegment, Customer $customer)
     {
-        abort_if($customerSegment->type !== CustomerSegment::TYPE_MANUAL, 422, 'Segment otomatis tidak dapat diubah manual.');
+        abort_if($customerSegment->type !== CustomerSegment::TYPE_MANUAL, 422, 'Un segmento automático no se puede modificar manualmente.');
 
         $manualIds = $customer->segmentMemberships()
             ->where('source', 'manual')
@@ -158,6 +158,6 @@ class CustomerSegmentController extends Controller
             ->all();
         $this->segmentationService->syncManualSegments($customer, $manualIds);
 
-        return back()->with('success', 'Customer dihapus dari segment manual.');
+        return back()->with('success', 'Cliente eliminado del segmento manual.');
     }
 }

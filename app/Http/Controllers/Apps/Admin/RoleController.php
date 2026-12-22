@@ -59,7 +59,7 @@ class RoleController extends Controller
             event: 'role.created',
             module: 'roles',
             auditable: $role,
-            description: 'Role baru dibuat.',
+            description: 'Rol nuevo se creó.',
             after: [
                 'name' => $role->name,
                 'permissions' => $this->auditLogService->permissionNames($request->selectedPermission),
@@ -76,7 +76,7 @@ class RoleController extends Controller
     public function update(RoleRequest $request, Role $role)
     {
         if ($role->name === 'super-admin') {
-            abort(403, 'Role super-admin tidak dapat diubah.');
+            abort(403, 'El rol de superadministrador no se puede modificar.');
         }
 
         $beforePermissions = $role->permissions()->pluck('name')->all();
@@ -97,7 +97,7 @@ class RoleController extends Controller
             event: 'role.updated',
             module: 'roles',
             auditable: $role,
-            description: 'Role diperbarui.',
+            description: 'Rol se actualizó.',
             before: $before,
             after: [
                 'name' => $role->fresh()->name,
@@ -110,7 +110,7 @@ class RoleController extends Controller
                 event: 'role.permission_changed',
                 module: 'roles',
                 auditable: $role,
-                description: 'Permission role diperbarui.',
+                description: 'Permisos del rol se actualizaron.',
                 before: ['permissions' => array_values($beforePermissions)],
                 after: ['permissions' => array_values($afterPermissions)],
             );
@@ -126,7 +126,7 @@ class RoleController extends Controller
     public function destroy(Role $role)
     {
         if ($role->name === 'super-admin') {
-            abort(403, 'Role super-admin tidak dapat dihapus.');
+            abort(403, 'El rol de superadministrador no se puede eliminar.');
         }
 
         $before = [
@@ -141,7 +141,7 @@ class RoleController extends Controller
             event: 'role.deleted',
             module: 'roles',
             auditable: $role,
-            description: 'Role dihapus.',
+            description: 'Rol se eliminó.',
             before: $before,
         );
 

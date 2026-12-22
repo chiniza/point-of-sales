@@ -3,14 +3,14 @@
     $seo = data_get($page ?? [], 'props.seo');
     $seoLocale = data_get($seo, 'locale', app()->getLocale());
     $seoTitle = data_get($seo, 'title', config('app.name', 'Dikasir'));
-    $seoDescription = data_get($seo, 'description', 'POS gratis & open source: multi-warehouse, PPN, loyalty & CRM, WhatsApp gateway, offline mode.');
+    $seoDescription = data_get($seo, 'description', 'Punto de venta (POS) gratis y de código abierto: varios almacenes, IVA, lealtad y CRM, puerta de enlace de WhatsApp, modo sin conexión.');
     $seoCanonical = data_get($seo, 'canonical', url()->current());
     $seoImage = data_get($seo, 'image', config('app.url').'/images/og-image.png');
     $seoImageWidth = data_get($seo, 'imageWidth', 1200);
     $seoImageHeight = data_get($seo, 'imageHeight', 630);
-    $seoImageAlt = data_get($seo, 'imageAlt', 'Dikasir POS dashboard');
-    $ogLocale = data_get($seo, 'ogLocale', $seoLocale === 'en' ? 'en_US' : 'id_ID');
-    $ogLocaleAlternate = data_get($seo, 'ogLocaleAlternate', $seoLocale === 'en' ? 'id_ID' : 'en_US');
+    $seoImageAlt = data_get($seo, 'imageAlt', 'Panel del punto de venta Dikasir');
+    $ogLocale = data_get($seo, 'ogLocale', $seoLocale === 'en' ? 'en_US' : ($seoLocale === 'id' ? 'id_ID' : 'es_MX'));
+    $ogLocaleAlternate = data_get($seo, 'ogLocaleAlternate', $seoLocale === 'en' ? 'es_MX' : 'en_US');
     $appearance = data_get($page ?? [], 'props.appearance', []);
     $appearanceTheme = ($appearance['theme'] ?? 'classic') === 'modern' ? 'modern' : 'classic';
     $appearanceMode = in_array($appearance['mode'] ?? null, ['light', 'dark', 'system'], true) ? $appearance['mode'] : 'system';
@@ -44,6 +44,7 @@
     @if ($seo)
         <meta name="robots" content="index, follow" data-inertia="robots">
         <link rel="canonical" href="{{ $seoCanonical }}" data-inertia="canonical">
+        <link rel="alternate" hreflang="es" href="{{ data_get($seo, 'alternates.es') }}" data-inertia="alternate-es">
         <link rel="alternate" hreflang="id" href="{{ data_get($seo, 'alternates.id') }}" data-inertia="alternate-id">
         <link rel="alternate" hreflang="en" href="{{ data_get($seo, 'alternates.en') }}" data-inertia="alternate-en">
         <link rel="alternate" hreflang="x-default" href="{{ data_get($seo, 'alternates.x-default') }}" data-inertia="alternate-default">

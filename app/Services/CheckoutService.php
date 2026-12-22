@@ -45,7 +45,7 @@ class CheckoutService
                 ->get();
 
             if ($carts->isEmpty()) {
-                abort(422, 'Keranjang kosong.');
+                abort(422, 'Carrito vacío.');
             }
 
             $pricingPreview = $this->pricingService->previewCart($carts, $ctx->customer, null, $ctx->outlet);
@@ -70,7 +70,7 @@ class CheckoutService
 
             if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal) {
                 throw ValidationException::withMessages([
-                    'cash' => 'Uang tunai kurang dari total belanja.',
+                    'cash' => 'El efectivo es menor que el total de la compra.',
                 ]);
             }
 
@@ -254,7 +254,7 @@ class CheckoutService
                     $available = $pw ? (int) $pw->stock : (int) $component->stock;
                     if ($available < $componentQty) {
                         throw ValidationException::withMessages([
-                            'stock' => "Stok komponen {$component->title} tidak mencukupi. Tersedia: {$available}.",
+                            'stock' => "Existencia del componente {$component->title} es insuficiente. Disponible: {$available}.",
                         ]);
                     }
                     $stockBefore = $available;
@@ -272,7 +272,7 @@ class CheckoutService
                         qty: $componentQty,
                         stockBefore: $stockBefore,
                         stockAfter: $stockBefore - $componentQty,
-                        notes: "Penjualan {$transaction->invoice} (komponen komposit {$product->title})",
+                        notes: "Venta {$transaction->invoice} (componente compuesto {$product->title})",
                         userId: $userId,
                     );
                 }
@@ -288,7 +288,7 @@ class CheckoutService
                 $available = $pw ? (int) $pw->stock : (int) $product->stock;
                 if ($available < $baseQty) {
                     throw ValidationException::withMessages([
-                        'stock' => "Stok {$product->title} tidak mencukupi. Tersedia: {$available}.",
+                        'stock' => "Existencia {$product->title} es insuficiente. Disponible: {$available}.",
                     ]);
                 }
                 $stockBefore = $available;
@@ -306,7 +306,7 @@ class CheckoutService
                     qty: $baseQty,
                     stockBefore: $stockBefore,
                     stockAfter: $stockBefore - $baseQty,
-                    notes: "Penjualan {$transaction->invoice}",
+                    notes: "Venta {$transaction->invoice}",
                     userId: $userId,
                 );
 
@@ -326,7 +326,7 @@ class CheckoutService
                         $covered = (int) $batches->sum('stock');
                         if ($covered < $baseQty) {
                             throw ValidationException::withMessages([
-                                'stock' => "Stok batch {$product->title} tidak mencukupi. Tersedia: {$covered}.",
+                                'stock' => "Existencia del lote {$product->title} es insuficiente. Disponible: {$covered}.",
                             ]);
                         }
                         $remaining = $baseQty;

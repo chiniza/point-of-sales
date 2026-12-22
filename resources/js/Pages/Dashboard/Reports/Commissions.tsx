@@ -1,0 +1,113 @@
+import { useState } from "react";
+import { Head, router, useForm } from "@inertiajs/react";
+import DashboardLayout from "@/Layouts/DashboardLayout";
+import PageHeader from "@/Components/UI/PageHeader";
+import Button from "@/Components/UI/Button";
+import Input from "@/Components/UI/Input";
+import { formatCurrency } from "@/Utils/format";
+import { useTranslation } from "react-i18next";
+
+type Period = { key: string; start: string; end: string; pay_date: string; label: string; is_current: boolean; is_next_payment: boolean };
+type Row = { id: number; name: string; commission_rate: number; sales_count: number; sales_total: number; returns_total: number; commissionable: number; commission: number };
+type Seller = { id: number; name: string; commission_rate: number };
+type Split = { user_id: number; name?: string; share_percent: number; commission_rate: number; commission: number };
+type Sale = { id: number; invoice: string; date: string; grand_total: number; tax_total: number; base: number; returns_total: number; net: number; splits: Split[] };
+
+export default function Commissions({ rows, sales, sellers, periods, period, summary, selected_seller }: {
+    rows: Row[]; sales: Sale[]; sellers: Seller[]; periods: Period[]; period: Period; selected_seller?: number | null;
+    summary: { sales_total: number; commissionable: number; commission: number };
+}) {
+    const { t } = useTranslation();
+    const form = useForm({ rates: sellers.map((s) => ({ id: s.id, commission_rate: s.commission_rate })) });
+    const [editing, setEditing] = useState<Sale | null>(null);
+    const [splits, setSplits] = useState<Split[]>([]);
+    const current = periods.find((p) => p.is_current);
+    const nextPay = periods.find((p) => p.is_next_payment);
+
+    const openEdit = (sale: Sale) => { setEditing(sale); setSplits(sale.splits.map((s) => ({ ...s }))); };
+    const saveSale = () => editing && router.post(route("reports.commissions.sale", editing.id),
+        { splits: splits.map((s) => ({ user_id: s.user_id, share_percent: s.share_percent, commission_rate: s.commission_rate })) },
+        { onSuccess: () => setEditing(null) });
+
+    return (
+        <DashboardLayout>
+            <Head title={t("commissions.title")} />
+            <PageHeader title={t("commissions.title")} />
+            <p className="mb-4 text-sm text-gray-500">{t("commissions.note")}</p>
+            <div className="mb-4 grid gap-3 md:grid-cols-3">
+                {current && <button className="rounded-xl border p-3 text-left" onClick={() => router.get(route("reports.commissions.index"), { period: current.key, seller_id: selected_seller || undefined })}>
+                    <div className="text-xs uppercase">{t("commissions.current")}</div><div>{current.label}</div>
+                    <div className="text-sm">{t("commissions.payDate")}: {current.pay_date}</div></button>}
+                {nextPay && <button className="rounded-xl border p-3 text-left" onClick={() => router.get(route("reports.commissions.index"), { period: nextPay.key, seller_id: selected_seller || undefined })}>
+                    <div className="text-xs uppercase">{t("commissions.nextPayment")}</div><div>{nextPay.label}</div>
+                    <div className="text-sm">{t("commissions.payDate")}: {nextPay.pay_date}</div></button>}
+                <label className="rounded-xl border p-3">{t("commissions.previous")}
+                    <select className="mt-1 w-full" value={period.key}
+                        onChange={(e) => router.get(route("reports.commissions.index"), { period: e.target.value, seller_id: selected_seller || undefined })}>
+                        {periods.map((p) => <option key={p.key} value={p.key}>{p.label} · {t("commissions.payDate")} {p.pay_date}</option>)}
+                    </select></label>
+            </div>
+            <h2 className="mb-2 font-semibold">{period.label} · {t("commissions.payDate")}: {period.pay_date}</h2>
+            <label className="mb-4 block max-w-xs">{t("commissions.seller")}
+                <select className="mt-1 w-full rounded-xl border p-2" value={selected_seller ?? ""}
+                    onChange={(e) => router.get(route("reports.commissions.index"), { period: period.key, seller_id: e.target.value || undefined })}>
+                    <option value="">{t("commissions.allSellers")}</option>
+                    {sellers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select></label>
+            <div className="overflow-x-auto rounded-xl border">
+                <table className="w-full text-sm"><thead><tr className="text-left">
+                    <th className="p-3">{t("commissions.seller")}</th><th className="p-3">{t("commissions.rate")}</th>
+                    <th className="p-3">{t("commissions.salesCount")}</th><th className="p-3">{t("commissions.salesTotal")}</th>
+                    <th className="p-3">{t("commissions.returns")}</th><th className="p-3">{t("commissions.commissionable")}</th>
+                    <th className="p-3">{t("commissions.commission")}</th></tr></thead>
+                    <tbody>{rows.map((r) => <tr key={r.id} className="border-t">
+                        <td className="p-3">{r.name}</td><td className="p-3">{r.commission_rate}%</td>
+                        <td className="p-3">{r.sales_count}</td><td className="p-3">{formatCurrency(r.sales_total)}</td>
+                        <td className="p-3">{formatCurrency(r.returns_total)}</td><td className="p-3">{formatCurrency(r.commissionable)}</td>
+                        <td className="p-3 font-semibold">{formatCurrency(r.commission)}</td></tr>)}
+                        {rows.length === 0 && <tr><td className="p-3" colSpan={7}>{t("commissions.empty")}</td></tr>}
+                    </tbody>
+                    <tfoot><tr className="border-t font-semibold"><td className="p-3" colSpan={3}></td>
+                        <td className="p-3">{formatCurrency(summary.sales_total)}</td><td className="p-3"></td>
+                        <td className="p-3">{formatCurrency(summary.commissionable)}</td>
+                        <td className="p-3">{formatCurrency(summary.commission)}</td></tr></tfoot>
+                </table>
+            </div>
+
+            <h2 className="mb-2 mt-6 font-semibold">{t("commissions.sales")}</h2>
+            <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm">
+                <tbody>{sales.map((s) => <tr key={s.id} className="border-t">
+                    <td className="p-3">{s.date} · {s.invoice}</td><td className="p-3">{formatCurrency(s.grand_total)} − IVA {formatCurrency(s.tax_total)} = {formatCurrency(s.net)}</td>
+                    <td className="p-3">{s.splits.map((x) => `${x.name ?? x.user_id} ${x.share_percent}% @ ${x.commission_rate}% = ${formatCurrency(x.commission)}`).join(" · ")}</td>
+                    <td className="p-3"><Button onClick={() => openEdit(s)}>{t("commissions.editSale")}</Button></td></tr>)}
+                </tbody></table></div>
+
+            {editing && <div className="mt-4 space-y-2 rounded-xl border p-4">
+                <div className="font-semibold">{editing.invoice} · {t("commissions.commissionable")}: {formatCurrency(editing.net)}</div>
+                {splits.map((s, i) => <div key={i} className="flex flex-wrap items-center gap-2">
+                    <select value={s.user_id} onChange={(e) => { const v = [...splits]; v[i] = { ...v[i], user_id: Number(e.target.value) }; setSplits(v); }}>
+                        {sellers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+                    <label>{t("commissions.share")} <Input type="number" className="w-24" value={s.share_percent}
+                        onChange={(e: any) => { const v = [...splits]; v[i] = { ...v[i], share_percent: e.target.value }; setSplits(v); }} /></label>
+                    <label>{t("commissions.rate")} <Input type="number" step="0.01" className="w-24" value={s.commission_rate}
+                        onChange={(e: any) => { const v = [...splits]; v[i] = { ...v[i], commission_rate: e.target.value }; setSplits(v); }} /></label>
+                    {splits.length > 1 && <Button onClick={() => setSplits(splits.filter((_, j) => j !== i))}>×</Button>}
+                </div>)}
+                <div className="flex gap-2">
+                    <Button onClick={() => sellers[0] && setSplits([...splits, { user_id: sellers[0].id, share_percent: 0, commission_rate: sellers[0].commission_rate, commission: 0 }])}>{t("commissions.addSeller")}</Button>
+                    <Button onClick={saveSale}>{t("commissions.saveSale")}</Button>
+                </div>
+            </div>}
+
+            <form className="mt-6 space-y-2" onSubmit={(e) => { e.preventDefault(); form.post(route("reports.commissions.rates")); }}>
+                {sellers.map((s, i) => <div key={s.id} className="flex items-center gap-3">
+                    <span className="w-48">{s.name}</span>
+                    <Input type="number" min="0" max="100" step="0.01" className="w-28"
+                        value={form.data.rates[i]?.commission_rate ?? 2.5}
+                        onChange={(e: any) => { const rates = [...form.data.rates]; rates[i] = { id: s.id, commission_rate: e.target.value }; form.setData("rates", rates); }} />
+                    <span>%</span></div>)}
+                <Button type="submit" disabled={form.processing}>{t("commissions.saveRates")}</Button>
+            </form>
+        </DashboardLayout>
+    );
+}

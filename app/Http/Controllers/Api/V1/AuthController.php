@@ -35,7 +35,7 @@ class AuthController extends Controller
         $key = 'api-login:'.$request->ip();
 
         if (RateLimiter::tooManyAttempts($key, 5)) {
-            return $this->error('Terlalu banyak percobaan login. Coba lagi nanti.', 429);
+            return $this->error('Demasiados intentos de inicio de sesión. Inténtalo de nuevo más tarde.', 429);
         }
 
         $user = User::query()->where('email', $request->string('email')->toString())->first();
@@ -47,12 +47,12 @@ class AuthController extends Controller
                 event: 'api.auth.login_failed',
                 module: 'auth',
                 auditable: $user,
-                description: 'Login API gagal.',
+                description: 'El inicio de sesión en la API falló.',
                 meta: ['severity' => 'warning', 'ip' => $request->ip()],
             );
 
             throw ValidationException::withMessages([
-                'email' => ['Kredensial yang diberikan tidak cocok dengan data kami.'],
+                'email' => ['Las credenciales proporcionadas no coinciden con nuestros registros.'],
             ]);
         }
 
@@ -62,7 +62,7 @@ class AuthController extends Controller
             event: 'api.auth.login_succeeded',
             module: 'auth',
             auditable: $user,
-            description: 'Login API berhasil.',
+            description: 'Inicio de sesión en la API correcto.',
             meta: ['severity' => 'info', 'ip' => $request->ip()],
         );
 
@@ -80,7 +80,7 @@ class AuthController extends Controller
             'user' => $user->only(['id', 'name', 'email']),
             'roles' => $user->getRoleNames()->all(),
             'permissions' => $abilities,
-        ], 'Login berhasil');
+        ], 'Inicio de sesión correcto');
     }
 
     /**
@@ -97,12 +97,12 @@ class AuthController extends Controller
                 event: 'api.auth.confirm_password_failed',
                 module: 'auth',
                 auditable: $user,
-                description: 'Konfirmasi password API gagal.',
+                description: 'La confirmación de contraseña de la API falló.',
                 meta: ['severity' => 'warning', 'ip' => $request->ip()],
             );
 
             throw ValidationException::withMessages([
-                'password' => ['Password tidak cocok.'],
+                'password' => ['La contraseña no coincide.'],
             ]);
         }
 
@@ -118,13 +118,13 @@ class AuthController extends Controller
             event: 'api.auth.confirm_password',
             module: 'auth',
             auditable: $user,
-            description: 'Konfirmasi password API berhasil.',
+            description: 'Contraseña de la API confirmada correctamente.',
             meta: ['severity' => 'info', 'ip' => $request->ip()],
         );
 
         return $this->ok([
             'confirmed_until' => now()->addSeconds($timeout)->toISOString(),
-        ], 'Password dikonfirmasi');
+        ], 'Contraseña confirmada');
     }
 
     /**
@@ -139,11 +139,11 @@ class AuthController extends Controller
             event: 'api.auth.logout',
             module: 'auth',
             auditable: $request->user(),
-            description: 'Logout API.',
+            description: 'Cierre de sesión en la API.',
             meta: ['severity' => 'info', 'ip' => $request->ip()],
         );
 
-        return $this->ok(null, 'Logout berhasil');
+        return $this->ok(null, 'Cierre de sesión correcto');
     }
 
     /**
@@ -175,7 +175,7 @@ class AuthController extends Controller
     public function register(ApiRegisterRequest $request): JsonResponse
     {
         if (! config('security.auth.public_registration', false)) {
-            return $this->forbidden('Pendaftaran publik sedang ditutup.');
+            return $this->forbidden('El registro público está cerrado.');
         }
 
         $user = User::create([
@@ -194,7 +194,7 @@ class AuthController extends Controller
             event: 'api.auth.register',
             module: 'auth',
             auditable: $user,
-            description: 'Registrasi API.',
+            description: 'Registro en la API.',
             meta: ['severity' => 'info', 'ip' => $request->ip()],
         );
 
@@ -204,6 +204,6 @@ class AuthController extends Controller
             'token' => $token,
             'token_type' => 'Bearer',
             'user' => $user->only(['id', 'name', 'email']),
-        ], 'Registrasi berhasil');
+        ], 'Registro correcto');
     }
 }

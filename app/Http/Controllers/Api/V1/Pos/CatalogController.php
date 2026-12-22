@@ -70,7 +70,7 @@ class CatalogController extends Controller
             ->first();
 
         if (! $product) {
-            return $this->notFound('Produk dengan barcode tersebut tidak ditemukan.');
+            return $this->notFound('No se encontró un producto con ese código de barras.');
         }
 
         $stock = $warehouseId
@@ -85,6 +85,6 @@ class CatalogController extends Controller
             'conversion_factor' => (float) $u->pivot->conversion_factor,
         ]);
 
-        return $this->ok($data, 'Produk ditemukan');
+        return $this->ok($data, 'Producto encontrado');
     }
 }

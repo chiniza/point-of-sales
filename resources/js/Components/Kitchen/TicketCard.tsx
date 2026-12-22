@@ -7,13 +7,13 @@ import {
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
-const ORDER_TYPE_LABELS = {
-    dine_in: "Dine-in",
-    takeaway: "Takeaway",
-    delivery: "Delivery",
+const ORDER_TYPE_LABEL_KEYS = {
+    dine_in: "status.dineIn",
+    takeaway: "status.takeaway",
+    delivery: "status.delivery",
 };
 
-function elapsedLabel(iso, now) {
+function elapsedLabel(iso, now, t) {
     if (!iso) {
         return "-";
     }
@@ -21,10 +21,10 @@ function elapsedLabel(iso, now) {
     const minutes = Math.max(0, Math.floor((now - new Date(iso).getTime()) / 60000));
 
     if (minutes < 60) {
-        return `${minutes} mnt`;
+        return t("kitchen.elapsedMinutes", { minutes });
     }
 
-    return `${Math.floor(minutes / 60)} jam ${minutes % 60} mnt`;
+    return t("kitchen.elapsedHours", { hours: Math.floor(minutes / 60), minutes: minutes % 60 });
 }
 
 function ItemActions({ item, busy, onItemStatus }) {
@@ -93,7 +93,7 @@ export default function TicketCard({
     const hasQueued = activeItems.some((item) => item.status === "queued");
     const hasInProgress = activeItems.some((item) => ["queued", "cooking"].includes(item.status));
     const isReady = ticket.status === "ready";
-    const orderLabel = ticket.table_label || ORDER_TYPE_LABELS[ticket.order_type] || ticket.order_type;
+    const orderLabel = ticket.table_label || (ORDER_TYPE_LABEL_KEYS[ticket.order_type] ? t(ORDER_TYPE_LABEL_KEYS[ticket.order_type]) : ticket.order_type);
 
     return (
         <article className="rounded-xl border border-slate-200 bg-white p-3 shadow-sm dark:border-slate-800 dark:bg-slate-900">
@@ -109,7 +109,7 @@ export default function TicketCard({
 
             <div className="mt-1 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                 <IconClock size={14} strokeWidth={1.8} />
-                <span>{elapsedLabel(ticket.placed_at, now)}</span>
+                <span>{elapsedLabel(ticket.placed_at, now, t)}</span>
             </div>
 
             <ul className="mt-3 space-y-2">

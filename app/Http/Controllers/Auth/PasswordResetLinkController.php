@@ -49,7 +49,7 @@ class PasswordResetLinkController extends Controller
             event: 'auth.password_reset_requested',
             module: 'auth',
             auditable: ['target_label' => $validated['email']],
-            description: 'Permintaan reset password dikirim.',
+            description: 'Solicitud de restablecimiento de contraseña se envió.',
             meta: [
                 'severity' => 'info',
                 'route' => $request->route()?->getName(),

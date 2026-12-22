@@ -23,12 +23,12 @@ class ImportExportController extends Controller
 
     public function exportProducts()
     {
-        return Excel::download(new ProductsExport, 'produk.xlsx');
+        return Excel::download(new ProductsExport, 'productos.xlsx');
     }
 
     public function exportCustomers()
     {
-        return Excel::download(new CustomersExport, 'customer.xlsx');
+        return Excel::download(new CustomersExport, 'clientes.xlsx');
     }
 
     public function exportTransactions(Request $request)
@@ -38,7 +38,7 @@ class ImportExportController extends Controller
             : $this->outletAccessService->warehousesFor($request->user())->pluck('id')->all();
         $includeLegacy = Outlet::active()->count() <= 1;
 
-        return Excel::download(new TransactionsExport($request, $warehouseIds, $includeLegacy), 'transaksi.xlsx');
+        return Excel::download(new TransactionsExport($request, $warehouseIds, $includeLegacy), 'transacciones.xlsx');
     }
 
     public function exportJournal(Request $request)
@@ -48,7 +48,7 @@ class ImportExportController extends Controller
             : $this->outletAccessService->warehousesFor($request->user())->pluck('id')->all();
         $includeLegacy = Outlet::active()->count() <= 1;
 
-        return Excel::download(new JournalExport($request, $warehouseIds, $includeLegacy), 'jurnal.xlsx');
+        return Excel::download(new JournalExport($request, $warehouseIds, $includeLegacy), 'diario.xlsx');
     }
 
     public function importProducts(ImportFileRequest $request)
@@ -58,7 +58,7 @@ class ImportExportController extends Controller
 
         $successCount = $import->getRowCount();
 
-        return back()->with('success', "Import selesai. {$successCount} produk diimport.");
+        return back()->with('success', "Importación terminada. {$successCount} productos importados.");
     }
 
     public function importCustomers(ImportFileRequest $request)
@@ -66,14 +66,14 @@ class ImportExportController extends Controller
         $import = new CustomersImport;
         Excel::import($import, $request->file('file'));
 
-        return back()->with('success', 'Import customer selesai.');
+        return back()->with('success', 'Importación de clientes completada.');
     }
 
     public function downloadTemplate(string $type)
     {
         $headings = match ($type) {
-            'products' => ['barcode', 'sku', 'nama', 'deskripsi', 'kategori', 'harga_beli', 'harga_jual', 'stok', 'min_stok', 'max_stok', 'tipe_pajak', 'tarif_pajak'],
-            'customers' => ['nama', 'telepon', 'alamat'],
+            'products' => ['codigo_barras', 'sku', 'nombre', 'descripcion', 'categoria', 'precio_compra', 'precio_venta', 'existencia', 'existencia_minima', 'existencia_maxima', 'tipo_iva', 'tasa_iva', 'clave_sat_producto_servicio', 'clave_sat_unidad', 'objeto_impuesto_sat'],
+            'customers' => ['nombre', 'telefono', 'direccion'],
             default => abort(404),
         };
 
@@ -92,7 +92,7 @@ class ImportExportController extends Controller
                     return [];
                 }
             },
-            "template-{$type}.xlsx"
+            "plantilla-".($type === 'products' ? 'productos' : 'clientes').'.xlsx'
         );
     }
 }

@@ -16,7 +16,7 @@ export default function StationTabs({ stations = [], selectedStationId = null, o
                 >
                     {station.name}
                     {station.is_active === false ? (
-                        <span className="ml-1 text-xs opacity-75">(nonaktif)</span>
+                        <span className="ml-1 text-xs opacity-75">({t("common.labels.inactive")})</span>
                     ) : null}
                 </Button>
             ))}

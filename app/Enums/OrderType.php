@@ -11,9 +11,9 @@ enum OrderType: string
     public function label(): string
     {
         return match ($this) {
-            self::InStore => 'Di Tempat',
-            self::Takeaway => 'Bawa Pulang',
-            self::Delivery => 'Diantar',
+            self::InStore => 'En el lugar',
+            self::Takeaway => 'Para llevar',
+            self::Delivery => 'A domicilio',
         };
     }
 

@@ -98,7 +98,7 @@ export default function Whatsapp({ settings, waStatus }) {
                         <div className={`w-3 h-3 rounded-full ${status.connected ? "bg-success-500" : status.starting ? "bg-warning-400 animate-pulse" : "bg-slate-300"}`} />
                         <span className="font-medium text-slate-800 dark:text-white">
                             {status.connected
-                                ? `Terhubung (${status.phone})`
+                                ? `${t("settings.whatsapp.connectedLabel")} (${status.phone})`
                                 : status.starting
                                     ? t("settings.whatsapp.status.connecting")
                                     : t("settings.whatsapp.status.disconnected")}

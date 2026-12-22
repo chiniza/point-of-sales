@@ -159,7 +159,11 @@
             "loadFailed": "Failed to load data",
             "requiredField": "This field is required",
             "invalidFormat": "Invalid format",
-            "saveFailed": "Failed to save"
+            "saveFailed": "Failed to save",
+            "unknownError": "Unknown error",
+            "unhandledRejection": "Unhandled rejection",
+            "serverError": "A server error occurred",
+            "processing": "Processing..."
         },
         "pagination": {
             "showing": "Showing",
@@ -202,7 +206,8 @@
             "notesFor": "Notes for {{name}}",
             "physicalStockFor": "Physical stock for {{name}}",
             "saveName": "Save {{name}}",
-            "openQr": "Open QR {{name}}"
+            "openQr": "Open QR {{name}}",
+            "qtyFor": "Qty {{name}}"
         },
         "placeholders": {
             "select": "Select...",
@@ -530,7 +535,8 @@
             "whatsApp": "WhatsApp",
             "outlets": "Outlets",
             "outletsWarehouses": "Branches & Warehouses",
-            "webhooks": "Webhooks"
+            "webhooks": "Webhooks",
+            "commissionsReport": "Sales Commissions"
         },
         "menu": {
             "overview": "Overview",
@@ -608,7 +614,7 @@
         "todaySalesHint": "Total sales today",
         "todayProfit": "Today's Profit",
         "todayProfitHint": "Net profit today",
-        "monthlyTarget": "Monthly Target",
+        "monthlyTarget": "Seller targets (sum)",
         "todayTransactions": "Today's Transactions",
         "totalCustomers": "Total Customers",
         "revenueTrend": "Revenue Trend",
@@ -635,7 +641,8 @@
         "stockSafe": "All stock levels are safe",
         "chartRevenue": "Revenue",
         "shiftTransactions_one": "{{count}} transaction",
-        "shiftTransactions_other": "{{count}} transactions"
+        "shiftTransactions_other": "{{count}} transactions",
+        "sellerTargets": "Progress per salesperson"
     },
     "products": {
         "title": "Products",
@@ -753,7 +760,42 @@
         "noComponentsHint": "No components yet. Stock and sell price are calculated automatically from components.",
         "stockChangeHint": "Stock changes happen through transactions or stock opname.",
         "estimatedSellPriceFromComponents": "Estimated sell price from components:",
-        "selectedCount": "Print Selected ({{count}})"
+        "selectedCount": "Print Selected ({{count}})",
+        "satTitle": "CFDI invoicing (SAT)",
+        "satHint": "SAT catalog keys to invoice this product. Without a real key it cannot be stamped with a PAC.",
+        "satClaveProdServ": "SAT product/service key",
+        "satClaveUnidad": "SAT unit key",
+        "satObjetoImp": "Tax object",
+        "satGenericWarning": "01010101 is the generic \"Not in catalog\" key: set the real SAT key before invoicing.",
+        "satUnits": {
+            "H87": "Piece",
+            "E48": "Service unit",
+            "ACT": "Activity",
+            "XUN": "Unit",
+            "KT": "Kit",
+            "SET": "Set",
+            "XBX": "Box",
+            "XPK": "Package",
+            "PR": "Pair",
+            "DZN": "Dozen",
+            "KGM": "Kilogram",
+            "GRM": "Gram",
+            "LTR": "Liter",
+            "MLT": "Milliliter",
+            "MTR": "Meter",
+            "MTK": "Square meter",
+            "MTQ": "Cubic meter",
+            "CMT": "Centimeter",
+            "HUR": "Hour",
+            "DAY": "Day",
+            "MON": "Month"
+        },
+        "satObjetoImpOptions": {
+            "01": "Not subject to tax",
+            "02": "Subject to tax",
+            "03": "Subject, breakdown not required",
+            "04": "Subject, no tax charged"
+        }
     },
     "categories": {
         "title": "Categories",
@@ -1159,11 +1201,13 @@
             "overrideTitle": "Change Quantity",
             "cancel": "Cancel",
             "apply": "Apply",
-            "exhausted": "{{count}} queued items exhausted automatic retries. Press Retry all to force."
+            "exhausted": "{{count}} queued items exhausted automatic retries. Press Retry all to force.",
+            "syncInterrupted": "The previous sync was interrupted."
         },
         "courierLabel": "Courier",
         "courierPlaceholder": "Courier name (optional)",
-        "exportJournal": "Export Journal"
+        "exportJournal": "Export Journal",
+        "popupBlocked": "The print popup was blocked. Allow popups to print the receipt."
     },
     "receivables": {
         "title": "Receivables",
@@ -1303,7 +1347,9 @@
         "qtyForItem": "Return qty {{name}}",
         "reasonForItem": "Return reason {{name}}",
         "selectedProductCount_one": "{{count}} product",
-        "selectedProductCount_other": "{{count}} products"
+        "selectedProductCount_other": "{{count}} products",
+        "itemCount_one": "{{count}} item",
+        "itemCount_other": "{{count}} items"
     },
     "cashierShifts": {
         "title": "Cashier Shifts",
@@ -1387,7 +1433,8 @@
             "systemStock": "System Stock",
             "actualStock": "Actual Stock",
             "difference": "Difference",
-            "adjustmentReason": "Adjustment Reason"
+            "adjustmentReason": "Adjustment Reason",
+            "adjustmentReasonFor": "Adjustment reason for {{name}}"
         },
         "mutation": {
             "title": "Stock Mutation",
@@ -1516,7 +1563,8 @@
         "receivedDate": "Received Date",
         "receivedBy": "Received By",
         "empty": "No goods receiving yet.",
-        "noItems": "No items in this receiving."
+        "noItems": "No items in this receiving.",
+        "qtyReceivedFor": "Qty received for {{name}}"
     },
     "supplierReturns": {
         "title": "Supplier Returns",
@@ -1735,7 +1783,8 @@
         "eligibleMemberTiers": "Eligible Member Tiers",
         "itemRuleCount_one": "{{count}} item rule",
         "itemRuleCount_other": "{{count}} item rules",
-        "deleteDescription": "Delete rule \"{{name}}\"?"
+        "deleteDescription": "Delete rule \"{{name}}\"?",
+        "bundleLabel": "Bundle {{amount}}"
     },
     "priceLists": {
         "title": "Price Lists",
@@ -1768,7 +1817,9 @@
         "productCount_one": "{{count}} product",
         "productCount_other": "{{count}} products",
         "productCountShort": "products",
-        "normalPrice": "Normal price"
+        "normalPrice": "Normal price",
+        "titleWithName": "Price List: {{name}}",
+        "editTitle": "Edit Price List"
     },
     "vouchers": {
         "title": "Vouchers",
@@ -1855,7 +1906,8 @@
         "crmFallback": "CRM customer segment",
         "deleteDescription": "Delete segment \"{{name}}\"?",
         "deleteMemberDescription": "Remove \"{{name}}\" from this segment?",
-        "typeHint": "Manual segments are managed per customer; automatic segments are calculated by the system."
+        "typeHint": "Manual segments are managed per customer; automatic segments are calculated by the system.",
+        "editSegment": "Edit Customer Segment"
     },
     "campaigns": {
         "title": "CRM Campaigns",
@@ -1919,7 +1971,10 @@
         "defaultMessage": "Hi {{name}}, there is a special promo for you.",
         "withoutCustomer": "No customer",
         "deleteDescription": "Delete campaign \"{{name}}\"?",
-        "draftHint": "Campaigns are saved as drafts and can be processed into a real audience."
+        "draftHint": "Campaigns are saved as drafts and can be processed into a real audience.",
+        "editCrmCampaign": "Edit CRM Campaign",
+        "createCrmCampaign": "Create CRM Campaign",
+        "showDescription": "{{type}} • status {{status}} • processed {{date}}"
     },
     "discountApprovals": {
         "title": "Discount Approvals",
@@ -2131,16 +2186,16 @@
             "editTitle": "Edit Bank Account"
         },
         "target": {
-            "title": "Sales Target",
+            "title": "Monthly targets per salesperson",
             "monthlyTarget": "Monthly Target",
             "currentProgress": "Current Progress",
             "saved": "Target saved",
             "saveFailed": "Failed to save target",
-            "subtitle": "Set a monthly sales target for your business",
-            "monthlyTargetLabel": "Monthly Sales Target",
+            "subtitle": "Individual target per salesperson, not a store-wide target. Progress is net sales excluding tax this month.",
+            "monthlyTargetLabel": "Salesperson monthly target",
             "placeholder": "Example: 50000000",
             "tipLabel": "Tip:",
-            "progressHint": "The sales target appears on the Dashboard as a progress bar to monitor your monthly achievement.",
+            "progressHint": "Each salesperson sees their progress on the dashboard; the sum of targets is only a reference.",
             "targetColon": "Target:"
         },
         "warehouse": {
@@ -2526,7 +2581,9 @@
         "client": "Client",
         "meta": "Meta",
         "noData": "No data.",
-        "system": "System"
+        "system": "System",
+        "titleWithId": "Audit Log {{id}}",
+        "eventInModule": "Event {{event}} in module {{module}}."
     },
     "users": {
         "title": "Users",
@@ -2591,7 +2648,9 @@
         "emptyTitle": "No Groups Yet",
         "emptyDescription": "Add your first access group.",
         "updateGroupTitle": "Edit Access Group",
-        "addGroupTitle": "Add Access Group"
+        "addGroupTitle": "Add Access Group",
+        "registeredCount_one": "{{count}} registered group",
+        "registeredCount_other": "{{count}} registered groups"
     },
     "pdf": {
         "invoice": "Invoice",
@@ -2952,7 +3011,8 @@
         "dueSoon": "Due Soon",
         "receivableAging": "Customer Receivable Aging",
         "dueSoonCount_one": "{{count}} due soon",
-        "dueSoonCount_other": "{{count}} due soon"
+        "dueSoonCount_other": "{{count}} due soon",
+        "days61plus": "61+ days"
     },
     "stockOpnames": {
         "pageTitle": "Stock Opname",
@@ -3055,7 +3115,12 @@
         "sendGoods": "Send Goods",
         "receiveGoods": "Receive Goods",
         "cancelAndReturn": "Cancel & Return",
-        "confirmTransfer": "Confirm Transfer"
+        "confirmTransfer": "Confirm Transfer",
+        "titleWithDocument": "Transfer {{document}}",
+        "actionSend": "send",
+        "actionReceive": "receive",
+        "actionCancel": "cancel",
+        "confirmAction": "Are you sure you want to {{action}} this transfer?"
     },
     "stockMutations": {
         "pageTitle": "Stock Mutations",
@@ -3189,7 +3254,17 @@
         "ordersShown_one": "{{count}} order",
         "ordersShown_other": "{{count}} orders",
         "tableCountValue_one": "{{count}} table",
-        "tableCountValue_other": "{{count}} tables"
+        "tableCountValue_other": "{{count}} tables",
+        "voidReasonFor": "Void reason for {{name}}?",
+        "peopleCount": "{{count}} people",
+        "payBill": "Pay Bill {{sequence}}",
+        "splitBill": "Split Bill {{sequence}}",
+        "sessionLabel": "Session {{id}}",
+        "allOccupancy": "All occupancy",
+        "occupied": "Occupied",
+        "capacityPeople": "Capacity (people)",
+        "areasRegistered_one": "{{count}} registered area",
+        "areasRegistered_other": "{{count}} registered areas"
     },
     "kitchen": {
         "title": "Kitchen",
@@ -3242,7 +3317,9 @@
         "deleteStationDescription": "Delete station \"{{name}}\"?",
         "inactiveHint": "Kitchen display is disabled. New tickets are not created until an admin enables it again.",
         "overrideHint": "Product overrides take precedence over category mapping. Up to 100 products are shown; use search.",
-        "unmappedHint": "Active products in this category will not appear on the KDS until mapped."
+        "unmappedHint": "Active products in this category will not appear on the KDS until mapped.",
+        "elapsedMinutes": "{{minutes}} min",
+        "elapsedHours": "{{hours}} h {{minutes}} min"
     },
     "access": {
         "title": "Access",
@@ -3264,7 +3341,9 @@
         "search": "Search permissions",
         "searchPlaceholder": "Search permissions...",
         "emptyTitle": "No Permissions Yet",
-        "notFound": "Permissions not found."
+        "notFound": "Permissions not found.",
+        "registeredCount_one": "{{count}} registered permission",
+        "registeredCount_other": "{{count}} registered permissions"
     },
     "crmReminders": {
         "pageTitle": "CRM Reminders",
@@ -3393,7 +3472,9 @@
         "phonePrefix": "Phone:",
         "tenderCount_one": "{{count}} tender",
         "tenderCount_other": "{{count}} tenders",
-        "printedAt": "Printed at:"
+        "printedAt": "Printed at:",
+        "activePromo": "Active promo",
+        "pdfReceipt": "PDF receipt {{size}}"
     },
     "barcode": {
         "printBarcode": "Print Barcode",
@@ -3529,5 +3610,32 @@
             "userMenu": "User menu",
             "overview": "Overview"
         }
+    },
+    "commissions": {
+        "title": "Sales Commissions",
+        "seller": "Salesperson",
+        "rate": "Commission %",
+        "salesCount": "Sales",
+        "salesTotal": "Net sales excl. tax",
+        "returns": "Returns excl. tax",
+        "commissionable": "Commissionable base excl. tax",
+        "commission": "Commission",
+        "from": "From",
+        "to": "To",
+        "filter": "Filter",
+        "saveRates": "Save rates",
+        "note": "Commission before tax: base is the subtotal excluding tax (0% products commission on full price), after discounts, excluding shipping. Base 2.5% per salesperson, adjustable per sale and splittable summing 100%. Days 1-15 pay on the 22nd; 16-month end pays on the 7th. Paid sales only; completed returns deducted proportionally.",
+        "empty": "No salespeople with a rate or sales in this period.",
+        "period": "Period",
+        "payDate": "Pay date",
+        "current": "Current period",
+        "nextPayment": "Next payment",
+        "previous": "Previous periods",
+        "sales": "Sales in period",
+        "editSale": "Adjust commission / split",
+        "share": "Share %",
+        "addSeller": "Add salesperson",
+        "saveSale": "Save sale",
+        "allSellers": "All salespeople"
     }
 }

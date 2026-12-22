@@ -47,7 +47,7 @@ trait HandlesPosCheckout
         $outlet = $activeShift?->warehouse?->outlet;
 
         if ($isPayLater && ! $request->filled('due_date')) {
-            return $this->error('Tanggal jatuh tempo wajib diisi untuk nota barang.', 422);
+            return $this->error('Fecha de vencimiento debe completarse para la nota de mercancía.', 422);
         }
 
         if ($paymentGateway) {
@@ -58,7 +58,7 @@ trait HandlesPosCheckout
                 : $paymentSetting->isGatewayReady($paymentGateway));
 
             if (! $gatewayReady) {
-                return $this->error('Gateway pembayaran belum dikonfigurasi.', 422);
+                return $this->error('La pasarela de pago aún no está configurada.', 422);
             }
         }
 
@@ -99,8 +99,8 @@ trait HandlesPosCheckout
         } catch (ValidationException $e) {
             return $this->validationError($e->errors(), $e->getMessage());
         } catch (HttpException $e) {
-            if ($e->getMessage() === 'Keranjang kosong.') {
-                return $this->error('Keranjang kosong.', 422);
+            if ($e->getMessage() === 'Carrito vacío.') {
+                return $this->error('Carrito vacío.', 422);
             }
 
             throw $e;
@@ -121,7 +121,7 @@ trait HandlesPosCheckout
 
             return $this->ok(
                 new TransactionResource($transaction->load('details.product', 'customer', 'cashier', 'tenders')),
-                'Transaksi menunggu approval supervisor.',
+                'Transacción en espera de aprobación del supervisor.',
                 202
             );
         }
@@ -174,12 +174,12 @@ trait HandlesPosCheckout
             $data = $resource->toArray(request());
             $data['payment_method'] = $transaction->payment_method;
 
-            return $this->created($data, 'Transaksi berhasil — scan QR untuk membayar');
+            return $this->created($data, 'Transacción correcta: escanea el QR para pagar');
         }
 
         return $this->created(
             $resource,
-            'Transaksi berhasil'
+            'Transacción correcta'
         );
     }
 }

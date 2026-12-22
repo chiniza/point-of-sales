@@ -51,7 +51,7 @@ class UnitController extends Controller
     {
         if ($unit->products()->exists()) {
             throw ValidationException::withMessages([
-                'unit' => 'Satuan masih dipakai produk. Lepaskan dari produk terlebih dahulu.',
+                'unit' => 'La unidad todavía se usa en productos. Quítala de los productos primero.',
             ]);
         }
 

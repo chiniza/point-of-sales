@@ -27,7 +27,7 @@ class DeleteUsersAction
             ->values();
 
         if ($ids->isEmpty()) {
-            throw new DomainException('Tidak ada pengguna yang dipilih untuk dihapus.');
+            throw new DomainException('No hay usuarios seleccionados para eliminar.');
         }
 
         // Prevent deleting your own account (avoids accidental self lockout).
@@ -36,11 +36,11 @@ class DeleteUsersAction
                 event: 'user.delete_blocked',
                 module: 'users',
                 auditable: null,
-                description: 'Penghapusan akun sendiri diblokir.',
+                description: 'Eliminación de la propia cuenta bloqueada.',
                 meta: ['severity' => 'warning', 'ids' => $ids->all()],
             );
 
-            throw new DomainException('Anda tidak dapat menghapus akun Anda sendiri.');
+            throw new DomainException('No puedes eliminar tu propia cuenta.');
         }
 
         $users = User::query()->with('roles')->whereIn('id', $ids)->get();
@@ -61,11 +61,11 @@ class DeleteUsersAction
                     event: 'user.delete_blocked',
                     module: 'users',
                     auditable: null,
-                    description: 'Penghapusan super-admin terakhir diblokir.',
+                    description: 'Eliminación del último superadministrador bloqueada.',
                     meta: ['severity' => 'critical', 'ids' => $superAdminIds->all()],
                 );
 
-                throw new DomainException('Super-admin terakhir tidak dapat dihapus.');
+                throw new DomainException('El último superadministrador no se puede eliminar.');
             }
         }
 
@@ -75,7 +75,7 @@ class DeleteUsersAction
                     event: 'user.deleted',
                     module: 'users',
                     auditable: $user,
-                    description: 'Pengguna dihapus.',
+                    description: 'Usuario se eliminó.',
                     before: $this->userQuery->userPayload($user, $user->roles->pluck('name')->all(), false),
                 );
             }

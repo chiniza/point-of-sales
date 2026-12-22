@@ -75,7 +75,7 @@ class StockOpnameController extends Controller
             $request->user(),
         );
 
-        return $this->created($stockOpname->fresh()->load(['warehouse:id,code,name']), 'Sesi stock opname berhasil dibuat.');
+        return $this->created($stockOpname->fresh()->load(['warehouse:id,code,name']), 'Sesión de inventario físico se creó correctamente.');
     }
 
     /**
@@ -102,7 +102,7 @@ class StockOpnameController extends Controller
             StockOpnameData::fromArray($request->validated()),
         );
 
-        return $this->ok($stockOpname->fresh(), 'Catatan stock opname berhasil diperbarui.');
+        return $this->ok($stockOpname->fresh(), 'Nota de inventario físico se actualizó correctamente.');
     }
 
     /**
@@ -118,7 +118,7 @@ class StockOpnameController extends Controller
             (int) $request->validated('product_id'),
         );
 
-        return $this->created($item->load('product:id,title,sku,barcode'), 'Produk berhasil ditambahkan ke stock opname.');
+        return $this->created($item->load('product:id,title,sku,barcode'), 'El producto se agregó correctamente al inventario físico.');
     }
 
     /**
@@ -138,7 +138,7 @@ class StockOpnameController extends Controller
             StockOpnameItemData::fromArray($request->validated()),
         );
 
-        return $this->ok($item->fresh(), 'Item stock opname berhasil diperbarui.');
+        return $this->ok($item->fresh(), 'Artículo del inventario físico se actualizó correctamente.');
     }
 
     /**
@@ -151,6 +151,6 @@ class StockOpnameController extends Controller
 
         $stockOpname = $this->finalizeStockOpnameAction->execute($stockOpname, $request->user());
 
-        return $this->ok($stockOpname->load(['warehouse:id,code,name', 'items.product:id,title,sku']), 'Stock opname berhasil difinalisasi.');
+        return $this->ok($stockOpname->load(['warehouse:id,code,name', 'items.product:id,title,sku']), 'Inventario físico se finalizó correctamente.');
     }
 }

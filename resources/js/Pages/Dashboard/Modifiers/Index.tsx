@@ -23,7 +23,7 @@ import { useTranslation } from "react-i18next";
 import { formatNumber } from "@/Utils/format";
 const formatDelta = (value) => {
     const amount = formatNumber(Math.abs(value));
-    return `${value >= 0 ? "+" : "-"}Rp${amount}`;
+    return `${value >= 0 ? "+" : "-"}$${amount}`;
 };
 
 export default function Index({ groups }) {
@@ -219,7 +219,7 @@ export default function Index({ groups }) {
                                 <div className="flex gap-2">
                                     {canEdit && (
                                         <IconButton
-                                            label={`Edit ${group.name}`}
+                                            label={t("common.a11y.editName", { name: group.name })}
                                             variant="secondary"
                                             onClick={() => openEditGroup(group)}
                                             className="bg-warning-100 text-warning-600 hover:bg-warning-200 dark:border-warning-800 dark:bg-warning-900/50 dark:text-warning-400"
@@ -264,7 +264,7 @@ export default function Index({ groups }) {
                                             <div className="flex gap-1">
                                                 {canEdit && (
                                                     <IconButton
-                                                        label={`Edit ${option.name}`}
+                                                        label={t("common.a11y.editName", { name: option.name })}
                                                         variant="secondary"
                                                         size="sm"
                                                         onClick={() => openEditOption(group, option)}

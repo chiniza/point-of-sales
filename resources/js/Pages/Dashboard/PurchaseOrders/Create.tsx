@@ -197,7 +197,7 @@ export default function Create({ suppliers, products, warehouses = [] }) {
                                                 <Input
                                                     type="number"
                                                     min="1"
-                                                    aria-label={`Qty ${item.product_title}`}
+                                                    aria-label={t("common.a11y.qtyFor", { name: item.product_title })}
                                                     value={item.qty_ordered}
                                                     onChange={(e) => updateItem(index, "qty_ordered", e.target.value)}
                                                     className="h-10 w-20 text-right"

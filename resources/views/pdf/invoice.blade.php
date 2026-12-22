@@ -181,13 +181,13 @@
                         <div style="font-size:12px;color:#475569; margin-top:2px;">{{ $store['address'] }}</div>
                     @endif
                     <div style="font-size:12px;color:#475569; margin-top:2px;">
-                        {{ $store['phone'] ? 'Telp: ' . $store['phone'] . ' • ' : '' }}{{ $store['email'] }}
+                        {{ $store['phone'] ? 'Tel: ' . $store['phone'] . ' • ' : '' }}{{ $store['email'] }}
                     </div>
                 </div>
             </div>
         </td>
         <td style="width:40%; vertical-align:middle; text-align:right;">
-            <div class="badge">INVOICE</div>
+            <div class="badge">NOTA</div>
             <div style="font-size:25px;font-weight:700; margin-top:8px;">{{ $transaction->invoice }}</div>
             <div style="font-size:12px;color:#475569; margin-top:6px;">
                 {{ \Carbon\Carbon::parse($transaction->created_at)->format('d M Y H:i') }}
@@ -198,8 +198,8 @@
     <table style="width:100%; margin-top:12px; table-layout:fixed;">
         <tr>
             <td style="width:50%; vertical-align:top; font-size:13px;">
-                <div style="color:#64748b;font-weight:600;">Pelanggan</div>
-                <div style="font-weight:700; margin-top:2px;">{{ $transaction->customer->name ?? 'Umum' }}</div>
+                <div style="color:#64748b;font-weight:600;">Cliente</div>
+                <div style="font-weight:700; margin-top:2px;">{{ $transaction->customer->name ?? 'Venta a Público' }}</div>
                 @if ($transaction->customer?->no_telp)
                     <div style="color:#475569; margin-top:2px;">{{ $transaction->customer->no_telp }}</div>
                 @endif
@@ -217,13 +217,13 @@
                 @endif
             </td>
             <td style="width:50%; vertical-align:top; font-size:13px; text-align:right;">
-                <div style="color:#64748b;font-weight:600;">Kasir</div>
+                <div style="color:#64748b;font-weight:600;">Cajero</div>
                 <div style="font-weight:700; margin-top:2px;">{{ $transaction->cashier->name ?? '-' }}</div>
                 <div style="margin-top:6px;">
-                    <div><strong>Status:</strong> {{ $transaction->payment_status }}</div>
-                    <div><strong>Metode:</strong> {{ $transaction->payment_method }}</div>
+                    <div><strong>Estado:</strong> {{ ['paid' => 'Pagado', 'pending' => 'Pendiente', 'unpaid' => 'Sin pagar', 'partial' => 'Parcial', 'failed' => 'Fallido', 'expired' => 'Vencido', 'overdue' => 'Vencido'][$transaction->payment_status] ?? $transaction->payment_status }}</div>
+                    <div><strong>Método:</strong> {{ $transaction->payment_method }}</div>
                     @if ($transaction->receivable && $transaction->receivable->due_date)
-                        <div><strong>Jatuh tempo:</strong> {{ $transaction->receivable->due_date }}</div>
+                        <div><strong>Vencimiento:</strong> {{ $transaction->receivable->due_date }}</div>
                     @endif
                 </div>
             </td>
@@ -233,9 +233,9 @@
     <table>
         <thead>
             <tr>
-                <th class="produk">Nama Produk</th>
-                <th class="qty">Qty</th>
-                <th class="right">Harga</th>
+                <th class="produk">Producto</th>
+                <th class="qty">Cant.</th>
+                <th class="right">Precio</th>
                 <th class="right">Subtotal</th>
             </tr>
         </thead>
@@ -243,7 +243,7 @@
             @foreach ($transaction->details as $index => $detail)
                 <tr style="background: {{ $index % 2 === 0 ? '#f8fafc' : '#fff' }};">
                     <td>
-                        {{ $detail->product->title ?? 'Produk' }}
+                        {{ $detail->product->title ?? 'Producto' }}
                         @if ($detail->discount_total > 0 && ($detail->pricing_group_label || $detail->pricing_rule_name))
                             <div style="font-size:11px;color:#e11d48; margin-top:2px;">
                                 Promo: {{ $detail->pricing_group_label ?: $detail->pricing_rule_name }}
@@ -252,13 +252,13 @@
                         @if ($detail->modifiers->isNotEmpty())
                             @foreach ($detail->modifiers as $modifier)
                                 <div style="font-size: 10px; color: #6b7280; padding-left: 8px;">
-                                    + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}Rp{{ number_format(abs((int) $modifier->price_delta), 0, ',', '.') }})@endif
+                                    + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}$ {{ number_format(abs((int) $modifier->price_delta), 0, '.', ',') }})@endif
                                 </div>
                             @endforeach
                         @endif
                         @if ($detail->note)
                             <div style="font-size: 10px; color: #6b7280; font-style: italic; padding-left: 8px;">
-                                Catatan: {{ $detail->note }}
+                                Nota: {{ $detail->note }}
                             </div>
                         @endif
                     </td>
@@ -266,12 +266,12 @@
                     <td class="right">
                         @if ($detail->discount_total > 0 && $detail->base_unit_price > $detail->unit_price)
                             <div style="font-size:11px;color:#94a3b8;text-decoration:line-through;">
-                                {{ number_format($detail->base_unit_price, 0, ',', '.') }}
+                                {{ number_format($detail->base_unit_price, 0, '.', ',') }}
                             </div>
                         @endif
-                        {{ number_format($detail->unit_price ?: ($detail->price / max(1, $detail->qty)), 0, ',', '.') }}
+                        {{ number_format($detail->unit_price ?: ($detail->price / max(1, $detail->qty)), 0, '.', ',') }}
                     </td>
-                    <td class="right">{{ number_format($detail->price, 0, ',', '.') }}</td>
+                    <td class="right">{{ number_format($detail->price, 0, '.', ',') }}</td>
                 </tr>
             @endforeach
         </tbody>
@@ -295,55 +295,55 @@
                     <tr>
                         <td style="color:#475569;">Subtotal</td>
                         <td class="right" style="font-weight:600;">
-                            {{ number_format($subtotal, 0, ',', '.') }}
+                            {{ number_format($subtotal, 0, '.', ',') }}
                         </td>
                     </tr>
                     <tr>
-                        <td style="color:#475569;">Promo Otomatis</td>
+                        <td style="color:#475569;">Promoción automática</td>
                         <td class="right" style="font-weight:600;">
-                            - {{ number_format($promoDiscount, 0, ',', '.') }}
+                            - {{ number_format($promoDiscount, 0, '.', ',') }}
                         </td>
                     </tr>
                     <tr>
-                        <td style="color:#475569;">Diskon Manual</td>
+                        <td style="color:#475569;">Descuento manual</td>
                         <td class="right" style="font-weight:600;">
-                            - {{ number_format($discount, 0, ',', '.') }}
+                            - {{ number_format($discount, 0, '.', ',') }}
                         </td>
                     </tr>
                     @if ($voucherDiscount > 0)
                         <tr>
-                            <td style="color:#475569;">Voucher Customer</td>
+                            <td style="color:#475569;">Vale cliente</td>
                             <td class="right" style="font-weight:600;">
-                                - {{ number_format($voucherDiscount, 0, ',', '.') }}
+                                - {{ number_format($voucherDiscount, 0, '.', ',') }}
                             </td>
                         </tr>
                     @endif
                     @if ($loyaltyDiscount > 0)
                         <tr>
-                            <td style="color:#475569;">Redeem Poin</td>
+                            <td style="color:#475569;">Puntos canjeados</td>
                             <td class="right" style="font-weight:600;">
-                                - {{ number_format($loyaltyDiscount, 0, ',', '.') }}
+                                - {{ number_format($loyaltyDiscount, 0, '.', ',') }}
                             </td>
                         </tr>
                     @endif
                     <tr>
-                        <td style="color:#475569;">Ongkir</td>
+                        <td style="color:#475569;">Envío</td>
                         <td class="right" style="font-weight:600;">
-                            + {{ number_format($shipping, 0, ',', '.') }}
+                            + {{ number_format($shipping, 0, '.', ',') }}
                         </td>
                     </tr>
                     @if (($transaction->tax_total ?? 0) > 0)
                         <tr>
                             <td style="color:#475569;">PPN {{ number_format($transaction->tax_rate ?? 11, 0) }}%</td>
                             <td class="right" style="font-weight:600;">
-                                + {{ number_format($transaction->tax_total, 0, ',', '.') }}
+                                + {{ number_format($transaction->tax_total, 0, '.', ',') }}
                             </td>
                         </tr>
                     @endif
                     <tr>
                         <td style="font-weight:700; font-size:13px;">Total</td>
                         <td class="right" style="font-weight:800; font-size:13px;">
-                            {{ number_format($grandTotal, 0, ',', '.') }}
+                            {{ number_format($grandTotal, 0, '.', ',') }}
                         </td>
                     </tr>
                 </table>
@@ -357,7 +357,7 @@
             <div style="font-size:10px;color:#475569;margin-top: 5px;">{{ $transaction->invoice }}</div>
         </div>
         <div style="font-size:11px;color:#94a3b8; text-align:center; margin-top: 20px;">
-            Terima kasih atas kepercayaan Anda.
+            Gracias por su confianza.
         </div>
     </div>
 </body>

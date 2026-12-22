@@ -29,7 +29,7 @@ class EnsureApiStepUp
         if (! $user) {
             return response()->json([
                 'success' => false,
-                'message' => 'Unauthenticated.',
+                'message' => 'No autenticado.',
             ], 401);
         }
 
@@ -45,7 +45,7 @@ class EnsureApiStepUp
             event: 'security.privileged_action_challenged',
             module: 'security',
             auditable: ['target_label' => $request->route()?->getName() ?? $request->path()],
-            description: 'Aksi sensitif memerlukan konfirmasi password ulang.',
+            description: 'La acción sensible requiere volver a confirmar la contraseña.',
             meta: [
                 'severity' => 'high',
                 'route' => $request->route()?->getName(),
@@ -55,7 +55,7 @@ class EnsureApiStepUp
 
         return response()->json([
             'success' => false,
-            'message' => 'Konfirmasi password diperlukan untuk aksi ini.',
+            'message' => 'Se requiere confirmar la contraseña para esta acción.',
             'step_up_required' => true,
         ], 423);
     }

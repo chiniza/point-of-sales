@@ -51,6 +51,7 @@ class Customer extends Model
         'village_name',
         'rfc', 'razon_social', 'regimen_fiscal', 'uso_cfdi',
         'codigo_postal_fiscal', 'email_facturacion',
+        'price_list_id',
     ];
 
     protected $casts = [
@@ -60,7 +61,13 @@ class Customer extends Model
         'loyalty_transaction_count' => 'integer',
         'loyalty_member_since' => 'datetime',
         'last_purchase_at' => 'datetime',
+        'price_list_id' => 'integer',
     ];
+
+    public function priceList()
+    {
+        return $this->belongsTo(PriceList::class);
+    }
 
     public function cfdiInvoices()
     {

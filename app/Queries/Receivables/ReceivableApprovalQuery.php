@@ -54,7 +54,7 @@ class ReceivableApprovalQuery
             ->map(fn ($payment) => [
                 'id' => $payment->id,
                 'invoice' => $payment->receivable?->invoice,
-                'customer' => $payment->receivable?->customer?->name ?? 'Umum',
+                'customer' => $payment->receivable?->customer?->name ?? 'Público en general',
                 'amount' => (float) $payment->amount,
                 'paid_at' => $payment->paid_at?->format('Y-m-d'),
                 'method' => $payment->method,

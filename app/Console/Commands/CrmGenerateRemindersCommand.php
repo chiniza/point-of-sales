@@ -9,13 +9,13 @@ class CrmGenerateRemindersCommand extends Command
 {
     protected $signature = 'crm:generate-reminders';
 
-    protected $description = 'Generate CRM reminder campaigns for due soon, overdue, and repeat order';
+    protected $description = 'Genera campañas de recordatorio de CRM por vencimiento próximo, vencido y recompra';
 
     public function handle(CrmAutomationService $crmAutomationService): int
     {
         $crmAutomationService->generateScheduledReminders();
 
-        $this->info('CRM reminders generated.');
+        $this->info('Recordatorios de CRM generados.');
 
         return self::SUCCESS;
     }

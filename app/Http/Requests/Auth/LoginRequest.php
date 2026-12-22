@@ -51,7 +51,7 @@ class LoginRequest extends FormRequest
                 event: 'auth.login_failed',
                 module: 'auth',
                 auditable: User::query()->where('email', $this->string('email')->toString())->first(),
-                description: 'Login gagal.',
+                description: 'El inicio de sesión falló.',
                 meta: [
                     'severity' => 'warning',
                     'route' => $this->route()?->getName(),
@@ -84,7 +84,7 @@ class LoginRequest extends FormRequest
             event: 'auth.locked_out',
             module: 'auth',
             auditable: User::query()->where('email', $this->string('email')->toString())->first(),
-            description: 'Permintaan login diblokir karena terlalu banyak percobaan.',
+            description: 'Solicitud de inicio de sesión bloqueada por demasiados intentos.',
             meta: [
                 'severity' => 'warning',
                 'route' => $this->route()?->getName(),

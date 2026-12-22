@@ -64,7 +64,7 @@ class DineTableController extends Controller
         abort_unless($this->dineTableQuery->ownsTable($request->user(), $dineTable), 404);
 
         if ($dineTable->sessions()->exists()) {
-            return response()->json(['message' => 'Meja memiliki riwayat sesi dan tidak dapat dihapus.'], 422);
+            return response()->json(['message' => 'Mesa tiene historial de sesiones y no se puede eliminar.'], 422);
         }
 
         $dineTable->delete();

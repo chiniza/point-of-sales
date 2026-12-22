@@ -32,7 +32,7 @@ export default function MergeTableModal({ show, session, sessions, onClose }) {
                         onClick={() => merge(target)}
                         className="!h-auto justify-between p-3 text-left"
                     >
-                        <span className="text-sm font-medium">{target.table?.name ?? `Sesi ${target.id}`}</span>
+                        <span className="text-sm font-medium">{target.table?.name ?? t("dineIn.sessionLabel", { id: target.id })}</span>
                         <span className="text-xs text-slate-500">{target.bills?.length ?? 0} bill</span>
                     </Button>
                 ))}

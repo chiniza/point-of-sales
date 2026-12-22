@@ -237,7 +237,7 @@ export default function Index() {
                         ))}
                     </div>
                 ) : (
-                    <Card title="Data Pengguna" bodyClassName="!p-0">
+                    <Card title={t('sidebar.items.usersList')} bodyClassName="!p-0">
                         <Table>
                             <Table.Thead>
                                 <Table.Tr>
@@ -315,7 +315,7 @@ export default function Index() {
                                                 {canUpdateUsers && (
                                                     <Link
                                                         href={route('users.edit', user.id)}
-                                                        aria-label={`Edit ${user.name}`}
+                                                        aria-label={t('common.a11y.editName', { name: user.name })}
                                                         className={buttonStyles({ size: 'sm', iconOnly: true, variant: 'secondary' })}
                                                     >
                                                         <IconPencilCog size={16} strokeWidth={1.5} />

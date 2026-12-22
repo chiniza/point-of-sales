@@ -462,7 +462,7 @@ function ProductCard({
                 <h3 className="line-clamp-2 text-sm font-semibold text-[var(--m-text)]">{product.title}</h3>
                 {(product.barcode || product.sku) && (
                     <p className="truncate text-xs text-[var(--m-muted)]">
-                        {product.barcode && `Barcode: ${product.barcode}`}
+                        {product.barcode && `${t("products.barcode")}: ${product.barcode}`}
                         {product.barcode && product.sku && ' · '}
                         {product.sku && `SKU: ${product.sku}`}
                     </p>

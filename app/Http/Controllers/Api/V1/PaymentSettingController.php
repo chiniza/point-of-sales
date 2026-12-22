@@ -31,13 +31,13 @@ class PaymentSettingController extends Controller
         $webhookWarnings = [];
 
         if (blank($appUrl)) {
-            $webhookWarnings[] = 'APP_URL belum diatur. Webhook URL yang dihasilkan bisa tidak valid untuk Midtrans/Xendit.';
+            $webhookWarnings[] = 'APP_URL aún no está configurada. La URL de webhook generada puede no ser válida para Midtrans/Xendit.';
         } elseif ($this->paymentSettingQuery->isLocalAppUrl($appUrl)) {
-            $webhookWarnings[] = 'APP_URL masih mengarah ke localhost atau 127.0.0.1. Payment gateway membutuhkan URL publik yang bisa diakses dari internet.';
+            $webhookWarnings[] = 'APP_URL todavía apunta a localhost o 127.0.0.1. La pasarela de pago necesita una URL pública accesible desde internet.';
         }
 
         if ($setting->xendit_enabled && ! $setting->secretConfigured('xendit_callback_token')) {
-            $webhookWarnings[] = 'Xendit aktif tetapi callback token belum diisi. Webhook Xendit akan ditolak sampai token tersedia.';
+            $webhookWarnings[] = 'Xendit está activo pero el token de callback aún no se ha completado. El webhook de Xendit se rechazará hasta que el token esté disponible.';
         }
 
         return $this->ok([
@@ -53,8 +53,8 @@ class PaymentSettingController extends Controller
             ],
             'payment_setting_sources' => $setting->paymentSettingSources(),
             'supported_gateways' => [
-                ['value' => 'cash', 'label' => 'Tunai'],
-                ['value' => PaymentSetting::GATEWAY_BANK_TRANSFER, 'label' => 'Transfer Bank'],
+                ['value' => 'cash', 'label' => 'Efectivo'],
+                ['value' => PaymentSetting::GATEWAY_BANK_TRANSFER, 'label' => 'Transferencia bancaria'],
                 ['value' => PaymentSetting::GATEWAY_MIDTRANS, 'label' => 'Midtrans'],
                 ['value' => PaymentSetting::GATEWAY_XENDIT, 'label' => 'Xendit'],
             ],
@@ -90,19 +90,19 @@ class PaymentSettingController extends Controller
 
         if ($midtransEnabled && (blank($resolvedMidtransServerKey) || empty($data['midtrans_client_key'] ?? null))) {
             throw ValidationException::withMessages([
-                'midtrans_server_key' => 'Server key dan Client key Midtrans wajib diisi saat mengaktifkan Midtrans.',
+                'midtrans_server_key' => 'La clave de servidor y la clave de cliente de Midtrans deben completarse al activar Midtrans.',
             ]);
         }
 
         if ($xenditEnabled && blank($resolvedXenditSecretKey)) {
             throw ValidationException::withMessages([
-                'xendit_secret_key' => 'Secret key Xendit wajib diisi saat mengaktifkan Xendit.',
+                'xendit_secret_key' => 'La clave secreta de Xendit debe completarse al activar Xendit.',
             ]);
         }
 
         if ($xenditEnabled && blank($resolvedXenditCallbackToken)) {
             throw ValidationException::withMessages([
-                'xendit_callback_token' => 'Callback token Xendit wajib diisi saat mengaktifkan Xendit.',
+                'xendit_callback_token' => 'El token de callback de Xendit debe completarse al activar Xendit.',
             ]);
         }
 
@@ -112,7 +112,7 @@ class PaymentSettingController extends Controller
                 || ($data['default_gateway'] === PaymentSetting::GATEWAY_XENDIT && $xenditEnabled))
         ) {
             throw ValidationException::withMessages([
-                'default_gateway' => 'Gateway default harus dalam kondisi aktif.',
+                'default_gateway' => 'La pasarela de pago predeterminada debe estar activa.',
             ]);
         }
 
@@ -140,7 +140,7 @@ class PaymentSettingController extends Controller
             event: 'payment.setting.updated',
             module: 'payment_settings',
             auditable: $setting,
-            description: 'Konfigurasi payment gateway diperbarui.',
+            description: 'Configuración de la pasarela de pago se actualizó.',
             before: [
                 'default_gateway' => $beforeState->default_gateway,
                 'bank_transfer_enabled' => (bool) $beforeState->bank_transfer_enabled,

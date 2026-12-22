@@ -10,11 +10,11 @@ class InventoryAuditMultiunitCommand extends Command
 {
     protected $signature = 'inventory:audit-multiuint';
 
-    protected $description = 'Read-only audit of stock drift caused by multi-unit (conversion_factor > 1) sales returns and expired transactions';
+    protected $description = 'Auditoría de solo lectura de la desviación de existencia causada por devoluciones de venta multiunidad (conversion_factor > 1) y transacciones vencidas';
 
     public function handle(): int
     {
-        $this->info('Multi-unit stock audit (read-only)');
+        $this->info('Auditoría de existencia multiunidad (solo lectura)');
 
         $salesReturns = $this->salesReturnCandidates();
         $expirations = $this->expirationCandidates();
@@ -27,13 +27,13 @@ class InventoryAuditMultiunitCommand extends Command
 
         if ($salesReturns->isEmpty() && $expirations->isEmpty() && $batchDrift->isEmpty()) {
             $this->newLine();
-            $this->info('No multi-unit drift candidates found.');
+            $this->info('No se encontraron candidatos de desviación multiunidad.');
 
             return self::SUCCESS;
         }
 
         $this->newLine();
-        $this->line('Read-only audit — no data was modified.');
+        $this->line('Auditoría de solo lectura: no se modificaron datos.');
 
         return self::SUCCESS;
     }
@@ -73,7 +73,7 @@ class InventoryAuditMultiunitCommand extends Command
             ->join('products as p', 'p.id', '=', 'td.product_id')
             ->whereIn('t.payment_method', ['midtrans', 'xendit', 'qris', 'bank_transfer'])
             ->where('t.payment_status', 'failed')
-            ->where('t.note', 'like', '%Dibatalkan otomatis%')
+            ->where('t.note', 'like', '%Cancelada automáticamente%')
             ->where('td.conversion_factor', '>', 1)
             ->orderBy('t.id')
             ->select(
@@ -119,13 +119,13 @@ class InventoryAuditMultiunitCommand extends Command
 
     private function reportSalesReturns(Collection $rows): void
     {
-        $this->warn("Sales returns restocked with a conversion factor > 1: {$rows->count()}");
+        $this->warn("Devoluciones de venta repuestas con factor de conversión > 1: {$rows->count()}");
 
         foreach ($rows as $row) {
             $shortfall = (int) round((int) $row->qty_return * ((float) $row->conversion_factor - 1));
 
             $this->line(sprintf(
-                '  %s — product #%d %s, qty_return %d x factor %s (estimated under-restock: %d base unit)',
+                '  %s — producto #%d %s, cantidad devuelta %d x factor %s (reposición faltante estimada: %d unidades base)',
                 $row->code,
                 (int) $row->product_id,
                 $row->title,
@@ -138,13 +138,13 @@ class InventoryAuditMultiunitCommand extends Command
 
     private function reportExpirations(Collection $rows): void
     {
-        $this->warn("Expired gateway transactions with a conversion factor > 1: {$rows->count()}");
+        $this->warn("Transacciones de pasarela vencidas con factor de conversión > 1: {$rows->count()}");
 
         foreach ($rows as $row) {
             $shortfall = (int) round((int) $row->qty * ((float) $row->conversion_factor - 1));
 
             $this->line(sprintf(
-                '  %s — product #%d %s, qty %d x factor %s (estimated under-restock: %d base unit)',
+                '  %s — producto #%d %s, cantidad %d x factor %s (reposición faltante estimada: %d unidades base)',
                 $row->invoice,
                 (int) $row->product_id,
                 $row->title,
@@ -157,11 +157,11 @@ class InventoryAuditMultiunitCommand extends Command
 
     private function reportBatchDrift(Collection $rows): void
     {
-        $this->warn("Warehouse pivot vs batch ledger divergence: {$rows->count()}");
+        $this->warn("Divergencia entre pivote de almacén y registro por lote: {$rows->count()}");
 
         foreach ($rows as $row) {
             $this->line(sprintf(
-                '  product #%d %s, warehouse #%d — pivot: %d, batch total: %d',
+                '  producto #%d %s, almacén #%d — pivote: %d, total por lote: %d',
                 (int) $row->product_id,
                 $row->title,
                 (int) $row->warehouse_id,

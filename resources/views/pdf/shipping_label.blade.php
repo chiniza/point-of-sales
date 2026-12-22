@@ -1,5 +1,5 @@
 @php
-    $formatPrice = fn($v) => 'Rp ' . number_format($v ?? 0, 0, ',', '.');
+    $formatPrice = fn($v) => '$' . number_format($v ?? 0, 0, '.', ',');
     $formatDate = fn($v) => \Carbon\Carbon::parse($v)->format('d M Y');
 @endphp
 <!DOCTYPE html>
@@ -177,7 +177,7 @@
                     </div>
                 </td>
                 <td width="180pt" style="text-align: right; vertical-align: top;">
-                    <div class="text-muted" style="font-size: 7pt;">INVOICE </div>
+                    <div class="text-muted" style="font-size: 7pt;">NOTA </div>
                     <div class="text-bold" style="font-size: 15pt; color: #000; line-height: 1.1;">
                         {{ $transaction->invoice }}</div>
                     <div class="text-small">{{ $formatDate($transaction->created_at) }}</div>
@@ -191,12 +191,12 @@
             <tr>
                 <td style="padding-right: 5pt; width: 65%;">
                     <div class="section-box">
-                        <div class="title-label">Penerima</div>
-                        <div class="text-bold">{{ $transaction->customer->name ?? 'Umum' }}</div>
+                        <div class="title-label">Destinatario</div>
+                        <div class="text-bold">{{ $transaction->customer->name ?? 'Venta a Público' }}</div>
                         <div class="text-small text-muted" style="margin-top: 5px; margin-bottom: 5px;">
                             {{ $transaction->customer->no_telp ?? '-' }}</div>
                         <div class="text-small text-muted">
-                            {{ Str::limit($transaction->customer->address ?? 'No Address', 80) }}</div>
+                            {{ Str::limit($transaction->customer->address ?? 'Sin dirección', 80) }}</div>
                         <div class="text-small text-muted" style="margin-top:2pt;">
                             {{ $transaction->customer->village_name ?? '-' }}
                             @if ($transaction->customer->district_name)
@@ -213,10 +213,10 @@
                 </td>
                 <td style="padding-left: 5pt; width: 35%;">
                     <div class="section-box">
-                        <div class="title-label">Ringkasan Pesanan</div>
+                        <div class="title-label">Resumen del pedido</div>
                         <table class="text-small">
                             <tr>
-                                <td>Item</td>
+                                <td>Artículo</td>
                                 <td style="text-align: right;">{{ $transaction->details->count() }} unit</td>
                             </tr>
                             <tr>
@@ -230,7 +230,7 @@
             </tr>
         </table>
 
-        <div class="title-label" style="margin-top: 10pt;">Daftar Produk</div>
+        <div class="title-label" style="margin-top: 10pt;">Lista de productos</div>
         <div style="height: 50pt; overflow: hidden;">
             <ul>
                 @foreach ($transaction->details->take(3) as $detail)
@@ -244,7 +244,7 @@
                 <tr>
                     <td class="text-muted" style="vertical-align: bottom; padding-bottom: 2pt;line-height: 1.5;">
                         Admin: <strong>{{ $transaction->cashier->name ?? '-' }}</strong><br>
-                        Dicetak: {{ now()->format('d/m/Y H:i') }}
+                        Impreso: {{ now()->format('d/m/Y H:i') }}
                     </td>
 
                     <td style="text-align: right; width: 150pt;">

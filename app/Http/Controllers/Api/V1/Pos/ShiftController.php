@@ -46,7 +46,7 @@ class ShiftController extends Controller
             $request->user(),
             $warehouseId ? Warehouse::find($warehouseId) : null
         )) {
-            return $this->forbidden('Outlet tidak dapat digunakan oleh pengguna ini.');
+            return $this->forbidden('Esta sucursal no puede ser usada por este usuario.');
         }
 
         try {
@@ -63,7 +63,7 @@ class ShiftController extends Controller
 
         return $this->created(
             new CashierShiftResource($shift->load('warehouse')),
-            'Shift kasir berhasil dibuka'
+            'Turno de caja se abrió correctamente'
         );
     }
 
@@ -74,7 +74,7 @@ class ShiftController extends Controller
         $shift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
 
         if (! $shift) {
-            return $this->error('Tidak ada shift aktif.', 422);
+            return $this->error('No hay un turno activo.', 422);
         }
 
         try {
@@ -90,7 +90,7 @@ class ShiftController extends Controller
 
         return $this->ok(
             new CashierShiftResource($closed->load('warehouse')),
-            'Shift kasir berhasil ditutup'
+            'Turno de caja se cerró correctamente'
         );
     }
 }

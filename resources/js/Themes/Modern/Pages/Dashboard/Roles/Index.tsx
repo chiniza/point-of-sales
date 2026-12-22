@@ -189,7 +189,7 @@ export default function Index() {
 
             <PageHeader
                 title={t('users.accessGroup')}
-                description={`${roles.total || roles.data?.length || 0} group terdaftar`}
+                description={t('roles.registeredCount', { count: roles.total || roles.data?.length || 0 })}
                 actions={
                     canCreateRoles && (
                         <Button onClick={() => setData('isOpen', true)}>

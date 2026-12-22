@@ -30,7 +30,7 @@ class EnsureRecentPasswordConfirmation
             event: 'security.privileged_action_challenged',
             module: 'security',
             auditable: ['target_label' => $request->route()?->getName() ?? $request->path()],
-            description: 'Aksi sensitif memerlukan konfirmasi password ulang.',
+            description: 'La acción sensible requiere volver a confirmar la contraseña.',
             meta: [
                 'severity' => 'high',
                 'route' => $request->route()?->getName(),

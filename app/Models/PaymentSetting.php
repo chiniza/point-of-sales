@@ -91,8 +91,8 @@ class PaymentSetting extends Model
         if ($this->isBankTransferReady($outlet)) {
             $gateways[] = [
                 'value' => self::GATEWAY_BANK_TRANSFER,
-                'label' => 'Transfer Bank',
-                'description' => 'Pembayaran manual via transfer bank.',
+                'label' => 'Transferencia bancaria',
+                'description' => 'Pago manual por transferencia bancaria.',
             ];
         }
 
@@ -100,7 +100,7 @@ class PaymentSetting extends Model
             $gateways[] = [
                 'value' => self::GATEWAY_MIDTRANS,
                 'label' => 'Midtrans',
-                'description' => 'Bagikan tautan pembayaran Snap Midtrans ke pelanggan.',
+                'description' => 'Comparte el enlace de pago Snap de Midtrans con el cliente.',
             ];
         }
 
@@ -108,7 +108,7 @@ class PaymentSetting extends Model
             $gateways[] = [
                 'value' => self::GATEWAY_XENDIT,
                 'label' => 'Xendit',
-                'description' => 'Buat invoice otomatis menggunakan Xendit.',
+                'description' => 'Crea la factura automáticamente con Xendit.',
             ];
         }
 

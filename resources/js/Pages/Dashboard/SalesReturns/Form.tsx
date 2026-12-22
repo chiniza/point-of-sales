@@ -512,11 +512,11 @@ export default function SalesReturnForm({
                                 />
                                 <PreviewRow
                                     label={t("salesReturns.totalReturnQty")}
-                                    value={`${summary.totalItems} item`}
+                                    value={t("salesReturns.itemCount", { count: summary.totalItems })}
                                 />
                                 <PreviewRow
                                     label={t("salesReturns.restocked")}
-                                    value={`${summary.restockQty} item`}
+                                    value={t("salesReturns.itemCount", { count: summary.restockQty })}
                                 />
                                 <PreviewRow
                                     label={t("salesReturns.refund")}

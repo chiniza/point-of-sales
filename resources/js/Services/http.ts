@@ -1,4 +1,5 @@
 import axios from 'axios';
+import i18n from '@/i18n';
 import type { AxiosRequestConfig } from 'axios';
 
 export function buildUrl(base, path) {
@@ -17,7 +18,7 @@ type NormalizedError = Error & {
 function normalizeError(error: { response?: { status?: number; data?: { message?: string; errors?: Record<string, string>; data?: Record<string, unknown> } }; message?: string }): NormalizedError {
     const response = error?.response;
     const normalized = new Error(
-        response?.data?.message || error?.message || 'Terjadi kesalahan pada server',
+        response?.data?.message || error?.message || i18n.t('common.messages.serverError'),
     ) as NormalizedError;
 
     normalized.status = response?.status;

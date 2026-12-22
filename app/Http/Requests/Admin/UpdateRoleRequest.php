@@ -15,7 +15,7 @@ class UpdateRoleRequest extends FormRequest
     {
         $role = $this->route('role');
 
-        abort_if($role?->name === 'super-admin', 403, 'Role super-admin tidak dapat diubah.');
+        abort_if($role?->name === 'super-admin', 403, 'El rol de superadministrador no se puede modificar.');
     }
 
     public function rules(): array

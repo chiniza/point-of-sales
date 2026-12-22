@@ -9,6 +9,21 @@ import { IconArrowLeft, IconBrandWhatsapp, IconChecks, IconPlayerPlay, IconPlaye
 import toast from "react-hot-toast";
 import { formatDateTime } from "@/Utils/format";
 import { useTranslation } from "react-i18next";
+import { crmCampaignStatus, statusMeta } from "@/Utils/status";
+const CAMPAIGN_TYPE_KEYS = {
+    promo_broadcast: "campaigns.types.promoBroadcast",
+    invoice_share: "campaigns.types.invoiceShare",
+    due_date_reminder: "campaigns.types.dueDate",
+    repeat_order_reminder: "campaigns.types.repeatOrder",
+    reminder: "campaigns.types.reminder",
+    promo: "campaigns.types.promo",
+    broadcast: "campaigns.types.broadcast",
+};
+
+function campaignTypeLabel(type, t) {
+    return CAMPAIGN_TYPE_KEYS[type] ? t(CAMPAIGN_TYPE_KEYS[type]) : type;
+}
+
 
 export default function Show({ campaign }) {
     const { t } = useTranslation();
@@ -37,7 +52,7 @@ export default function Show({ campaign }) {
                 </Link>
                 <PageHeader
                     title={campaign.name}
-                    description={`${campaign.type} • status ${campaign.status} • diproses ${formatDateTime(campaign.processed_at, { dateStyle: "medium", timeStyle: "short" })}`}
+                    description={t("campaigns.showDescription", { type: campaignTypeLabel(campaign.type, t), status: statusMeta(crmCampaignStatus, campaign.status, t).label, date: formatDateTime(campaign.processed_at, { dateStyle: "medium", timeStyle: "short" }) })}
                     actions={
                         <div className="flex gap-2">
                             {campaign.status === "draft" && (

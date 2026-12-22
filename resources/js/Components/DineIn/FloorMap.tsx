@@ -6,6 +6,7 @@ import { useTranslation } from "react-i18next";
 const GRID_SIZE = 40;
 
 function TableShape({ table, onDragStart, isSelected, onClick }) {
+    const { t } = useTranslation();
     const { shape, name, is_active, occupancy } = table;
     const occupied = Boolean(occupancy);
     const colorClass = !is_active
@@ -28,7 +29,7 @@ function TableShape({ table, onDragStart, isSelected, onClick }) {
             {...dragProps}
             role="button"
             tabIndex={0}
-            aria-label={`${name}, ${is_active ? "aktif" : "nonaktif"}`}
+            aria-label={`${name}, ${is_active ? t("common.labels.active") : t("common.labels.inactive")}`}
             aria-pressed={isSelected}
             onClick={() => onClick && onClick(table)}
             onKeyDown={(event) => {
@@ -125,7 +126,7 @@ export default function FloorMap({
                     <div>
                         <p className="font-medium text-slate-800 dark:text-slate-200">{selectedTable.name}</p>
                         <p className="text-sm text-slate-500 dark:text-slate-400">
-                            {selectedTable.area?.name ?? "Tanpa area"} · {selectedTable.capacity} orang ·{" "}
+                            {selectedTable.area?.name ?? t("dineIn.noArea")} · {t("dineIn.peopleCount", { count: selectedTable.capacity })} ·{" "}
                             {selectedTable.occupancy
                                 ? t("dineIn.occupiedSummary", {
                                       count: selectedTable.occupancy.guest_count ?? "-",

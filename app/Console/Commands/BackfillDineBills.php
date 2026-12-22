@@ -13,7 +13,7 @@ class BackfillDineBills extends Command
 {
     protected $signature = 'dine:backfill-bills {--dry-run}';
 
-    protected $description = 'Create closed sessions and settled historical bills for legacy accepted dine-in orders';
+    protected $description = 'Crea sesiones cerradas y cuentas históricas liquidadas para pedidos en mesa heredados ya aceptados';
 
     public function handle(): int
     {
@@ -39,7 +39,7 @@ class BackfillDineBills extends Command
                     }
 
                     if ($dryRun) {
-                        $this->line("Would backfill order #{$order->id} ({$transaction->invoice})");
+                        $this->line("Se completaría el pedido #{$order->id} ({$transaction->invoice})");
                         $count++;
 
                         continue;
@@ -80,7 +80,7 @@ class BackfillDineBills extends Command
                 }
             });
 
-        $this->info(($dryRun ? 'Dry run: ' : 'Backfilled ').$count.' order(s).');
+        $this->info(($dryRun ? 'Simulación: ' : 'Completados ').$count.' pedido(s).');
 
         return self::SUCCESS;
     }

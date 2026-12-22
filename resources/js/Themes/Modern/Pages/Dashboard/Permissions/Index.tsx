@@ -24,7 +24,7 @@ export default function Index() {
 
             <PageHeader
                 title={t('permissions.title')}
-                description={`${permissions.total || permissions.data?.length || 0} hak akses terdaftar`}
+                description={t('permissions.registeredCount', { count: permissions.total || permissions.data?.length || 0 })}
             />
 
             <form onSubmit={submitSearch} className="mb-4 w-full sm:w-80">

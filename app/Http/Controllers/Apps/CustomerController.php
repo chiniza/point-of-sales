@@ -11,6 +11,7 @@ use App\Http\Requests\Customer\UpgradeCustomerToMemberRequest;
 use App\Models\Customer;
 use App\Models\CustomerSegment;
 use App\Models\CustomerVoucher;
+use App\Models\PriceList;
 use App\Models\Transaction;
 use App\Services\AuditLogService;
 use App\Services\CustomerSegmentationService;
@@ -38,7 +39,7 @@ class CustomerController extends Controller
     private function auditPayload(Customer $customer): array
     {
         return $this->auditLogService->only($customer->toArray(), [
-            'name', 'no_telp', 'address', 'member_code', 'loyalty_tier', 'is_loyalty_member',
+            'name', 'no_telp', 'address', 'member_code', 'loyalty_tier', 'is_loyalty_member', 'price_list_id',
         ]);
     }
 
@@ -57,7 +58,7 @@ class CustomerController extends Controller
                     ->where('name', 'like', '%'.$search.'%')
                     ->orWhere('member_code', 'like', '%'.$search.'%');
             });
-        })->latest()->paginate($this->perPage())->withQueryString();
+        })->with('priceList:id,name')->latest()->paginate($this->perPage())->withQueryString();
 
         // return inertia
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Customers/Index'), [
@@ -77,7 +78,14 @@ class CustomerController extends Controller
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Customers/Create'), [
             'provinces' => $provinces,
             'tierOptions' => $this->loyaltyService->tierOptions(),
+            'priceLists' => $this->priceListOptions(),
         ]);
+    }
+
+    /** Listas asignables a un cliente (incluye inactivas para no perder la asignación al editar). */
+    private function priceListOptions()
+    {
+        return PriceList::query()->select('id', 'name', 'is_active')->orderBy('name')->get();
     }
 
     /**
@@ -112,13 +120,14 @@ class CustomerController extends Controller
             'uso_cfdi' => $request->input('uso_cfdi'),
             'codigo_postal_fiscal' => $request->input('codigo_postal_fiscal'),
             'email_facturacion' => $request->input('email_facturacion'),
+            'price_list_id' => $request->input('price_list_id') ?: null,
         ]);
 
         $this->auditLogService->log(
             event: 'customer.created',
             module: 'customers',
             auditable: $customer,
-            description: 'Pelanggan baru dibuat.',
+            description: 'Cliente nuevo se creó.',
             after: $this->auditPayload($customer->fresh()),
         );
 
@@ -169,7 +178,7 @@ class CustomerController extends Controller
 
             return response()->json([
                 'success' => true,
-                'message' => 'Pelanggan berhasil ditambahkan',
+                'message' => 'Cliente se agregó correctamente',
                 'customer' => [
                     'id' => $customer->id,
                     'name' => $customer->name,
@@ -182,14 +191,14 @@ class CustomerController extends Controller
                 ],
             ]);
         } catch (\Exception $e) {
-            Log::error('Customer storeAjax gagal', [
+            Log::error('No se pudo agregar el cliente', [
                 'message' => $e->getMessage(),
                 'payload' => $request->except(['_token']),
             ]);
 
             return response()->json([
                 'success' => false,
-                'message' => 'Gagal menambahkan pelanggan',
+                'message' => 'No se pudo agregar el cliente',
                 'errors' => [],
             ], 500);
         }
@@ -217,6 +226,7 @@ class CustomerController extends Controller
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Customers/Edit'), [
             'customer' => $customer,
             'tierOptions' => $this->loyaltyService->tierOptions(),
+            'priceLists' => $this->priceListOptions(),
             'provinces' => $provinces,
             'regencies' => $regencies,
             'districts' => $districts,
@@ -253,13 +263,14 @@ class CustomerController extends Controller
             'district_name' => $district?->name,
             'village_id' => $request->village_id,
             'village_name' => $village?->name,
+            'price_list_id' => $request->input('price_list_id') ?: null,
         ]);
 
         $this->auditLogService->log(
             event: 'customer.updated',
             module: 'customers',
             auditable: $customer,
-            description: 'Data pelanggan diperbarui.',
+            description: 'Datos del cliente se actualizaron.',
             before: $before,
             after: $this->auditPayload($customer->fresh()),
         );
@@ -270,7 +281,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        $customer->load('segments');
+        $customer->load(['segments', 'priceList:id,name,is_active']);
         $stats = $this->buildStats($customer);
         $recentTransactions = $this->recentTransactions($customer);
         $frequentProducts = $this->frequentProducts($customer);
@@ -321,7 +332,7 @@ class CustomerController extends Controller
 
         $this->segmentationService->syncManualSegments($customer, $validated['segment_ids'] ?? []);
 
-        return back()->with('success', 'Segment manual customer berhasil diperbarui.');
+        return back()->with('success', 'El segmento manual del cliente se actualizó correctamente.');
     }
 
     /**
@@ -344,7 +355,7 @@ class CustomerController extends Controller
             event: 'customer.deleted',
             module: 'customers',
             auditable: $customer,
-            description: 'Pelanggan dihapus.',
+            description: 'Cliente se eliminó.',
             before: $before,
         );
 
@@ -424,7 +435,7 @@ class CustomerController extends Controller
         if ($request->expectsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Pelanggan berhasil di-upgrade menjadi member.',
+                'message' => 'El cliente se convirtió en miembro correctamente.',
                 'customer' => [
                     'id' => $customer->id,
                     'name' => $customer->name,
@@ -438,7 +449,7 @@ class CustomerController extends Controller
             ]);
         }
 
-        return back()->with('success', 'Pelanggan berhasil di-upgrade menjadi member.');
+        return back()->with('success', 'El cliente se convirtió en miembro correctamente.');
     }
 
     private function resolveLoyaltyPayload(Request $request, ?Customer $customer = null): array

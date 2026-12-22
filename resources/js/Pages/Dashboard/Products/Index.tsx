@@ -107,7 +107,7 @@ function ProductCard({
                         {canUpdate && (
                             <Link
                                 href={route("products.edit", product.id)}
-                                aria-label={`Edit ${product.title}`}
+                                aria-label={`${t("common.buttons.edit")} ${product.title}`}
                                 className={buttonStyles({
                                     size: "sm",
                                     iconOnly: true,
@@ -147,7 +147,7 @@ function ProductCard({
                     <div className="space-y-0.5 mb-2">
                         {product.barcode && (
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
-                                Barcode: {product.barcode}
+                                {t("products.barcode")}: {product.barcode}
                             </p>
                         )}
                         {product.sku && (
@@ -447,7 +447,7 @@ export default function Index({ products }) {
                                                         <div className="text-xs text-slate-500 dark:text-slate-400 space-y-0.5">
                                                             {product.barcode && (
                                                                 <p>
-                                                                    Barcode:{" "}
+                                                                    {t("products.barcode")}:{" "}
                                                                     {
                                                                         product.barcode
                                                                     }
@@ -499,7 +499,7 @@ export default function Index({ products }) {
                                                                 "products.edit",
                                                                 product.id
                                                             )}
-                                                            aria-label={`Edit ${product.title}`}
+                                                            aria-label={`${t("common.buttons.edit")} ${product.title}`}
                                                             className={buttonStyles(
                                                                 {
                                                                     size: "sm",

@@ -28,7 +28,7 @@ class StockOpnameService
     {
         if (! $stockOpname->isDraft()) {
             throw ValidationException::withMessages([
-                'stock_opname' => 'Sesi stock opname yang sudah final tidak dapat diubah.',
+                'stock_opname' => 'Una sesión de inventario físico ya finalizada no se puede modificar.',
             ]);
         }
     }
@@ -56,7 +56,7 @@ class StockOpnameService
         foreach ($stockOpname->items as $item) {
             if ($item->difference !== null && $item->difference !== 0 && blank($item->adjustment_reason)) {
                 throw ValidationException::withMessages([
-                    'finalize' => 'Masih ada item selisih yang belum memiliki alasan adjustment.',
+                    'finalize' => 'Todavía hay artículos con diferencia sin motivo del ajuste.',
                 ]);
             }
         }

@@ -98,12 +98,12 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
 
         // Debit side: where the money went (cash/bank) or the receivable.
         $debitAccount = $transaction->payment_method === 'pay_later'
-            ? 'Piutang'
-            : ($transaction->payment_method === 'bank_transfer' ? 'Bank' : 'Kas');
+            ? 'Cuentas por cobrar'
+            : ($transaction->payment_method === 'bank_transfer' ? 'Banco' : 'Caja');
         $rows[] = [
             'date' => $date,
             'ref' => $ref,
-            'jenis' => 'Penjualan',
+            'jenis' => 'Ventas',
             'deskripsi' => $debitAccount.' — '.$ref,
             'debit' => (int) $transaction->grand_total,
             'kredit' => 0,
@@ -114,8 +114,8 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         $rows[] = [
             'date' => $date,
             'ref' => $ref,
-            'jenis' => 'Penjualan',
-            'deskripsi' => 'Penjualan — '.$ref,
+            'jenis' => 'Ventas',
+            'deskripsi' => 'Ventas — '.$ref,
             'debit' => 0,
             'kredit' => $revenue,
         ];
@@ -124,7 +124,7 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
             $rows[] = [
                 'date' => $date,
                 'ref' => $ref,
-                'jenis' => 'Penjualan',
+                'jenis' => 'Ventas',
                 'deskripsi' => 'IVA trasladado — '.$ref,
                 'debit' => 0,
                 'kredit' => (int) $transaction->tax_total,
@@ -163,8 +163,8 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
         $rows[] = [
             'date' => $date,
             'ref' => $ref,
-            'jenis' => 'Pembelian',
-            'deskripsi' => 'Persediaan — '.$supplierName,
+            'jenis' => 'Compras',
+            'deskripsi' => 'Inventario — '.$supplierName,
             'debit' => (int) round($payable->total),
             'kredit' => 0,
         ];
@@ -175,8 +175,8 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
             $rows[] = [
                 'date' => $date,
                 'ref' => $ref,
-                'jenis' => 'Pembelian',
-                'deskripsi' => 'Utang Dagang — '.$supplierName,
+                'jenis' => 'Compras',
+                'deskripsi' => 'Cuentas por pagar comerciales — '.$supplierName,
                 'debit' => 0,
                 'kredit' => (int) round($unpaid),
             ];
@@ -187,8 +187,8 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
             $rows[] = [
                 'date' => $date,
                 'ref' => $ref,
-                'jenis' => 'Pembelian',
-                'deskripsi' => 'Kas — '.$supplierName,
+                'jenis' => 'Compras',
+                'deskripsi' => 'Caja — '.$supplierName,
                 'debit' => 0,
                 'kredit' => (int) round($payable->paid),
             ];
@@ -199,7 +199,7 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
 
     public function headings(): array
     {
-        return ['Tanggal', 'Ref', 'Jenis', 'Deskripsi', 'Debit', 'Kredit'];
+        return ['Fecha', 'Ref', 'Tipo', 'Descripción', 'Cargo', 'Abono'];
     }
 
     public function map($row): array

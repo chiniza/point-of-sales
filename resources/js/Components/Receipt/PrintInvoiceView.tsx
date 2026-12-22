@@ -252,7 +252,7 @@ export default function PrintInvoiceView({
                                                 <p className="text-xs font-medium text-danger-500 dark:text-danger-400">
                                                     {item.pricing_group_label ||
                                                         item.pricing_rule_name ||
-                                                        "Promo aktif"}
+                                                        t("receipt.activePromo")}
                                                 </p>
                                             )}
                                             {(item.modifiers || []).map((modifier, index) => (
@@ -263,7 +263,7 @@ export default function PrintInvoiceView({
                                                     + {modifier.group_name ? `${modifier.group_name}: ` : ""}
                                                     {modifier.name}
                                                     {Number(modifier.price_delta) !== 0
-                                                        ? ` (${Number(modifier.price_delta) > 0 ? "+" : "-"}Rp${formatNumber(Math.abs(Number(modifier.price_delta)))})`
+                                                        ? ` (${Number(modifier.price_delta) > 0 ? "+" : "-"}$${formatNumber(Math.abs(Number(modifier.price_delta)))})`
                                                         : ""}
                                                 </p>
                                             ))}
@@ -352,7 +352,7 @@ export default function PrintInvoiceView({
                     )}
                     {transaction.tax_total > 0 && (
                         <div className="flex justify-between text-slate-600 dark:text-slate-400">
-                            <span>PPN {transaction.tax_rate ? Number(transaction.tax_rate).toFixed(0) : "11"}%</span>
+                            <span>{t("receipt.vat")} {transaction.tax_rate ? Number(transaction.tax_rate).toFixed(0) : "16"}%</span>
                             <span>
                                 +{" "}
                                 {formatCurrency(transaction.tax_total)}

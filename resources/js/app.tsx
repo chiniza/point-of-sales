@@ -83,7 +83,7 @@ function reportClientError(payload) {
     };
 
     window.addEventListener('error', (event) => {
-        const message = String(event?.message || 'Unknown error');
+        const message = String(event?.message || i18n.t('common.messages.unknownError'));
         if (!canSend(message)) return;
         reportClientError({
             message: message.slice(0, 500),
@@ -97,7 +97,7 @@ function reportClientError(payload) {
 
     window.addEventListener('unhandledrejection', (event) => {
         const reason = event?.reason;
-        const message = String(reason?.message || reason || 'Unhandled rejection');
+        const message = String(reason?.message || reason || i18n.t('common.messages.unhandledRejection'));
         if (!canSend(message)) return;
         reportClientError({
             message: message.slice(0, 500),

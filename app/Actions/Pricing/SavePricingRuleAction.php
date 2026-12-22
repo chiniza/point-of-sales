@@ -30,7 +30,7 @@ class SavePricingRuleAction
                 event: 'pricing_rule.created',
                 module: 'pricing_rules',
                 auditable: $rule,
-                description: 'Rule promo/harga dibuat.',
+                description: 'Regla de promoción/precio se creó.',
                 after: $this->auditPayload($rule->fresh(['qtyBreaks', 'bundleItems', 'buyGetItems']))
             );
 
@@ -46,7 +46,7 @@ class SavePricingRuleAction
             event: 'pricing_rule.updated',
             module: 'pricing_rules',
             auditable: $rule,
-            description: 'Rule promo/harga diperbarui.',
+            description: 'Regla de promoción/precio se actualizó.',
             before: $before,
             after: $this->auditPayload($rule->fresh(['qtyBreaks', 'bundleItems', 'buyGetItems']))
         );

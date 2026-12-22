@@ -196,7 +196,7 @@ export default function ThermalReceipt({
                 )}
                 {Number(transaction?.tax_total || 0) > 0 && (
                     <div className="flex justify-between">
-                        <span>PPN {Number(transaction?.tax_rate || 11).toFixed(0)}%</span>
+                        <span>{t("receipt.vat")} {Number(transaction?.tax_rate || 16).toFixed(0)}%</span>
                         <span>{formatCurrency(transaction?.tax_total)}</span>
                     </div>
                 )}
@@ -220,7 +220,7 @@ export default function ThermalReceipt({
                 ) : (
                     <>
                         <div className="flex justify-between">
-                            <span>Bayar ({paymentMethod})</span>
+                            <span>{t("receipt.pay")} ({paymentMethod})</span>
                             <span>{formatCurrency(cash)}</span>
                         </div>
                         {change > 0 && (

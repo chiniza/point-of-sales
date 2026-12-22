@@ -70,7 +70,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $campaign)
-            ->with('success', 'Campaign CRM berhasil dibuat.');
+            ->with('success', 'Campaña CRM se creó correctamente.');
     }
 
     public function show(CustomerCampaign $crmCampaign)
@@ -106,7 +106,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $crmCampaign)
-            ->with('success', 'Campaign CRM berhasil diperbarui.');
+            ->with('success', 'Campaña CRM se actualizó correctamente.');
     }
 
     public function destroy(CustomerCampaign $crmCampaign)
@@ -117,7 +117,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.index')
-            ->with('success', 'Campaign CRM berhasil dihapus.');
+            ->with('success', 'Campaña CRM se eliminó correctamente.');
     }
 
     public function process(CustomerCampaign $crmCampaign)
@@ -128,7 +128,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $crmCampaign)
-            ->with('success', 'Campaign berhasil diproses ke audience.');
+            ->with('success', 'La campaña se procesó correctamente para la audiencia.');
     }
 
     public function cancel(CustomerCampaign $crmCampaign)
@@ -139,7 +139,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $crmCampaign)
-            ->with('success', 'Campaign dibatalkan.');
+            ->with('success', 'Campaña se canceló.');
     }
 
     public function markLogSent(CustomerCampaignLog $log)
@@ -148,7 +148,7 @@ class CrmCampaignController extends Controller
 
         $this->crmAutomationService->markLog($log, CustomerCampaignLog::STATUS_SENT);
 
-        return back()->with('success', 'Log campaign ditandai sebagai terkirim.');
+        return back()->with('success', 'Registro de la campaña marcado como enviado.');
     }
 
     public function markLogSkipped(CustomerCampaignLog $log)
@@ -157,7 +157,7 @@ class CrmCampaignController extends Controller
 
         $this->crmAutomationService->markLog($log, CustomerCampaignLog::STATUS_SKIPPED);
 
-        return back()->with('success', 'Log campaign dilewati.');
+        return back()->with('success', 'Registro de la campaña omitido.');
     }
 
     public function shareTransaction(Transaction $transaction, Request $request)
@@ -171,7 +171,7 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $campaign)
-            ->with('success', 'Campaign share invoice transaksi berhasil dibuat.');
+            ->with('success', 'Campaña para compartir la factura de la transacción se creó correctamente.');
     }
 
     public function shareReceivable(Receivable $receivable, Request $request)
@@ -185,6 +185,6 @@ class CrmCampaignController extends Controller
 
         return redirect()
             ->route('crm-campaigns.show', $campaign)
-            ->with('success', 'Campaign share piutang berhasil dibuat.');
+            ->with('success', 'Campaña para compartir la cuenta por cobrar se creó correctamente.');
     }
 }

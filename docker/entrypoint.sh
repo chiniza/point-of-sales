@@ -46,6 +46,9 @@ if [ "${ROLES:-0}" = "0" ]; then
     php artisan db:seed --force --no-interaction
 fi
 
+# Cliente Venta a Público (SAT): idempotente, corre en cada arranque.
+php artisan db:seed --class=VentaPublicoSeeder --force --no-interaction || true
+
 php artisan storage:link --force || true
 # OJO: no route:cache — hay rutas con closures en routes/web.php y fallaría.
 # OJO: no config:cache — config/scramble.php trae objetos no serializables

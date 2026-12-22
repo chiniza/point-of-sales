@@ -30,7 +30,7 @@ const RULE_STATUS_KEYS = {
 
 const discountLabel = (rule, t) => {
     if (rule.kind === "bundle_price") {
-        return `Bundle ${formatCurrency(rule.discount_value)}`;
+        return t("pricingRules.bundleLabel", { amount: formatCurrency(rule.discount_value) });
     }
 
     if (rule.kind === "buy_x_get_y") {

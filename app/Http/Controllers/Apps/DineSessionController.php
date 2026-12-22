@@ -35,7 +35,7 @@ class DineSessionController extends Controller
         );
         $this->bills->createNextBill($session, $request->user()->id);
 
-        return back()->with('success', 'Meja berhasil dibuka.');
+        return back()->with('success', 'Mesa se abrió correctamente.');
     }
 
     public function close(Request $request, DineSession $dineSession)
@@ -48,7 +48,7 @@ class DineSessionController extends Controller
 
         $this->sessions->close($dineSession);
 
-        return back()->with('success', 'Sesi meja ditutup.');
+        return back()->with('success', 'Sesión de mesa se cerró.');
     }
 
     public function move(MoveDineSessionRequest $request, DineSession $dineSession)
@@ -58,7 +58,7 @@ class DineSessionController extends Controller
         $this->ensureTableOutlet($request, $target);
         $this->sessions->move($dineSession, $target);
 
-        return back()->with('success', 'Sesi dipindahkan ke meja tujuan.');
+        return back()->with('success', 'Sesión trasladada a la mesa de destino.');
     }
 
     public function merge(MergeDineSessionRequest $request, DineSession $dineSession)
@@ -68,7 +68,7 @@ class DineSessionController extends Controller
         $this->ensureSessionOutlet($request, $target);
         $this->sessions->merge($dineSession, $target, $request->user()->id);
 
-        return back()->with('success', 'Sesi berhasil digabung.');
+        return back()->with('success', 'Sesión se fusionó correctamente.');
     }
 
     protected function ensureTableOutlet(Request $request, DiningTable $table): void

@@ -80,7 +80,7 @@ export default function AgingIndex() {
                                     (payableAgingSummary?.find((b) => b.bucket === '61-90')?.remaining || 0),
                             )}
                         </p>
-                        <p className="mt-1 text-xs text-[var(--m-muted)]">61+ hari</p>
+                        <p className="mt-1 text-xs text-[var(--m-muted)]">{t('aging.days61plus')}</p>
                     </Card>
 
                     <Card bodyClassName="p-5">
@@ -98,7 +98,7 @@ export default function AgingIndex() {
                                     (receivableAgingSummary?.find((b) => b.bucket === '61-90')?.remaining || 0),
                             )}
                         </p>
-                        <p className="mt-1 text-xs text-[var(--m-muted)]">61+ hari</p>
+                        <p className="mt-1 text-xs text-[var(--m-muted)]">{t('aging.days61plus')}</p>
                     </Card>
                 </div>
 

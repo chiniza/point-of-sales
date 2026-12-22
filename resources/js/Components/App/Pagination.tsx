@@ -49,11 +49,13 @@ export default function Pagination({ links }) {
     const isPrev = (item, i) =>
         i === 0 ||
         item.label.includes("Previous") ||
-        item.label.includes("Sebelumnya");
+        item.label.includes("Sebelumnya") ||
+        item.label.includes("Anterior");
     const isNext = (item, i) =>
         i === links.length - 1 ||
         item.label.includes("Next") ||
-        item.label.includes("Berikutnya");
+        item.label.includes("Berikutnya") ||
+        item.label.includes("Siguiente");
     const isEllipsis = (item) =>
         !item.url && !/^\d+$/.test(item.label) && !isPrev(item, 0) && !isNext(item, links.length - 1);
 

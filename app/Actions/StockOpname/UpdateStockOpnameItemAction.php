@@ -33,7 +33,7 @@ class UpdateStockOpnameItemAction
 
         if ($difference !== null && $difference !== 0 && blank($adjustmentReason)) {
             throw ValidationException::withMessages([
-                'adjustment_reason' => 'Alasan adjustment wajib diisi jika ada selisih stok.',
+                'adjustment_reason' => 'El motivo del ajuste debe completarse si hay diferencia de existencia.',
             ]);
         }
 

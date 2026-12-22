@@ -54,6 +54,7 @@ export default function Dashboard({
     todaySales = 0,
     todayProfit = 0,
     monthlyTarget = 0,
+    sellerTargets = [],
     currentMonthSales = 0,
     topProducts = [],
     slowMovingProducts = [],
@@ -233,6 +234,16 @@ export default function Dashboard({
                     />
                 </div>
 
+                {sellerTargets.length > 0 && (
+                    <Card title={t("dashboard.sellerTargets")} description={t("settings.target.subtitle")}>
+                        <div className="space-y-2">{sellerTargets.map((s) => (
+                            <div key={s.id} className="flex flex-wrap items-center gap-3 text-sm">
+                                <span className="w-40 font-medium">{s.name}</span>
+                                <div className="h-2 min-w-32 flex-1 overflow-hidden rounded-full bg-slate-200"><div className="h-full bg-primary-600" style={{ width: `${Math.min(100, s.percent)}%` }} /></div>
+                                <span>{formatCurrency(s.sold)} / {formatCurrency(s.target)} ({s.percent}%)</span>
+                            </div>))}</div>
+                    </Card>
+                )}
                 {/* Secondary Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                     <UIStatCard

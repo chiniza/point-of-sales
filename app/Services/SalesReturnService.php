@@ -34,7 +34,7 @@ class SalesReturnService
 
                 if (! $detail) {
                     throw ValidationException::withMessages([
-                        'items' => 'Ada item retur yang tidak cocok dengan transaksi asal.',
+                        'items' => 'Hay artículos a devolver que no coinciden con la transacción de origen.',
                     ]);
                 }
 
@@ -49,13 +49,13 @@ class SalesReturnService
 
                 if ($qtyReturn > $remainingQty) {
                     throw ValidationException::withMessages([
-                        'items' => 'Qty retur melebihi sisa qty yang bisa diretur.',
+                        'items' => 'La cantidad a devolver supera la cantidad restante que se puede devolver.',
                     ]);
                 }
 
                 if (blank($item->returnReason)) {
                     throw ValidationException::withMessages([
-                        'items' => 'Alasan retur wajib diisi untuk setiap item yang diretur.',
+                        'items' => 'El motivo de la devolución debe completarse para cada artículo a devolver.',
                     ]);
                 }
 
@@ -66,13 +66,13 @@ class SalesReturnService
 
                     if (! $exchangeProduct || ! $exchangeProduct->is_active) {
                         throw ValidationException::withMessages([
-                            'items' => 'Produk pengganti untuk tukar tidak ditemukan atau nonaktif.',
+                            'items' => 'Producto de reemplazo para el cambio no encontrado o inactivo.',
                         ]);
                     }
 
                     if ($item->exchangeQty > $qtyReturn) {
                         throw ValidationException::withMessages([
-                            'items' => 'Qty tukar tidak boleh melebihi qty retur pada item tersebut.',
+                            'items' => 'La cantidad de cambio no puede superar la cantidad a devolver de ese artículo.',
                         ]);
                     }
 
@@ -103,7 +103,7 @@ class SalesReturnService
 
         if ($items->isEmpty()) {
             throw ValidationException::withMessages([
-                'items' => 'Pilih minimal satu item retur dengan qty lebih dari 0.',
+                'items' => 'Elige al menos un artículo a devolver con cantidad mayor a 0.',
             ]);
         }
 
@@ -208,7 +208,7 @@ class SalesReturnService
     {
         if (! $salesReturn->isDraft()) {
             throw ValidationException::withMessages([
-                'sales_return' => 'Retur penjualan yang sudah selesai tidak dapat diubah lagi.',
+                'sales_return' => 'Una devolución de venta ya completada no se puede modificar.',
             ]);
         }
     }
@@ -216,7 +216,7 @@ class SalesReturnService
     public function ensureSalesReturnTablesExist(): void
     {
         if (! Schema::hasTable('sales_returns') || ! Schema::hasTable('sales_return_items')) {
-            abort(503, 'Fitur retur penjualan belum siap. Jalankan migrasi database terlebih dahulu.');
+            abort(503, 'La función de devoluciones de venta aún no está lista. Ejecuta primero la migración de la base de datos.');
         }
     }
 

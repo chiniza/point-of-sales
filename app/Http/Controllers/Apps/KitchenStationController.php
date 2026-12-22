@@ -102,9 +102,9 @@ class KitchenStationController extends Controller
         $data = $this->validated($request->validated(), $request, null);
         $station = $this->syncStation($data, null);
 
-        $this->auditLogService->log('kitchen.station.created', 'kitchen', $station, 'Station dapur dibuat.', null, $station->toArray());
+        $this->auditLogService->log('kitchen.station.created', 'kitchen', $station, 'Estación de cocina se creó.', null, $station->toArray());
 
-        return back()->with('success', 'Station dapur dibuat.');
+        return back()->with('success', 'Estación de cocina se creó.');
     }
 
     public function update(SaveKitchenStationRequest $request, KitchenStation $kitchenStation)
@@ -113,21 +113,21 @@ class KitchenStationController extends Controller
         $data = $this->validated($request->validated(), $request, $kitchenStation);
         $station = $this->syncStation($data, $kitchenStation);
 
-        $this->auditLogService->log('kitchen.station.updated', 'kitchen', $station, 'Station dapur diperbarui.', $before, $station->toArray());
+        $this->auditLogService->log('kitchen.station.updated', 'kitchen', $station, 'Estación de cocina se actualizó.', $before, $station->toArray());
 
-        return back()->with('success', 'Station dapur diperbarui.');
+        return back()->with('success', 'Estación de cocina se actualizó.');
     }
 
     public function destroy(KitchenStation $kitchenStation)
     {
         if ($kitchenStation->tickets()->exists()) {
-            return back()->with('error', 'Station memiliki tiket dapur. Nonaktifkan station sebagai gantinya.');
+            return back()->with('error', 'La estación tiene tickets de cocina. Desactívala en su lugar.');
         }
 
-        $this->auditLogService->log('kitchen.station.deleted', 'kitchen', $kitchenStation, 'Station dapur dihapus.', $kitchenStation->toArray());
+        $this->auditLogService->log('kitchen.station.deleted', 'kitchen', $kitchenStation, 'Estación de cocina se eliminó.', $kitchenStation->toArray());
         $kitchenStation->delete();
 
-        return back()->with('success', 'Station dapur dihapus.');
+        return back()->with('success', 'Estación de cocina se eliminó.');
     }
 
     private function validated(array $data, Request $request, ?KitchenStation $station): array
@@ -145,7 +145,7 @@ class KitchenStationController extends Controller
             ->exists();
 
         if ($nameExists) {
-            throw ValidationException::withMessages(['name' => 'Nama station sudah dipakai pada outlet ini.']);
+            throw ValidationException::withMessages(['name' => 'Nombre de la estación ya está en uso en esta sucursal.']);
         }
 
         $categoryConflict = KitchenStationCategory::query()
@@ -155,7 +155,7 @@ class KitchenStationController extends Controller
             ->exists();
 
         if ($categoryConflict) {
-            throw ValidationException::withMessages(['category_ids' => 'Kategori sudah dipetakan ke station lain pada outlet ini.']);
+            throw ValidationException::withMessages(['category_ids' => 'La categoría ya está asignada a otra estación en esta sucursal.']);
         }
 
         $productConflict = ProductKitchenStationOverride::query()
@@ -165,7 +165,7 @@ class KitchenStationController extends Controller
             ->exists();
 
         if ($productConflict) {
-            throw ValidationException::withMessages(['product_ids' => 'Produk sudah di-override ke station lain pada outlet ini.']);
+            throw ValidationException::withMessages(['product_ids' => 'El producto ya está reasignado a otra estación en esta sucursal.']);
         }
 
         return $data;

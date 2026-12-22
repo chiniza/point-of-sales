@@ -33,6 +33,7 @@ class UpdateCustomerRequest extends FormRequest
             'uso_cfdi' => 'nullable|string|max:4',
             'codigo_postal_fiscal' => 'nullable|string|size:5',
             'email_facturacion' => 'nullable|email',
+            'price_list_id' => 'nullable|integer|exists:price_lists,id',
         ];
     }
 }

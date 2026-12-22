@@ -61,7 +61,7 @@ class OutletController extends Controller
 
         if ((! $isActive || ! $isSalesEnabled) && $this->outletQuery->hasOpenShift($outlet)) {
             throw ValidationException::withMessages([
-                'outlet' => 'Tutup semua shift aktif sebelum menonaktifkan outlet atau penjualan.',
+                'outlet' => 'Cierra todos los turnos activos antes de desactivar la sucursal o las ventas.',
             ]);
         }
 
@@ -87,7 +87,7 @@ class OutletController extends Controller
 
         if ($outlet->code === 'PUSAT' || $this->outletQuery->hasOperationalHistory($outlet)) {
             throw ValidationException::withMessages([
-                'outlet' => 'Outlet yang sudah digunakan tidak dapat dihapus. Nonaktifkan outlet sebagai gantinya.',
+                'outlet' => 'Una sucursal ya usada no se puede eliminar. Desactívala en su lugar.',
             ]);
         }
 

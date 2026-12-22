@@ -22,7 +22,7 @@ class ApiResponse
     /**
      * Error response.
      */
-    public static function error(string $message = 'Terjadi kesalahan', int $status = 400, mixed $errors = null): JsonResponse
+    public static function error(string $message = 'Ocurrió un error', int $status = 400, mixed $errors = null): JsonResponse
     {
         return response()->json([
             'success' => false,
@@ -54,7 +54,7 @@ class ApiResponse
     /**
      * 201 Created.
      */
-    public static function created(mixed $data = null, string $message = 'Berhasil dibuat'): JsonResponse
+    public static function created(mixed $data = null, string $message = 'Creado correctamente'): JsonResponse
     {
         return self::success($data, $message, 201);
     }
@@ -70,7 +70,7 @@ class ApiResponse
     /**
      * 401 Unauthorized.
      */
-    public static function unauthorized(string $message = 'Unauthenticated'): JsonResponse
+    public static function unauthorized(string $message = 'No autenticado'): JsonResponse
     {
         return self::error($message, 401);
     }
@@ -78,7 +78,7 @@ class ApiResponse
     /**
      * 403 Forbidden.
      */
-    public static function forbidden(string $message = 'Forbidden'): JsonResponse
+    public static function forbidden(string $message = 'Acceso denegado'): JsonResponse
     {
         return self::error($message, 403);
     }
@@ -86,7 +86,7 @@ class ApiResponse
     /**
      * 404 Not Found.
      */
-    public static function notFound(string $message = 'Data tidak ditemukan'): JsonResponse
+    public static function notFound(string $message = 'Datos no encontrados'): JsonResponse
     {
         return self::error($message, 404);
     }
@@ -94,7 +94,7 @@ class ApiResponse
     /**
      * 422 Unprocessable Entity (validation).
      */
-    public static function validationError(mixed $errors, string $message = 'Validasi gagal'): JsonResponse
+    public static function validationError(mixed $errors, string $message = 'La validación falló'): JsonResponse
     {
         return self::error($message, 422, $errors);
     }

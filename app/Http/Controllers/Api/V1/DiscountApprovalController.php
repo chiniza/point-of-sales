@@ -39,7 +39,7 @@ class DiscountApprovalController extends Controller
 
         $this->discountApprovalQuery->logAndUpdate($transaction, 'approved');
 
-        return $this->ok($transaction->fresh(), 'Diskon disetujui.');
+        return $this->ok($transaction->fresh(), 'Descuento se aprobó.');
     }
 
     /**
@@ -53,6 +53,6 @@ class DiscountApprovalController extends Controller
 
         $this->discountApprovalQuery->logAndUpdate($transaction, 'denied', $request->votes);
 
-        return $this->ok($transaction->fresh(), 'Diskon ditolak.');
+        return $this->ok($transaction->fresh(), 'Descuento se rechazó.');
     }
 }

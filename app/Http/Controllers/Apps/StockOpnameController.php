@@ -152,7 +152,7 @@ class StockOpnameController extends Controller
             StockOpnameData::fromArray($request->validated()),
         );
 
-        return back()->with('success', 'Catatan stock opname berhasil diperbarui.');
+        return back()->with('success', 'Nota de inventario físico se actualizó correctamente.');
     }
 
     public function storeItem(StoreStockOpnameItemRequest $request, StockOpname $stockOpname): RedirectResponse
@@ -164,7 +164,7 @@ class StockOpnameController extends Controller
             (int) $request->validated('product_id'),
         );
 
-        return back()->with('success', 'Produk berhasil ditambahkan ke stock opname.');
+        return back()->with('success', 'El producto se agregó correctamente al inventario físico.');
     }
 
     public function updateItem(
@@ -180,7 +180,7 @@ class StockOpnameController extends Controller
             StockOpnameItemData::fromArray($request->validated()),
         );
 
-        return back()->with('success', 'Item stock opname berhasil diperbarui.');
+        return back()->with('success', 'Artículo del inventario físico se actualizó correctamente.');
     }
 
     public function finalize(Request $request, StockOpname $stockOpname): RedirectResponse
@@ -189,6 +189,6 @@ class StockOpnameController extends Controller
 
         $this->finalizeStockOpnameAction->execute($stockOpname, $request->user());
 
-        return back()->with('success', 'Stock opname berhasil difinalisasi.');
+        return back()->with('success', 'Inventario físico se finalizó correctamente.');
     }
 }

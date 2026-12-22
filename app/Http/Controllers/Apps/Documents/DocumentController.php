@@ -89,7 +89,7 @@ class DocumentController extends Controller
             'barcode' => $this->barcode($transaction->invoice),
         ])->setPaper('a4');
 
-        return $pdf->stream("invoice-{$transaction->invoice}.pdf");
+        return $pdf->stream("factura-{$transaction->invoice}.pdf");
     }
 
     /**
@@ -110,7 +110,7 @@ class DocumentController extends Controller
             'barcode' => $this->barcode($transaction->invoice),
         ])->setPaper('a4');
 
-        return $pdf->stream("invoice-{$transaction->invoice}.pdf", [
+        return $pdf->stream("factura-{$transaction->invoice}.pdf", [
             'Cache-Control' => 'no-store, max-age=0',
         ]);
     }
@@ -133,7 +133,7 @@ class DocumentController extends Controller
             'locale' => app()->getLocale(),
         ])->setPaper([0, 0, $width, 800], 'portrait');
 
-        return $pdf->stream("receipt-{$transaction->invoice}-{$size}.pdf");
+        return $pdf->stream("ticket-{$transaction->invoice}-{$size}.pdf");
     }
 
     public function shipping(string $invoice)
@@ -155,7 +155,7 @@ class DocumentController extends Controller
         // 150mm = 425pt, 100mm = 283pt
         $pdf->setPaper([0, 0, 425, 283], 'landscape');
 
-        return $pdf->stream("shipping-{$transaction->invoice}.pdf");
+        return $pdf->stream("envio-{$transaction->invoice}.pdf");
     }
 
     public function thermalPrint(string $invoice)
@@ -184,7 +184,7 @@ class DocumentController extends Controller
             'barcode' => $this->barcode($receivable->invoice),
         ])->setPaper('a5', 'portrait');
 
-        return $pdf->stream("piutang-{$receivable->invoice}.pdf");
+        return $pdf->stream("cuenta-por-cobrar-{$receivable->invoice}.pdf");
     }
 
     public function payable(Payable $payable)
@@ -200,6 +200,6 @@ class DocumentController extends Controller
             'barcode' => $this->barcode($payable->document_number),
         ])->setPaper('a5', 'portrait');
 
-        return $pdf->stream("hutang-{$payable->document_number}.pdf");
+        return $pdf->stream("cuenta-por-pagar-{$payable->document_number}.pdf");
     }
 }

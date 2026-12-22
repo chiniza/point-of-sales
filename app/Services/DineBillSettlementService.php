@@ -65,7 +65,7 @@ class DineBillSettlementService
 
             if ($bill->status !== DineBillStatus::Open) {
                 throw ValidationException::withMessages([
-                    'bill' => 'Bill tidak dapat dibayar pada status '.$bill->status->value.'.',
+                    'bill' => 'La cuenta no se puede pagar en el estatus '.$bill->status->value.'.',
                 ]);
             }
 
@@ -84,7 +84,7 @@ class DineBillSettlementService
 
             if ($items->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'bill' => 'Bill tidak memiliki item aktif.',
+                    'bill' => 'La cuenta no tiene artículos activos.',
                 ]);
             }
 
@@ -118,7 +118,7 @@ class DineBillSettlementService
 
             if ($context->isCashPayment && ! $allPrepaid && $context->cashAmount < $grandTotal) {
                 throw ValidationException::withMessages([
-                    'cash' => 'Uang tunai kurang dari total belanja.',
+                    'cash' => 'El efectivo es menor que el total de la compra.',
                 ]);
             }
 
@@ -391,7 +391,7 @@ class DineBillSettlementService
 
             if (! $setting) {
                 throw ValidationException::withMessages([
-                    'payment_gateway' => 'Gateway pembayaran belum dikonfigurasi.',
+                    'payment_gateway' => 'La pasarela de pago aún no está configurada.',
                 ]);
             }
 
@@ -402,7 +402,7 @@ class DineBillSettlementService
 
             if (! $ready) {
                 throw ValidationException::withMessages([
-                    'payment_gateway' => 'Gateway pembayaran belum dikonfigurasi.',
+                    'payment_gateway' => 'La pasarela de pago aún no está configurada.',
                 ]);
             }
 

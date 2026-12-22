@@ -11,9 +11,10 @@ use Laravolt\Indonesia\Seeds\VillagesSeeder;
 class RegionSeeder extends Seeder
 {
     /**
-     * Seed Indonesian administrative regions (province/city/district/village)
-     * from the laravolt/indonesia package CSV data. Idempotent via
-     * insertOrIgnore; safe on re-seed and production.
+     * DORMIDO (TMHC/MX): siembra las regiones administrativas de Indonesia
+     * (provincia/ciudad/distrito/aldea) desde los CSV del paquete
+     * laravolt/indonesia. Está desactivado en DatabaseSeeder; no correrlo
+     * en la tienda mexicana.
      */
     public function run(): void
     {

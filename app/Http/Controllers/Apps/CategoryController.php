@@ -73,7 +73,7 @@ class CategoryController extends Controller
             event: 'category.created',
             module: 'categories',
             auditable: $category,
-            description: 'Kategori baru dibuat.',
+            description: 'Categoría nueva se creó.',
             after: $this->auditPayload($category->fresh()),
         );
 
@@ -132,7 +132,7 @@ class CategoryController extends Controller
             event: 'category.updated',
             module: 'categories',
             auditable: $category,
-            description: 'Data kategori diperbarui.',
+            description: 'Datos de la categoría se actualizaron.',
             before: $before,
             after: $this->auditPayload($category->fresh()),
         );
@@ -164,7 +164,7 @@ class CategoryController extends Controller
             event: 'category.deleted',
             module: 'categories',
             auditable: $category,
-            description: 'Kategori dihapus.',
+            description: 'Categoría se eliminó.',
             before: $before,
         );
 

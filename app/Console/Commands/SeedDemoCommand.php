@@ -8,14 +8,14 @@ use Illuminate\Support\Facades\DB;
 
 class SeedDemoCommand extends Command
 {
-    protected $signature = 'seed:demo {--force : Skip confirmation prompt}';
+    protected $signature = 'seed:demo {--force : Omite la confirmación}';
 
-    protected $description = 'Regenerate the full demo dataset (users, sample transactions, operational & feature demo data)';
+    protected $description = 'Regenera el conjunto demo completo (usuarios, transacciones de ejemplo y datos demo operativos y de funciones)';
 
     public function handle(): int
     {
         if (app()->environment('production')) {
-            $this->error('Demo seeding is disabled in production.');
+            $this->error('La carga de datos demo está desactivada en producción.');
 
             return self::FAILURE;
         }
@@ -25,7 +25,7 @@ class SeedDemoCommand extends Command
         $driver = $connection->getDriverName();
 
         if (! in_array($driver, ['sqlite', 'mysql', 'mariadb'], true)) {
-            $this->error('Demo seeding is not supported for this database driver.');
+            $this->error('La carga de datos demo no es compatible con este controlador de base de datos.');
 
             return self::FAILURE;
         }
@@ -34,23 +34,23 @@ class SeedDemoCommand extends Command
             $activeSchema = DB::selectOne('SELECT DATABASE() as database_name')->database_name;
 
             if ($activeSchema !== $database) {
-                $this->error('Configured database does not match the active MySQL schema; refusing to reset.');
+                $this->error('La base de datos configurada no coincide con el esquema MySQL activo; no se restablecerá.');
 
                 return self::FAILURE;
             }
         }
 
         if (! $this->option('force')) {
-            $this->warn("This will erase application data in database [{$database}] and regenerate the demo dataset. Uploaded files are not deleted.");
+            $this->warn("Esto borrará los datos de la aplicación en la base [{$database}] y regenerará el conjunto demo. Los archivos subidos no se eliminan.");
 
-            if (! $this->confirm('Continue?')) {
-                $this->info('Aborted.');
+            if (! $this->confirm('¿Continuar?')) {
+                $this->info('Cancelado.');
 
                 return self::FAILURE;
             }
         }
 
-        $this->info("Resetting and seeding complete demo dataset in [{$database}]...");
+        $this->info("Restableciendo y cargando el conjunto demo completo en [{$database}]...");
         $result = $this->call('db:seed', ['--class' => DemoSeeder::class, '--force' => true]);
 
         if ($result !== self::SUCCESS) {
@@ -58,10 +58,10 @@ class SeedDemoCommand extends Command
         }
 
         $this->newLine();
-        $this->info('Demo data regenerated! Login (password: "password"):');
-        $this->line('  - arya@gmail.com     (super-admin, semua outlet)');
-        $this->line('  - manager@gmail.com  (manager, outlet MAL + TKB)');
-        $this->line('  - cashier@gmail.com  (kasir, outlet MAL)');
+        $this->info('¡Datos demo regenerados! Accesos (contraseña: "password"):');
+        $this->line('  - arya@gmail.com     (superadministrador, todas las sucursales)');
+        $this->line('  - manager@gmail.com  (gerente, sucursales MAL + TKB)');
+        $this->line('  - cashier@gmail.com  (cajero, sucursal MAL)');
 
         return self::SUCCESS;
     }

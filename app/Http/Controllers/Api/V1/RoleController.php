@@ -49,7 +49,7 @@ class RoleController extends Controller
             event: 'role.created',
             module: 'roles',
             auditable: $role,
-            description: 'Role baru dibuat.',
+            description: 'Rol nuevo se creó.',
             after: [
                 'name' => $role->name,
                 'permissions' => $this->auditLogService->permissionNames($validated['selectedPermission']),
@@ -64,7 +64,7 @@ class RoleController extends Controller
      */
     public function updateRole(UpdateRoleRequest $request, Role $role): JsonResponse
     {
-        abort_if($role->name === 'super-admin', 403, 'Role super-admin tidak dapat diubah.');
+        abort_if($role->name === 'super-admin', 403, 'El rol de superadministrador no se puede modificar.');
 
         $validated = $request->validated();
 
@@ -80,7 +80,7 @@ class RoleController extends Controller
             event: 'role.updated',
             module: 'roles',
             auditable: $role,
-            description: 'Role diperbarui.',
+            description: 'Rol se actualizó.',
             before: $before,
             after: ['name' => $role->fresh()->name, 'permissions' => array_values($afterPermissions)],
         );
@@ -90,7 +90,7 @@ class RoleController extends Controller
                 event: 'role.permission_changed',
                 module: 'roles',
                 auditable: $role,
-                description: 'Permission role diperbarui.',
+                description: 'Permisos del rol se actualizaron.',
                 before: ['permissions' => array_values($beforePermissions)],
                 after: ['permissions' => array_values($afterPermissions)],
             );
@@ -104,7 +104,7 @@ class RoleController extends Controller
      */
     public function destroyRole(Role $role): JsonResponse
     {
-        abort_if($role->name === 'super-admin', 403, 'Role super-admin tidak dapat dihapus.');
+        abort_if($role->name === 'super-admin', 403, 'El rol de superadministrador no se puede eliminar.');
 
         $before = ['name' => $role->name, 'permissions' => $role->permissions()->pluck('name')->all()];
 
@@ -114,7 +114,7 @@ class RoleController extends Controller
             event: 'role.deleted',
             module: 'roles',
             auditable: $role,
-            description: 'Role dihapus.',
+            description: 'Rol se eliminó.',
             before: $before,
         );
 

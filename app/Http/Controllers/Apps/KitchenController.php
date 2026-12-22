@@ -92,18 +92,18 @@ class KitchenController extends Controller
         $validated = $request->validated();
         $before = Setting::getBool('kitchen_enabled', true);
 
-        Setting::set('kitchen_enabled', $validated['enabled'] ? '1' : '0', 'Kitchen display enabled');
+        Setting::set('kitchen_enabled', $validated['enabled'] ? '1' : '0', 'Pantalla de cocina activada');
 
         $this->auditLogService->log(
             'kitchen.setting_updated',
             'kitchen',
             null,
-            'Pengaturan dapur diperbarui.',
+            'Configuración de cocina se actualizó.',
             ['enabled' => $before],
             ['enabled' => $validated['enabled']],
         );
 
-        return back()->with('success', 'Pengaturan dapur diperbarui.');
+        return back()->with('success', 'Configuración de cocina se actualizó.');
     }
 
     private function ticketPayload(KitchenTicket $ticket): array

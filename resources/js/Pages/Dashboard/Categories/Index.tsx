@@ -55,7 +55,7 @@ function CategoryCard({ category, canUpdate, canDelete, onDelete }) {
                         {canUpdate && (
                             <Link
                                 href={route("categories.edit", category.id)}
-                                aria-label={`Edit ${category.name}`}
+                                aria-label={t("common.a11y.editName", { name: category.name })}
                                 className={buttonStyles({
                                     size: "sm",
                                     iconOnly: true,
@@ -245,7 +245,7 @@ export default function Index({ categories }) {
                                                             "categories.edit",
                                                             category.id
                                                         )}
-                                                        aria-label={`Edit ${category.name}`}
+                                                        aria-label={t("common.a11y.editName", { name: category.name })}
                                                         className={buttonStyles({
                                                             size: "sm",
                                                             iconOnly: true,

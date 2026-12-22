@@ -150,7 +150,7 @@ class PriceListCheckoutTest extends TestCase
 
         $this->assertDatabaseHas('transactions', [
             'id' => $response->json('data.id'),
-            'price_list_id' => null,
+            'price_list_id' => PriceList::where('slug', 'menudeo')->value('id'),
             'grand_total' => 20000,
         ]);
     }
@@ -263,7 +263,7 @@ class PriceListCheckoutTest extends TestCase
 
         $this->assertDatabaseHas('transactions', [
             'id' => $response->json('data.id'),
-            'price_list_id' => null,
+            'price_list_id' => PriceList::where('slug', 'menudeo')->value('id'),
         ]);
     }
 
@@ -303,5 +303,101 @@ class PriceListCheckoutTest extends TestCase
             'id' => $response->json('data.id'),
             'price_list_id' => $priorityList->id,
         ]);
+    }
+
+    private function checkoutOne(?Customer $customer)
+    {
+        $this->postJson('/api/v1/pos/cart', array_filter([
+            'product_id' => $this->product->id,
+            'qty' => 1,
+            'customer_id' => $customer?->id,
+        ], fn ($v) => $v !== null));
+
+        return $this->postJson('/api/v1/pos/checkout', array_filter([
+            'payment_method' => 'cash',
+            'cash' => 50000,
+            'customer_id' => $customer?->id,
+        ], fn ($v) => $v !== null));
+    }
+
+    public function test_seeded_menudeo_and_mayoreo_lists_exist(): void
+    {
+        $this->assertDatabaseHas('price_lists', [
+            'slug' => 'menudeo', 'name' => 'Menudeo',
+            'customer_scope' => 'all', 'is_active' => true,
+        ]);
+        $this->assertDatabaseHas('price_lists', [
+            'slug' => 'mayoreo', 'name' => 'Mayoreo',
+            'customer_scope' => 'segment', 'customer_segment_id' => null,
+            'is_active' => true,
+        ]);
+    }
+
+    public function test_customer_with_assigned_mayoreo_pays_mayoreo_over_scope_lists(): void
+    {
+        $this->openShift();
+        $menudeo = PriceList::where('slug', 'menudeo')->firstOrFail();
+        $menudeo->items()->create(['product_id' => $this->product->id, 'price' => 9500]);
+        $mayoreo = PriceList::where('slug', 'mayoreo')->firstOrFail();
+        $mayoreo->items()->create(['product_id' => $this->product->id, 'price' => 7000]);
+        // Lista por scope con prioridad altísima: la asignación directa gana.
+        $this->memberPriceList(8000)->update(['priority' => 999]);
+
+        $customer = $this->memberCustomer();
+        $customer->update(['price_list_id' => $mayoreo->id]);
+
+        $response = $this->checkoutOne($customer->fresh());
+
+        $response->assertCreated()->assertJsonPath('data.grand_total', 7000);
+        $this->assertDatabaseHas('transactions', [
+            'id' => $response->json('data.id'),
+            'customer_id' => $customer->id,
+            'price_list_id' => $mayoreo->id,
+            'grand_total' => 7000,
+        ]);
+    }
+
+    public function test_customer_without_list_and_walk_in_pay_menudeo_not_mayoreo(): void
+    {
+        $this->openShift();
+        $menudeo = PriceList::where('slug', 'menudeo')->firstOrFail();
+        $menudeo->items()->create(['product_id' => $this->product->id, 'price' => 9500]);
+        $mayoreo = PriceList::where('slug', 'mayoreo')->firstOrFail();
+        $mayoreo->items()->create(['product_id' => $this->product->id, 'price' => 7000]);
+
+        $customer = Customer::create([
+            'name' => 'Cliente Menudeo',
+            'no_telp' => '081200001111',
+            'address' => 'Jl. Test No. 3',
+            'is_loyalty_member' => false,
+            'loyalty_points' => 0,
+        ]);
+
+        // Sin lista asignada: Menudeo, nunca Mayoreo sola.
+        $response = $this->checkoutOne($customer);
+        $response->assertCreated()->assertJsonPath('data.grand_total', 9500);
+        $this->assertDatabaseHas('transactions', [
+            'id' => $response->json('data.id'),
+            'price_list_id' => $menudeo->id,
+        ]);
+
+        // Venta a Público (sin cliente): también Menudeo.
+        $response = $this->checkoutOne(null);
+        $response->assertCreated()->assertJsonPath('data.grand_total', 9500);
+        $this->assertDatabaseHas('transactions', [
+            'id' => $response->json('data.id'),
+            'price_list_id' => $menudeo->id,
+        ]);
+    }
+
+    public function test_customer_without_list_pays_base_price_when_menudeo_has_no_item(): void
+    {
+        $this->openShift();
+        $mayoreo = PriceList::where('slug', 'mayoreo')->firstOrFail();
+        $mayoreo->items()->create(['product_id' => $this->product->id, 'price' => 7000]);
+
+        $response = $this->checkoutOne(null);
+
+        $response->assertCreated()->assertJsonPath('data.grand_total', 10000);
     }
 }

@@ -176,7 +176,7 @@ class TransactionController extends Controller
         $product = Product::whereId($validated['product_id'])->first();
 
         if (! $product) {
-            return $this->cartFailure('Product not found.');
+            return $this->cartFailure('Producto no encontrado.');
         }
 
         $modifierIds = $validated['modifier_ids'] ?? [];
@@ -196,7 +196,7 @@ class TransactionController extends Controller
                 $whProduct = $component->warehouses()->where('warehouse_id', $warehouseId)->first();
                 $avail = $whProduct?->pivot->stock ?? 0;
                 if ($avail < $needed) {
-                    return $this->cartFailure("Stok {$component->title} tidak mencukupi.");
+                    return $this->cartFailure("Existencia {$component->title} es insuficiente.");
                 }
             }
             // Composite price = sum component prices
@@ -206,7 +206,7 @@ class TransactionController extends Controller
 
             // Reject an explicitly provided unit that does not belong to this product
             if (! empty($validated['unit_id'] ?? null) && ! $product->units()->whereKey($unitId)->exists()) {
-                return $this->cartFailure('Satuan tidak valid untuk produk ini.');
+                return $this->cartFailure('La unidad no es válida para este producto.');
             }
 
             $unitConversion = app(UnitConversionService::class);
@@ -219,7 +219,7 @@ class TransactionController extends Controller
                     : (int) $product->stock;
 
                 if ($availableStock < $baseQty) {
-                    return $this->cartFailure('Stok tidak mencukupi.');
+                    return $this->cartFailure('Existencia es insuficiente.');
                 }
             }
 
@@ -261,7 +261,7 @@ class TransactionController extends Controller
             $cart->modifiers()->createMany($snapshot);
         }
 
-        return redirect()->route('transactions.index')->with('success', 'Product Added Successfully!.');
+        return redirect()->route('transactions.index')->with('success', 'Producto agregado correctamente.');
     }
 
     /**
@@ -284,7 +284,7 @@ class TransactionController extends Controller
             return back();
         } else {
             // Handle case where no cart is found (e.g., redirect with error message)
-            return back()->withErrors(['message' => 'Cart not found']);
+            return back()->withErrors(['message' => 'Carrito no encontrado']);
         }
 
     }
@@ -308,7 +308,7 @@ class TransactionController extends Controller
         if (! $cart) {
             return response()->json([
                 'success' => false,
-                'message' => 'Cart item not found',
+                'message' => 'Artículo del carrito no encontrado',
             ], 404);
         }
 
@@ -317,7 +317,7 @@ class TransactionController extends Controller
         if (! $product) {
             return response()->json([
                 'success' => false,
-                'message' => 'Produk tidak ditemukan',
+                'message' => 'Producto no se encontró',
             ], 404);
         }
 
@@ -342,7 +342,7 @@ class TransactionController extends Controller
             if ($availableStock < $baseQty) {
                 return response()->json([
                     'success' => false,
-                    'message' => 'Stok tidak mencukupi. Tersedia: '.$availableStock,
+                    'message' => 'Existencia es insuficiente. Disponible: '.$availableStock,
                 ], 422);
             }
         }
@@ -355,7 +355,7 @@ class TransactionController extends Controller
         $cart->price = ($baseUnitPrice + $modifierDelta) * $request->qty;
         $cart->save();
 
-        return back()->with('success', 'Quantity updated successfully');
+        return back()->with('success', 'Cantidad actualizada correctamente');
     }
 
     /**
@@ -375,13 +375,13 @@ class TransactionController extends Controller
         if ($activeCarts->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Keranjang kosong, tidak ada yang bisa ditahan',
+                'message' => 'El carrito está vacío; no hay nada que poner en espera',
             ], 422);
         }
 
         // Generate unique hold ID
         $holdId = 'HOLD-'.strtoupper(uniqid());
-        $label = $request->label ?: 'Transaksi '.now()->format('H:i');
+        $label = $request->label ?: 'Transacción '.now()->format('H:i');
 
         // Mark all active cart items as held
         Cart::where('cashier_id', $userId)
@@ -392,7 +392,7 @@ class TransactionController extends Controller
                 'held_at' => now(),
             ]);
 
-        return back()->with('success', 'Transaksi ditahan: '.$label);
+        return back()->with('success', 'Transacción en espera: '.$label);
     }
 
     /**
@@ -413,7 +413,7 @@ class TransactionController extends Controller
         if ($activeCarts > 0) {
             return response()->json([
                 'success' => false,
-                'message' => 'Selesaikan atau tahan transaksi aktif terlebih dahulu',
+                'message' => 'Completa o pon en espera la transacción activa primero',
             ], 422);
         }
 
@@ -425,7 +425,7 @@ class TransactionController extends Controller
         if ($heldCarts->isEmpty()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Transaksi ditahan tidak ditemukan',
+                'message' => 'Transacción en espera no se encontró',
             ], 404);
         }
 
@@ -438,7 +438,7 @@ class TransactionController extends Controller
                 'held_at' => null,
             ]);
 
-        return back()->with('success', 'Transaksi dilanjutkan');
+        return back()->with('success', 'Transacción se retomó');
     }
 
     /**
@@ -459,19 +459,19 @@ class TransactionController extends Controller
             return request()->wantsJson()
                 ? response()->json([
                     'success' => false,
-                    'message' => 'Transaksi ditahan tidak ditemukan',
+                    'message' => 'Transacción en espera no se encontró',
                 ], 404)
-                : back()->with('error', 'Transaksi ditahan tidak ditemukan');
+                : back()->with('error', 'Transacción en espera no se encontró');
         }
 
         if (request()->wantsJson()) {
             return response()->json([
                 'success' => true,
-                'message' => 'Transaksi ditahan berhasil dihapus',
+                'message' => 'Transacción en espera se eliminó correctamente',
             ]);
         }
 
-        return back()->with('success', 'Transaksi ditahan berhasil dihapus');
+        return back()->with('success', 'Transacción en espera se eliminó correctamente');
     }
 
     /**
@@ -537,14 +537,14 @@ class TransactionController extends Controller
         if ($isPayLater && ! $request->filled('due_date')) {
             return redirect()
                 ->route('transactions.index')
-                ->with('error', 'Tanggal jatuh tempo wajib diisi untuk nota barang.');
+                ->with('error', 'Fecha de vencimiento debe completarse para la nota de mercancía.');
         }
 
         // ponytail: piutang wajib punya customer; walk-in (null) sah untuk transaksi biasa
         if ($isPayLater && ! $request->filled('customer_id')) {
             return redirect()
                 ->route('transactions.index')
-                ->with('error', 'Nota barang memerlukan pelanggan.');
+                ->with('error', 'La nota de mercancía requiere un cliente.');
         }
 
         $paymentSetting = null;
@@ -559,7 +559,7 @@ class TransactionController extends Controller
             if (! $gatewayReady) {
                 return redirect()
                     ->route('transactions.index')
-                    ->with('error', 'Gateway pembayaran belum dikonfigurasi.');
+                    ->with('error', 'La pasarela de pago aún no está configurada.');
             }
         }
 
@@ -608,7 +608,7 @@ class TransactionController extends Controller
 
             return redirect()
                 ->route('transactions.print', $result->transaction->invoice)
-                ->with('info', 'Transaksi menunggu approval supervisor.');
+                ->with('info', 'Transacción en espera de aprobación del supervisor.');
         }
 
         if ($useTenders) {
@@ -760,25 +760,25 @@ class TransactionController extends Controller
         if ($transaction->payment_status === PaymentStatus::Paid) {
             return redirect()
                 ->back()
-                ->with('error', 'Transaksi sudah dibayar.');
+                ->with('error', 'La transacción ya está pagada.');
         }
 
         if ($transaction->payment_method !== 'bank_transfer') {
             return redirect()
                 ->back()
-                ->with('error', 'Hanya transaksi transfer bank yang dapat dikonfirmasi pembayarannya.');
+                ->with('error', 'Solo se puede confirmar el pago de transacciones por transferencia bancaria.');
         }
 
         if (! $transaction->bank_account_id) {
             return redirect()
                 ->back()
-                ->with('error', 'Transaksi transfer bank belum memiliki rekening tujuan.');
+                ->with('error', 'La transacción por transferencia bancaria aún no tiene cuenta de destino.');
         }
 
         if (! in_array($transaction->payment_status, [PaymentStatus::Pending, PaymentStatus::PendingApproval], true)) {
             return redirect()
                 ->back()
-                ->with('error', 'Status transaksi tidak dapat dikonfirmasi saat ini.');
+                ->with('error', 'El estatus de la transacción no se puede confirmar en este momento.');
         }
 
         $beforeStatus = $transaction->payment_status?->value;
@@ -790,7 +790,7 @@ class TransactionController extends Controller
             event: 'transaction.payment_confirmed',
             module: 'transactions',
             auditable: $transaction,
-            description: "Pembayaran untuk invoice {$transaction->invoice} dikonfirmasi.",
+            description: "Pago de la factura {$transaction->invoice} confirmado.",
             before: [
                 'invoice' => $transaction->invoice,
                 'payment_method' => $transaction->payment_method,
@@ -811,7 +811,7 @@ class TransactionController extends Controller
 
         return redirect()
             ->back()
-            ->with('success', "Pembayaran untuk invoice {$transaction->invoice} berhasil dikonfirmasi.");
+            ->with('success', "El pago de la factura {$transaction->invoice} se confirmó correctamente.");
     }
 
     protected function ensureTransactionAccess(Request $request, Transaction $transaction, string $ability = 'view'): void

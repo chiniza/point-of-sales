@@ -17,7 +17,7 @@ class ProductsExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
 
     public function headings(): array
     {
-        return ['Barcode', 'SKU', 'Nama', 'Kategori', 'Harga Beli', 'Harga Jual', 'Stok', 'Min Stok', 'Max Stok', 'Tipe Pajak', 'Tarif Pajak'];
+        return ['Código de barras', 'SKU', 'Nombre', 'Categoría', 'Precio de compra', 'Precio de venta', 'Existencia', 'Existencia mínima', 'Existencia máxima', 'Tipo de IVA', 'Tasa de IVA', 'Clave SAT producto/servicio', 'Clave SAT unidad', 'Objeto de impuesto SAT'];
     }
 
     public function map($product): array
@@ -34,6 +34,9 @@ class ProductsExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
             (int) ($product->max_stock ?? 0),
             $product->tax_type ?? 'inclusive',
             (float) ($product->tax_rate ?? 16.00),
+            $product->sat_clave_prod_serv ?? '01010101',
+            $product->sat_clave_unidad ?? 'H87',
+            $product->sat_objeto_imp ?? '02',
         ];
     }
 }

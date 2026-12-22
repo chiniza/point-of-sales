@@ -43,15 +43,15 @@ class LoyaltyService
                 'minimum_total_spent' => Setting::getInt('loyalty_tier_regular_threshold', 0),
             ],
             self::TIER_SILVER => [
-                'label' => 'Silver',
+                'label' => 'Plata',
                 'minimum_total_spent' => Setting::getInt('loyalty_tier_silver_threshold', 500000),
             ],
             self::TIER_GOLD => [
-                'label' => 'Gold',
+                'label' => 'Oro',
                 'minimum_total_spent' => Setting::getInt('loyalty_tier_gold_threshold', 1500000),
             ],
             self::TIER_PLATINUM => [
-                'label' => 'Platinum',
+                'label' => 'Platino',
                 'minimum_total_spent' => Setting::getInt('loyalty_tier_platinum_threshold', 3000000),
             ],
         ];
@@ -92,35 +92,35 @@ class LoyaltyService
         Setting::setMany([
             'loyalty_enable_earn' => [
                 'value' => $payload['enable_earn'] ? '1' : '0',
-                'description' => 'Aktifkan perolehan poin loyalty',
+                'description' => 'Activar la acumulación de puntos de lealtad',
             ],
             'loyalty_enable_redeem' => [
                 'value' => $payload['enable_redeem'] ? '1' : '0',
-                'description' => 'Aktifkan redeem poin loyalty',
+                'description' => 'Activar el canje de puntos de lealtad',
             ],
             'loyalty_earn_rate_amount' => [
                 'value' => (string) $payload['earn_rate_amount'],
-                'description' => 'Nominal belanja untuk mendapatkan 1 poin',
+                'description' => 'Monto de compra para obtener 1 punto',
             ],
             'loyalty_redeem_point_value' => [
                 'value' => (string) $payload['redeem_point_value'],
-                'description' => 'Nilai rupiah untuk 1 poin redeem',
+                'description' => 'Valor en pesos de 1 punto canjeable',
             ],
             'loyalty_tier_regular_threshold' => [
                 'value' => (string) $payload['tiers'][self::TIER_REGULAR],
-                'description' => 'Ambang total belanja tier Regular',
+                'description' => 'Umbral de total de compras del nivel Regular',
             ],
             'loyalty_tier_silver_threshold' => [
                 'value' => (string) $payload['tiers'][self::TIER_SILVER],
-                'description' => 'Ambang total belanja tier Silver',
+                'description' => 'Umbral de total de compras del nivel Plata',
             ],
             'loyalty_tier_gold_threshold' => [
                 'value' => (string) $payload['tiers'][self::TIER_GOLD],
-                'description' => 'Ambang total belanja tier Gold',
+                'description' => 'Umbral de total de compras del nivel Oro',
             ],
             'loyalty_tier_platinum_threshold' => [
                 'value' => (string) $payload['tiers'][self::TIER_PLATINUM],
-                'description' => 'Ambang total belanja tier Platinum',
+                'description' => 'Umbral de total de compras del nivel Platino',
             ],
         ]);
     }
@@ -348,7 +348,7 @@ class LoyaltyService
                 LoyaltyPointHistory::TYPE_REDEEM,
                 -$redeemedPoints,
                 (int) ($transaction->loyalty_discount_total ?? 0),
-                'Redeem poin pada transaksi '.$transaction->invoice
+                'Canje de puntos en la transacción '.$transaction->invoice
             );
         }
 
@@ -364,7 +364,7 @@ class LoyaltyService
 
             if ($claimed !== 1) {
                 throw ValidationException::withMessages([
-                    'voucher_code' => 'Voucher sudah digunakan pada transaksi lain.',
+                    'voucher_code' => 'El cupón ya se usó en otra transacción.',
                 ]);
             }
 
@@ -374,7 +374,7 @@ class LoyaltyService
                 LoyaltyPointHistory::TYPE_VOUCHER,
                 0,
                 (int) ($transaction->customer_voucher_discount ?? 0),
-                'Voucher '.$voucher->code.' digunakan'
+                'Cupón '.$voucher->code.' usado'
             );
         }
 
@@ -402,7 +402,7 @@ class LoyaltyService
                 LoyaltyPointHistory::TYPE_EARN,
                 $earnedPoints,
                 (int) $transaction->grand_total,
-                'Poin transaksi '.$transaction->invoice
+                'Puntos de la transacción '.$transaction->invoice
             );
         }
 

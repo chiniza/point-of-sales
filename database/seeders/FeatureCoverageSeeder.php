@@ -32,12 +32,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class FeatureCoverageSeeder extends Seeder
 {
     public function run(): void
     {
         if (! $this->requiredTablesExist()) {
-            $this->command?->warn('Skipping FeatureCoverageSeeder because required tables do not exist.');
+            $this->command?->warn('Se omite FeatureCoverageSeeder porque no existen las tablas requeridas.');
 
             return;
         }
@@ -46,7 +54,7 @@ class FeatureCoverageSeeder extends Seeder
         $cashier = User::where('email', 'cashier@gmail.com')->first() ?? $admin;
 
         if (! $admin || ! $cashier) {
-            $this->command?->warn('Skipping FeatureCoverageSeeder because sample users are missing.');
+            $this->command?->warn('Se omite FeatureCoverageSeeder porque faltan los usuarios de ejemplo.');
 
             return;
         }
@@ -55,12 +63,12 @@ class FeatureCoverageSeeder extends Seeder
         $products = Product::orderBy('id')->get()->keyBy('barcode');
 
         if ($suppliers->isEmpty() || $products->isEmpty()) {
-            $this->command?->warn('Skipping FeatureCoverageSeeder because suppliers or products are missing.');
+            $this->command?->warn('Se omite FeatureCoverageSeeder porque faltan proveedores o productos.');
 
             return;
         }
 
-        $this->command?->info('Seeding feature coverage data...');
+        $this->command?->info('Sembrando datos de cobertura de funciones...');
 
         $this->resetFeatureData();
         $this->seedStoreSettings();
@@ -156,33 +164,33 @@ class FeatureCoverageSeeder extends Seeder
     private function seedStoreSettings(): void
     {
         $settings = [
-            'monthly_sales_target' => ['value' => '15000000', 'description' => 'Target penjualan bulanan'],
-            'store_name' => ['value' => 'Cafeatrya', 'description' => 'Nama toko'],
-            'store_logo' => ['value' => null, 'description' => 'Logo toko'],
-            'store_address' => ['value' => 'Jl. Raya Tajurhalang No. 21, Tajurhalang, Kabupaten Bogor', 'description' => 'Alamat lengkap toko'],
-            'store_phone' => ['value' => '0251-8765432', 'description' => 'Nomor telepon toko'],
-            'store_email' => ['value' => 'hello@cafeatrya.id', 'description' => 'Email toko'],
-            'store_website' => ['value' => 'https://cafeatrya.id', 'description' => 'Website atau sosial media'],
-            'store_city' => ['value' => 'Kabupaten Bogor', 'description' => 'Kota/Kabupaten toko'],
-            'store_npwp' => ['value' => '09.345.678.9-404.000', 'description' => 'NPWP toko'],
-            'store_nib' => ['value' => '1234567890123', 'description' => 'NIB toko'],
+            'monthly_sales_target' => ['value' => '15000000', 'description' => 'Meta de ventas mensual'],
+            'store_name' => ['value' => 'Cafeatrya', 'description' => 'Nombre de la tienda'],
+            'store_logo' => ['value' => null, 'description' => 'Logotipo de la tienda'],
+            'store_address' => ['value' => 'Jl. Raya Tajurhalang No. 21, Tajurhalang, Kabupaten Bogor', 'description' => 'Dirección completa de la tienda'],
+            'store_phone' => ['value' => '0251-8765432', 'description' => 'Teléfono de la tienda'],
+            'store_email' => ['value' => 'hello@cafeatrya.id', 'description' => 'Correo de la tienda'],
+            'store_website' => ['value' => 'https://cafeatrya.id', 'description' => 'Sitio web o redes sociales'],
+            'store_city' => ['value' => 'Kabupaten Bogor', 'description' => 'Ciudad/municipio de la tienda'],
+            'store_npwp' => ['value' => '09.345.678.9-404.000', 'description' => 'RFC de la tienda (NPWP en el demo indonesio)'],
+            'store_nib' => ['value' => '1234567890123', 'description' => 'NIB de la tienda (registro indonesio, solo demo)'],
             'tax_default_rate' => ['value' => '16.00', 'description' => 'Tasa de IVA por defecto (%)'],
-            'printer_auto_print' => ['value' => '1', 'description' => 'Cetak struk otomatis setelah transaksi'],
-            'printer_paper_size' => ['value' => '80mm', 'description' => 'Ukuran kertas printer (58/80mm)'],
-            'wa_service_url' => ['value' => 'http://localhost:3001', 'description' => 'URL layanan WhatsApp'],
-            'wa_enabled' => ['value' => '0', 'description' => 'Aktifkan integrasi WhatsApp'],
-            'wa_auto_reminder' => ['value' => '1', 'description' => 'Kirim pengingat otomatis via WhatsApp'],
-            'wa_auto_invoice' => ['value' => '1', 'description' => 'Kirim invoice otomatis via WhatsApp'],
-            'discount_approval_threshold' => ['value' => '50000', 'description' => 'Nominal diskon yang butuh persetujuan'],
-            'discount_approval_percent_threshold' => ['value' => '10', 'description' => 'Persentase diskon yang butuh persetujuan'],
-            'loyalty_enable_earn' => ['value' => '1', 'description' => 'Aktifkan perolehan poin loyalitas'],
-            'loyalty_enable_redeem' => ['value' => '1', 'description' => 'Aktifkan penukaran poin loyalitas'],
-            'loyalty_earn_rate_amount' => ['value' => '10000', 'description' => 'Nominal belanja untuk 1 poin'],
-            'loyalty_redeem_point_value' => ['value' => '100', 'description' => 'Nilai rupiah per 1 poin saat ditukar'],
-            'loyalty_tier_regular_threshold' => ['value' => '0', 'description' => 'Ambang total belanja tier Regular'],
-            'loyalty_tier_silver_threshold' => ['value' => '500000', 'description' => 'Ambang total belanja tier Silver'],
-            'loyalty_tier_gold_threshold' => ['value' => '1500000', 'description' => 'Ambang total belanja tier Gold'],
-            'loyalty_tier_platinum_threshold' => ['value' => '3000000', 'description' => 'Ambang total belanja tier Platinum'],
+            'printer_auto_print' => ['value' => '1', 'description' => 'Imprime el ticket automáticamente después de la transacción'],
+            'printer_paper_size' => ['value' => '80mm', 'description' => 'Tamaño de papel de la impresora (58/80 mm)'],
+            'wa_service_url' => ['value' => 'http://localhost:3001', 'description' => 'URL del servicio de WhatsApp'],
+            'wa_enabled' => ['value' => '0', 'description' => 'Activa la integración con WhatsApp'],
+            'wa_auto_reminder' => ['value' => '1', 'description' => 'Envía recordatorios automáticos por WhatsApp'],
+            'wa_auto_invoice' => ['value' => '1', 'description' => 'Envía la factura automáticamente por WhatsApp'],
+            'discount_approval_threshold' => ['value' => '50000', 'description' => 'Monto de descuento que requiere aprobación'],
+            'discount_approval_percent_threshold' => ['value' => '10', 'description' => 'Porcentaje de descuento que requiere aprobación'],
+            'loyalty_enable_earn' => ['value' => '1', 'description' => 'Activa la acumulación de puntos de lealtad'],
+            'loyalty_enable_redeem' => ['value' => '1', 'description' => 'Activa el canje de puntos de lealtad'],
+            'loyalty_earn_rate_amount' => ['value' => '10000', 'description' => 'Monto de compra para ganar 1 punto'],
+            'loyalty_redeem_point_value' => ['value' => '100', 'description' => 'Valor en pesos de 1 punto al canjearlo'],
+            'loyalty_tier_regular_threshold' => ['value' => '0', 'description' => 'Umbral de compra total del nivel Regular'],
+            'loyalty_tier_silver_threshold' => ['value' => '500000', 'description' => 'Umbral de compra total del nivel Plata'],
+            'loyalty_tier_gold_threshold' => ['value' => '1500000', 'description' => 'Umbral de compra total del nivel Oro'],
+            'loyalty_tier_platinum_threshold' => ['value' => '3000000', 'description' => 'Umbral de compra total del nivel Platino'],
         ];
 
         foreach ($settings as $key => $payload) {

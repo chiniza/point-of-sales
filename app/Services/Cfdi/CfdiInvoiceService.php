@@ -291,6 +291,7 @@ class CfdiInvoiceService
 
     private function generateXmlAndStamp(CfdiInvoice $invoice): CfdiInvoice
     {
+        $this->assertSatClavesReales($invoice);
         $xml = $this->xmlBuilder->build($invoice->fresh(['items', 'payments.documents']));
         $result = $this->pac->driver()->stamp($invoice, $xml);
         $invoice->update([
@@ -304,6 +305,31 @@ class CfdiInvoiceService
         ]);
 
         return $invoice->fresh(['items']);
+    }
+
+    /**
+     * Con PAC real no se timbra con la clave genérica 01010101: avisa qué
+     * productos necesitan su clave SAT. En modo simulado no bloquea, para
+     * poder probar el flujo sin claves todavía. La factura global usa
+     * 01010101 por diseño (un concepto por ticket) y no pasa por aquí.
+     */
+    private function assertSatClavesReales(CfdiInvoice $invoice): void
+    {
+        if ($invoice->es_global || config('cfdi.pac.driver', 'simulado') === 'simulado') {
+            return;
+        }
+        $genericos = $invoice->items()
+            ->where(function ($q) {
+                $q->where('clave_prod_serv', '01010101')->orWhereNull('clave_prod_serv')->orWhere('clave_prod_serv', '');
+            })
+            ->pluck('descripcion')
+            ->unique()
+            ->all();
+        if ($genericos) {
+            throw ValidationException::withMessages([
+                'clave_sat' => 'Falta la clave SAT real de: '.implode(', ', $genericos).'. Ponla en el producto (Facturación CFDI) antes de timbrar.',
+            ]);
+        }
     }
 
     public function assertTransactionInvoiceable(Transaction $transaction): void

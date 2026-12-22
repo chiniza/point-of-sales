@@ -87,7 +87,7 @@ export default function BankAccounts({ bankAccounts = [] }) {
                                             />
                                             <Link
                                                 href={route('settings.bank-accounts.edit', bank.id)}
-                                                aria-label={`Edit ${bank.bank_name}`}
+                                                aria-label={t('common.a11y.editName', { name: bank.bank_name })}
                                                 className={buttonStyles({ variant: 'ghost', size: 'sm', iconOnly: true })}
                                             >
                                                 <IconPencil size={18} aria-hidden="true" />

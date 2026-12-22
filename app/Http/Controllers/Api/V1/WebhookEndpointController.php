@@ -52,7 +52,7 @@ class WebhookEndpointController extends Controller
                 : WebhookEndpoint::generateSecret(),
         ]);
 
-        return $this->created(new WebhookEndpointResource($endpoint), 'Webhook berhasil dibuat');
+        return $this->created(new WebhookEndpointResource($endpoint), 'Webhook se creó correctamente');
     }
 
     /**
@@ -80,7 +80,7 @@ class WebhookEndpointController extends Controller
 
         $webhook->update($validated);
 
-        return $this->ok(new WebhookEndpointResource($webhook->fresh()->loadCount('deliveries')), 'Webhook berhasil diperbarui');
+        return $this->ok(new WebhookEndpointResource($webhook->fresh()->loadCount('deliveries')), 'Webhook se actualizó correctamente');
     }
 
     /**
@@ -100,7 +100,7 @@ class WebhookEndpointController extends Controller
     {
         $delivery = $this->webhookService->sendTest($webhook);
 
-        return $this->ok(new WebhookDeliveryResource($delivery), 'Test webhook dikirim');
+        return $this->ok(new WebhookDeliveryResource($delivery), 'Webhook de prueba enviado');
     }
 
     /**

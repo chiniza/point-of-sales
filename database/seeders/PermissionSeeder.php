@@ -9,7 +9,7 @@ use Spatie\Permission\PermissionRegistrar;
 class PermissionSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Ejecuta la siembra de la base de datos.
      */
     public function run(): void
     {
@@ -17,34 +17,34 @@ class PermissionSeeder extends Seeder
 
         $create = fn ($name) => Permission::firstOrCreate(['name' => $name, 'guard_name' => 'web']);
 
-        // dashboard permissions
+        // permisos del panel
         $create('dashboard-access');
 
-        // users permissions
+        // permisos de usuarios
         $create('users-access');
         $create('users-create');
         $create('users-update');
         $create('users-delete');
 
-        // roles permissions
+        // permisos de roles
         $create('roles-access');
         $create('roles-create');
         $create('roles-update');
         $create('roles-delete');
 
-        // permissions permissions
+        // permisos de permisos
         $create('permissions-access');
         $create('permissions-create');
         $create('permissions-update');
         $create('permissions-delete');
 
-        // permission categories
+        // permisos de categorías
         $create('categories-access');
         $create('categories-create');
         $create('categories-edit');
         $create('categories-delete');
 
-        // permission products
+        // permisos de productos
         $create('products-access');
         $create('products-create');
         $create('products-edit');
@@ -54,7 +54,7 @@ class PermissionSeeder extends Seeder
         $create('pricing-rules-update');
         $create('pricing-rules-delete');
 
-        // permission customers
+        // permisos de clientes
         $create('customers-access');
         $create('customers-create');
         $create('customers-edit');
@@ -73,7 +73,7 @@ class PermissionSeeder extends Seeder
         $create('crm-campaigns-delete');
         $create('crm-reminders-access');
 
-        // permission transactions
+        // permisos de transacciones
         $create('transactions-access');
         $create('transactions-confirm-payment');
 
@@ -82,10 +82,10 @@ class PermissionSeeder extends Seeder
         $create('cfdi-create');
         $create('cfdi-cancel');
 
-        // mobile POS API access (Sanctum ability for /api/v1/pos/*)
+        // acceso a la API del punto de venta móvil (capacidad Sanctum para /api/v1/pos/*)
         $create('pos-access');
 
-        // permission receivables & payables
+        // permisos de cuentas por cobrar y por pagar
         $create('receivables-access');
         $create('receivables-pay');
         $create('receivables-approve-payments');
@@ -93,94 +93,96 @@ class PermissionSeeder extends Seeder
         $create('payables-pay');
         $create('suppliers-access');
 
-        // permission reports
+        // permisos de reportes
         $create('reports-access');
         $create('profits-access');
+        $create('commissions-access');
+        $create('commissions-update');
 
-        // payment settings
+        // configuración de pagos
         $create('payment-settings-access');
         $create('payment-settings-update');
 
-        // stock opnames
+        // inventarios físicos
         $create('stock-opnames-access');
         $create('stock-opnames-create');
         $create('stock-opnames-finalize');
         $create('stock-mutations-access');
 
-        // sales returns
+        // devoluciones de venta
         $create('sales-returns-access');
         $create('sales-returns-create');
         $create('sales-returns-complete');
 
-        // cashier shifts
+        // turnos de caja
         $create('cashier-shifts-access');
         $create('cashier-shifts-open');
         $create('cashier-shifts-close');
         $create('cashier-shifts-force-close');
 
-        // audit logs
+        // registros de auditoría
         $create('audit-logs-access');
 
-        // purchase orders
+        // órdenes de compra
         $create('purchase-orders-access');
         $create('purchase-orders-create');
         $create('purchase-orders-update');
         $create('purchase-orders-delete');
 
-        // goods receivings
+        // recepciones de mercancía
         $create('goods-receivings-access');
         $create('goods-receivings-create');
 
-        // supplier returns
+        // devoluciones a proveedor
         $create('supplier-returns-access');
         $create('supplier-returns-create');
         $create('supplier-returns-update');
 
-        // stock transfers
+        // traspasos de existencia
         $create('stock-transfers-access');
         $create('stock-transfers-create');
         $create('stock-transfers-send');
         $create('stock-transfers-receive');
         $create('stock-transfers-cancel');
 
-        // import/export
+        // importar/exportar
         $create('products-import');
         $create('products-export');
         $create('customers-import');
         $create('customers-export');
 
-        // discount approval
+        // aprobación de descuentos
         $create('discounts-approve');
 
-        // price lists
+        // listas de precios
         $create('price-lists-access');
         $create('price-lists-create');
         $create('price-lists-update');
         $create('price-lists-delete');
 
-        // warehouses
+        // almacenes
         $create('warehouses-access');
         $create('warehouses-create');
         $create('warehouses-update');
         $create('warehouses-delete');
 
-        // outlets
+        // sucursales
         $create('outlets-access');
         $create('outlets-create');
         $create('outlets-update');
         $create('outlets-delete');
 
-        // units
+        // unidades
         $create('units-access');
         $create('units-create');
         $create('units-update');
         $create('units-delete');
 
-        // whatsapp
+        // WhatsApp
         $create('whatsapp-settings-access');
         $create('whatsapp-settings-update');
 
-        // dine-in
+        // consumo en el local
         $create('dine-tables-access');
         $create('dine-tables-create');
         $create('dine-tables-update');
@@ -190,18 +192,18 @@ class PermissionSeeder extends Seeder
         $create('dine-bills-access');
         $create('dine-bills-process');
 
-        // kitchen
+        // cocina
         $create('kitchen-access');
         $create('kitchen-process');
         $create('kitchen-manage');
 
-        // modifiers
+        // modificadores
         $create('modifiers-access');
         $create('modifiers-create');
         $create('modifiers-edit');
         $create('modifiers-delete');
 
-        // outbound webhooks
+        // webhooks salientes
         $create('webhooks-access');
         $create('webhooks-create');
         $create('webhooks-update');

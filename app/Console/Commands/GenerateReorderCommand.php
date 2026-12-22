@@ -11,7 +11,7 @@ class GenerateReorderCommand extends Command
 {
     protected $signature = 'reorder:generate';
 
-    protected $description = 'Create draft purchase orders from low-stock reorder points';
+    protected $description = 'Crea borradores de órdenes de compra desde los puntos de reposición por existencia baja';
 
     public function handle(ReorderService $reorderService): int
     {
@@ -22,7 +22,7 @@ class GenerateReorderCommand extends Command
         $warehouses = Warehouse::where('is_active', true)->orderBy('id')->get();
 
         if ($warehouses->isEmpty()) {
-            $this->info('No active warehouses.');
+            $this->info('No hay almacenes activos.');
 
             return self::SUCCESS;
         }
@@ -46,13 +46,13 @@ class GenerateReorderCommand extends Command
             }
 
             $created++;
-            $this->info("Draft purchase order #{$order->id} created for {$warehouse->name} with {$order->items->count()} item(s).");
+            $this->info("Borrador de orden de compra #{$order->id} creado para {$warehouse->name} con {$order->items->count()} artículo(s).");
         }
 
         if ($created === 0) {
             $this->info($hadLowStock
-                ? 'Low-stock products found, but no reorder quantity to suggest.'
-                : 'No low-stock products.');
+                ? 'Se encontraron productos con existencia baja, pero sin cantidad de reposición para sugerir.'
+                : 'No hay productos con existencia baja.');
         }
 
         return self::SUCCESS;

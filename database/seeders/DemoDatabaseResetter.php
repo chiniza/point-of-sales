@@ -6,12 +6,20 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class DemoDatabaseResetter
 {
     public function reset(): void
     {
         if (app()->environment('production')) {
-            throw new RuntimeException('Demo data reset is disabled in production.');
+            throw new RuntimeException('El restablecimiento de datos demo está desactivado en producción.');
         }
 
         $connection = DB::connection();
@@ -19,7 +27,7 @@ class DemoDatabaseResetter
         $supportedDrivers = ['sqlite', 'mysql', 'mariadb'];
 
         if (! in_array($connection->getDriverName(), $supportedDrivers, true)) {
-            throw new RuntimeException('Demo data reset is not supported for this database driver.');
+            throw new RuntimeException('El restablecimiento de datos demo no es compatible con este controlador de base de datos.');
         }
 
         $migrationTable = $connection->getTablePrefix().config('database.migrations.table', 'migrations');
@@ -43,12 +51,12 @@ class DemoDatabaseResetter
             $applicationSchema = DB::selectOne('SELECT DATABASE() as database_name')->database_name;
 
             if ($database !== $applicationSchema) {
-                throw new RuntimeException('Refusing to reset because the configured database does not match the active schema.');
+                throw new RuntimeException('Se rechaza el restablecimiento porque la base de datos configurada no coincide con el esquema activo.');
             }
         }
 
         if (preg_match('/(^|[_-])(production|prod|live)([_-]|$)/i', $database) === 1) {
-            throw new RuntimeException('Demo data reset is disabled for production databases.');
+            throw new RuntimeException('El restablecimiento de datos demo está desactivado para bases de datos de producción.');
         }
 
         $schema = Schema::connection($connection->getName());
@@ -110,7 +118,7 @@ class DemoDatabaseResetter
             }
 
             if (isset($visiting[$table])) {
-                throw new RuntimeException('Demo reset cannot order cyclic foreign-key dependencies.');
+                throw new RuntimeException('El restablecimiento demo no puede ordenar dependencias cíclicas de claves foráneas.');
             }
 
             $visiting[$table] = true;
@@ -134,7 +142,7 @@ class DemoDatabaseResetter
     public function assertInventoryAggregate(): void
     {
         if (! Schema::hasTable('products') || ! Schema::hasTable('product_warehouse')) {
-            throw new RuntimeException('Demo seeding requires product and warehouse stock tables.');
+            throw new RuntimeException('La siembra demo requiere las tablas de productos y de existencia por almacén.');
         }
 
         $inconsistent = DB::table('products')
@@ -146,7 +154,7 @@ class DemoDatabaseResetter
             ->exists();
 
         if ($inconsistent) {
-            throw new RuntimeException('Demo seeding produced inconsistent product and warehouse stock totals.');
+            throw new RuntimeException('La siembra demo produjo totales de existencia inconsistentes entre productos y almacenes.');
         }
     }
 }

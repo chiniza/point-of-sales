@@ -39,12 +39,20 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class FeatureDemoSeeder extends Seeder
 {
     public function run(): void
     {
         if (! $this->requiredTablesExist()) {
-            $this->command?->warn('Skipping FeatureDemoSeeder because required tables do not exist.');
+            $this->command?->warn('Se omite FeatureDemoSeeder porque no existen las tablas requeridas.');
 
             return;
         }
@@ -55,7 +63,7 @@ class FeatureDemoSeeder extends Seeder
         $cashier = User::where('email', 'cashier@gmail.com')->first() ?? $admin;
 
         if (! $admin || ! $cashier) {
-            $this->command?->warn('Skipping FeatureDemoSeeder because sample users are missing.');
+            $this->command?->warn('Se omite FeatureDemoSeeder porque faltan los usuarios de ejemplo.');
 
             return;
         }
@@ -64,12 +72,12 @@ class FeatureDemoSeeder extends Seeder
         $customers = Customer::orderBy('id')->get()->keyBy('name');
 
         if ($products->isEmpty() || $customers->isEmpty()) {
-            $this->command?->warn('Skipping FeatureDemoSeeder because products or customers are missing.');
+            $this->command?->warn('Se omite FeatureDemoSeeder porque faltan productos o clientes.');
 
             return;
         }
 
-        $this->command?->info('Seeding feature demo data...');
+        $this->command?->info('Sembrando datos demo de funciones...');
 
         Auth::setUser($admin);
 
@@ -237,15 +245,15 @@ class FeatureDemoSeeder extends Seeder
         if (! $pusat) {
             $pusat = Warehouse::create([
                 'code' => 'PUSAT',
-                'name' => 'Dapur & Gudang Pusat',
+                'name' => 'Cocina y almacén central',
                 'type' => 'main',
                 'is_active' => true,
                 'sort_order' => 0,
             ]);
         }
 
-        // DatabaseSeeder creates PUSAT before demo products exist. Ensure the
-        // warehouse pivot is present even when PUSAT already exists.
+        // DatabaseSeeder crea PUSAT antes de que existan los productos demo.
+        // Asegura el pivote de almacén aunque PUSAT ya exista.
         foreach ($products as $product) {
             ProductWarehouse::firstOrCreate(
                 [
@@ -269,7 +277,7 @@ class FeatureDemoSeeder extends Seeder
             }
         }
 
-        $this->command?->info('  - Warehouses ready (PUSAT + 3 cafe outlets).');
+        $this->command?->info('  - Almacenes listos (PUSAT + 3 sucursales del café).');
 
         return [
             'pusat' => $pusat,
@@ -281,10 +289,10 @@ class FeatureDemoSeeder extends Seeder
 
     private function seedUnits(Collection $products): void
     {
-        $pcs = Unit::where('code', 'PCS')->first() ?? Unit::create(['code' => 'PCS', 'name' => 'Pieces', 'symbol' => 'pcs']);
-        $box = Unit::where('code', 'BOX')->first() ?? Unit::create(['code' => 'BOX', 'name' => 'Box', 'symbol' => 'box']);
-        $karton = Unit::where('code', 'KARTON')->first() ?? Unit::create(['code' => 'KARTON', 'name' => 'Karton', 'symbol' => 'krt']);
-        $liter = Unit::where('code', 'LITER')->first() ?? Unit::create(['code' => 'LITER', 'name' => 'Liter', 'symbol' => 'l']);
+        $pcs = Unit::where('code', 'PCS')->first() ?? Unit::create(['code' => 'PCS', 'name' => 'Piezas', 'symbol' => 'pza']);
+        $box = Unit::where('code', 'BOX')->first() ?? Unit::create(['code' => 'BOX', 'name' => 'Caja', 'symbol' => 'caja']);
+        $karton = Unit::where('code', 'KARTON')->first() ?? Unit::create(['code' => 'KARTON', 'name' => 'Cartón', 'symbol' => 'ctn']);
+        $liter = Unit::where('code', 'LITER')->first() ?? Unit::create(['code' => 'LITER', 'name' => 'Litro', 'symbol' => 'l']);
 
         $targets = [
             'BBK-0010' => ['base' => $pcs, 'alt' => $box, 'factor' => 50],
@@ -320,7 +328,7 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('  - Units attached (cup per box, susu per karton).');
+        $this->command?->info('  - Unidades asociadas (vaso por caja, leche por cartón).');
     }
 
     private function seedProductBatches(Collection $products, array $warehouses): void
@@ -349,7 +357,7 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('  - Product batches seeded (incl. susu & pastry expiring soon).');
+        $this->command?->info('  - Lotes de producto sembrados (incl. leche y repostería por caducar).');
     }
 
     private function seedCompositeProduct(Collection $products): void
@@ -371,7 +379,7 @@ class FeatureDemoSeeder extends Seeder
             $minyak->id => ['qty' => 1],
         ]);
 
-        $this->command?->info('  - Composite product (Nasi Goreng Kampung) created.');
+        $this->command?->info('  - Producto compuesto (Nasi Goreng Kampung) creado.');
     }
 
     /**
@@ -488,9 +496,9 @@ class FeatureDemoSeeder extends Seeder
         }
 
         $categorySlugs = [
-            'Coffee' => ['Ukuran', 'Suhu', 'Level Gula', 'Pilihan Susu', 'Extra Shot'],
-            'Non-Coffee' => ['Ukuran', 'Suhu', 'Level Gula', 'Pilihan Susu', 'Topping'],
-            'Dessert' => ['Topping'],
+            'Café' => ['Ukuran', 'Suhu', 'Level Gula', 'Pilihan Susu', 'Extra Shot'],
+            'Sin café' => ['Ukuran', 'Suhu', 'Level Gula', 'Pilihan Susu', 'Topping'],
+            'Postres' => ['Topping'],
         ];
 
         $categoryNames = Category::pluck('name', 'id');
@@ -529,7 +537,7 @@ class FeatureDemoSeeder extends Seeder
             );
         }
 
-        $this->command?->info('  - Modifier groups seeded (ukuran, suhu, gula, susu, extra shot, topping).');
+        $this->command?->info('  - Grupos de modificadores sembrados (tamaño, temperatura, azúcar, leche, shot extra, cobertura).');
 
         return ['groups' => $groups, 'items' => $items];
     }
@@ -547,16 +555,16 @@ class FeatureDemoSeeder extends Seeder
             return;
         }
 
-        $stationSort = ['Bar' => 1, 'Hot Kitchen' => 2, 'Pastry' => 3];
+        $stationSort = ['Barra' => 1, 'Cocina caliente' => 2, 'Repostería' => 3];
 
         $categoryNames = Category::pluck('id', 'name');
 
         $routes = [
-            'Coffee' => 'Bar',
-            'Non-Coffee' => 'Bar',
-            'Makanan Ringan' => 'Pastry',
-            'Dessert' => 'Pastry',
-            'Makanan Berat' => 'Hot Kitchen',
+            'Café' => 'Barra',
+            'Sin café' => 'Barra',
+            'Antojitos' => 'Repostería',
+            'Postres' => 'Repostería',
+            'Platillos fuertes' => 'Cocina caliente',
         ];
 
         foreach ($outlets as $outlet) {
@@ -586,7 +594,7 @@ class FeatureDemoSeeder extends Seeder
             }
         }
 
-        $this->command?->info('  - Kitchen stations seeded (Bar, Hot Kitchen, Pastry per outlet).');
+        $this->command?->info('  - Estaciones de cocina sembradas (Barra, Cocina caliente, Repostería por sucursal).');
     }
 
     private function seedPricingRules(Collection $products): void
@@ -691,7 +699,7 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('  - Pricing rules seeded (ngopi pagi, qty break, bundle, buy-get).');
+        $this->command?->info('  - Reglas de precios sembradas (café mañanero, descuento por cantidad, paquete, compra y llévate).');
     }
 
     private function seedPriceLists(Collection $products): void
@@ -719,7 +727,7 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('  - Price list seeded (harga reseller biji kopi).');
+        $this->command?->info('  - Lista de precios sembrada (precio de reventa de café en grano).');
     }
 
     private function seedCustomerSegments(Collection $customers): void
@@ -765,7 +773,7 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('  - Customer segments seeded.');
+        $this->command?->info('  - Segmentos de clientes sembrados.');
     }
 
     private function seedCustomerCampaigns(Collection $customers): void
@@ -796,7 +804,7 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        $this->command?->info('  - Customer campaigns seeded.');
+        $this->command?->info('  - Campañas de clientes sembradas.');
     }
 
     private function seedStockTransfers(Collection $products, array $warehouses, User $admin): void
@@ -831,7 +839,7 @@ class FeatureDemoSeeder extends Seeder
         $service->send($transfer, $admin->id);
         $service->receive($transfer, $admin->id);
 
-        $this->command?->info('  - Stock transfer completed (PUSAT → WH-CBN).');
+        $this->command?->info('  - Traspaso de existencia completado (PUSAT → WH-CBN).');
     }
 
     /**
@@ -958,10 +966,10 @@ class FeatureDemoSeeder extends Seeder
         try {
             $service->accept($order);
         } catch (\Throwable $e) {
-            $this->command?->warn('  - Dine-in accept skipped: '.$e->getMessage());
+            $this->command?->warn('  - Aceptación de consumo en el local omitida: '.$e->getMessage());
         }
 
-        $this->command?->info('  - Dine-in areas, tables, and orders seeded.');
+        $this->command?->info('  - Áreas, mesas y pedidos de consumo en el local sembrados.');
     }
 
     /**
@@ -1014,7 +1022,7 @@ class FeatureDemoSeeder extends Seeder
             'notes' => 'Demo: diskon disetujui supervisor.',
         ]);
 
-        $this->command?->info('  - Discount approval log seeded.');
+        $this->command?->info('  - Registro de aprobación de descuentos sembrado.');
     }
 
     private function seedLoyaltyPointHistory(Collection $customers): void
@@ -1036,6 +1044,6 @@ class FeatureDemoSeeder extends Seeder
             'notes' => 'Demo: riwayat poin loyalty kunjungan akhir pekan.',
         ]);
 
-        $this->command?->info('  - Loyalty point history seeded.');
+        $this->command?->info('  - Historial de puntos de lealtad sembrado.');
     }
 }

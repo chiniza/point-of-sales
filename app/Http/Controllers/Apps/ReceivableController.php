@@ -88,8 +88,8 @@ class ReceivableController extends Controller
         return redirect()
             ->route('receivables.show', $receivable)
             ->with('success', $payment->isPending()
-                ? 'Pembayaran piutang diajukan — menunggu persetujuan.'
-                : 'Pembayaran piutang berhasil dicatat.');
+                ? 'Pago de cuenta por cobrar presentado: en espera de aprobación.'
+                : 'Pago de cuenta por cobrar se registró correctamente.');
     }
 
     public function pendingApprovals()
@@ -105,7 +105,7 @@ class ReceivableController extends Controller
 
         $this->receivableApprovalQuery->respond($payment, 'approved', $request->notes);
 
-        return back()->with('success', 'Pembayaran piutang disetujui.');
+        return back()->with('success', 'Pago de cuenta por cobrar se aprobó.');
     }
 
     public function denyPayment(RespondReceivablePaymentRequest $request, ReceivablePayment $payment)
@@ -114,7 +114,7 @@ class ReceivableController extends Controller
 
         $this->receivableApprovalQuery->respond($payment, 'denied', $request->notes);
 
-        return back()->with('success', 'Pembayaran piutang ditolak.');
+        return back()->with('success', 'Pago de cuenta por cobrar se rechazó.');
     }
 
     public function aging()
@@ -148,6 +148,6 @@ class ReceivableController extends Controller
 
         $receivable->update(['collection_notes' => $validated['collection_notes'] ?? null]);
 
-        return back()->with('success', 'Catatan penagihan berhasil disimpan.');
+        return back()->with('success', 'Nota de cobranza se guardó correctamente.');
     }
 }

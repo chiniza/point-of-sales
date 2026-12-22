@@ -417,4 +417,10 @@ return [
         'integer' => 'The :attribute must be an integer.',
         'positive' => 'The :attribute must be a positive number.',
     ],
+    'commissions' => [
+        'targets_saved' => 'Seller targets saved.',
+        'shares_must_sum_100' => 'Shares must sum to 100%.',
+        'sale_saved' => 'Sale commission saved.',
+        'rates_saved' => 'Commission rates saved.',
+    ],
 ];

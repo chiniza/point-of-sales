@@ -71,7 +71,7 @@ class SupplierReturnService
                 event: 'supplier_return.created',
                 module: 'purchase',
                 auditable: $return,
-                description: 'Supplier return '.$return->document_number.' dibuat.',
+                description: 'Devolución a proveedor '.$return->document_number.' se creó.',
                 after: [
                     'document_number' => $return->document_number,
                     'supplier_id' => $return->supplier_id,
@@ -105,7 +105,7 @@ class SupplierReturnService
 
                 if ((int) $product->stock < $qtyReturned) {
                     throw ValidationException::withMessages([
-                        'items' => "Stok {$product->title} tidak mencukupi untuk diretur ke supplier (tersedia: {$product->stock}).",
+                        'items' => "Existencia {$product->title} es insuficiente para devolver al proveedor (disponible: {$product->stock}).",
                     ]);
                 }
 
@@ -121,7 +121,7 @@ class SupplierReturnService
 
                     if ($pivot && (int) $pivot->stock < $qtyReturned) {
                         throw ValidationException::withMessages([
-                            'items' => "Stok gudang {$product->title} tidak mencukupi untuk diretur ke supplier (tersedia: {$pivot->stock}).",
+                            'items' => "Existencia del almacén {$product->title} es insuficiente para devolver al proveedor (disponible: {$pivot->stock}).",
                         ]);
                     }
 
@@ -134,7 +134,7 @@ class SupplierReturnService
                     qty: $qtyReturned,
                     stockBefore: $stockBefore,
                     stockAfter: (int) $product->stock,
-                    notes: $item->reason ?? 'Retur barang ke supplier',
+                    notes: $item->reason ?? 'Devolución de mercancía al proveedor',
                     userId: $return->created_by,
                 );
             }
@@ -161,7 +161,7 @@ class SupplierReturnService
                 event: 'supplier_return.completed',
                 module: 'purchase',
                 auditable: $return,
-                description: 'Supplier return '.$return->document_number.' diselesaikan. Stok dikurangi dan hutang dikoreksi.',
+                description: 'Devolución a proveedor '.$return->document_number.' completada. Se descontó la existencia y se corrigió la cuenta por pagar.',
                 after: ['status' => 'completed'],
                 meta: ['supplier_return_id' => $return->id],
             );
@@ -185,7 +185,7 @@ class SupplierReturnService
                 event: 'supplier_return.cancelled',
                 module: 'purchase',
                 auditable: $return,
-                description: 'Supplier return '.$return->document_number.' dibatalkan.',
+                description: 'Devolución a proveedor '.$return->document_number.' se canceló.',
                 after: ['status' => 'cancelled'],
                 meta: ['supplier_return_id' => $return->id],
             );

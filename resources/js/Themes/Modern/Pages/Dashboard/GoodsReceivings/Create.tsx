@@ -133,7 +133,7 @@ export default function Create({ orders }) {
                                                     type="number"
                                                     min="0"
                                                     max={item.outstanding}
-                                                    aria-label={`Qty diterima ${item.product_title}`}
+                                                    aria-label={t('goodsReceivings.qtyReceivedFor', { name: item.product_title })}
                                                     value={item.qty_received}
                                                     onChange={(event) => updateItem(index, event.target.value)}
                                                     className="h-10 w-24 text-right"

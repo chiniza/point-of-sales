@@ -417,4 +417,10 @@ return [
         'integer' => 'El campo :attribute debe ser un número entero.',
         'positive' => 'El campo :attribute debe ser un número positivo.',
     ],
+    'commissions' => [
+        'targets_saved' => 'Metas por vendedor guardadas.',
+        'shares_must_sum_100' => 'Las participaciones deben sumar 100%.',
+        'sale_saved' => 'Comisión de la venta guardada.',
+        'rates_saved' => 'Porcentajes de comisión guardados.',
+    ],
 ];

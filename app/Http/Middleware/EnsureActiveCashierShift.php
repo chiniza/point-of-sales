@@ -18,7 +18,7 @@ class EnsureActiveCashierShift
         $user = $request->user();
 
         if (! $user || ! $this->cashierShiftService->getActiveShiftForUser($user->id)) {
-            $message = 'Shift kasir belum dibuka.';
+            $message = 'El turno de caja aún no se ha abierto.';
 
             if ($request->expectsJson() || $request->header('X-Inertia')) {
                 return response()

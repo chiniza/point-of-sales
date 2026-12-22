@@ -61,7 +61,7 @@ class PayableController extends Controller
 
         return redirect()
             ->route('payables.index')
-            ->with('success', 'Hutang supplier berhasil dibuat.');
+            ->with('success', 'Cuenta por pagar al proveedor se creó correctamente.');
     }
 
     public function show(Payable $payable)
@@ -105,6 +105,6 @@ class PayableController extends Controller
 
         return redirect()
             ->route('payables.show', $payable)
-            ->with('success', 'Pembayaran hutang berhasil dicatat.');
+            ->with('success', 'Pago de cuenta por pagar se registró correctamente.');
     }
 }

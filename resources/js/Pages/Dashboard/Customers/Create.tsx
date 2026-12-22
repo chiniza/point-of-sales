@@ -19,10 +19,11 @@ import { useTranslation } from "react-i18next";
 
 export default function Create() {
     const { t } = useTranslation();
-    const { errors, provinces = [], tierOptions = [] } = usePage<{
+    const { errors, provinces = [], tierOptions = [], priceLists = [] } = usePage<{
         errors: Record<string, string>;
         provinces: GeoEntity[];
         tierOptions: TierOption[];
+        priceLists: Array<{ id: number; name: string; is_active: boolean }>;
     }>().props;
 
     const { data, setData, post, processing } = useForm({
@@ -31,6 +32,7 @@ export default function Create() {
         address: "",
         is_loyalty_member: false,
         loyalty_tier: "regular",
+        price_list_id: "",
         province_id: "",
         regency_id: "",
         district_id: "",
@@ -189,6 +191,20 @@ export default function Create() {
                                 </Field>
                             )}
                         </div>
+
+                        <Field label="Lista de precios" error={errors.price_list_id}>
+                            <Select
+                                value={data.price_list_id}
+                                onChange={(e) => setData("price_list_id", e.target.value)}
+                            >
+                                <option value="">Sin lista (Menudeo)</option>
+                                {priceLists.map((list) => (
+                                    <option key={list.id} value={list.id}>
+                                        {list.name}{list.is_active ? "" : " (inactiva)"}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
 
                         {provinces.length === 0 && (
                             <p className="text-xs text-warning-600 dark:text-warning-400">{t("customers.wilayahHint")}</p>

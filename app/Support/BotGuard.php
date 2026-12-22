@@ -37,7 +37,7 @@ class BotGuard
 
         $honeypotField = config('security.bot_guard.honeypot_field', 'company_website');
         $tokenField = config('security.bot_guard.token_field', 'bot_guard_token');
-        $message = config('security.bot_guard.message', 'Permintaan tidak valid. Silakan coba lagi.');
+        $message = config('security.bot_guard.message', 'Solicitud no válida. Inténtalo de nuevo.');
 
         $reason = null;
 
@@ -75,7 +75,7 @@ class BotGuard
             event: 'security.bot_guard_blocked',
             module: 'security',
             auditable: ['target_label' => $request->route()?->getName() ?? $request->path()],
-            description: 'Permintaan auth publik diblokir oleh bot guard.',
+            description: 'Solicitud pública de autenticación bloqueada por la protección antibots.',
             meta: [
                 'severity' => 'warning',
                 'reason' => $reason,

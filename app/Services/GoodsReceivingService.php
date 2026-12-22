@@ -49,7 +49,7 @@ class GoodsReceivingService
 
                 if (! in_array($order->status, [DocumentStatus::Ordered, DocumentStatus::PartialReceived], true)) {
                     throw ValidationException::withMessages([
-                        'purchase_order_id' => 'Hanya PO berstatus ordered/partial yang dapat diterima.',
+                        'purchase_order_id' => 'Solo se pueden recibir órdenes de compra en estatus pedida/parcial.',
                     ]);
                 }
 
@@ -67,7 +67,7 @@ class GoodsReceivingService
                     $poItem = $order->items->firstWhere('id', $item['purchase_order_item_id']);
                     if (! $poItem) {
                         throw ValidationException::withMessages([
-                            'items' => 'Item tidak ditemukan di PO.',
+                            'items' => 'Artículo no encontrado en la orden de compra.',
                         ]);
                     }
                     $qtyReceived = (int) $item['qty_received'];
@@ -75,7 +75,7 @@ class GoodsReceivingService
                     $outstanding = $poItem->qty_ordered - $poItem->qty_received;
                     if ($qtyReceived > $outstanding) {
                         throw ValidationException::withMessages([
-                            'items' => "Qty diterima melebihi sisa item {$poItem->product_id}.",
+                            'items' => "La cantidad recibida supera el saldo del artículo {$poItem->product_id}.",
                         ]);
                     }
 
@@ -119,7 +119,7 @@ class GoodsReceivingService
                         qty: $qtyReceived,
                         stockBefore: $stockBefore,
                         stockAfter: (int) $product->stock,
-                        notes: 'Penerimaan dari PO '.$order->document_number,
+                        notes: 'Recepción de la orden de compra '.$order->document_number,
                         userId: $userId,
                     );
                 }
@@ -134,7 +134,7 @@ class GoodsReceivingService
                     event: 'goods_receiving.created',
                     module: 'purchase',
                     auditable: $receiving,
-                    description: 'Barang diterima dari PO '.$order->document_number,
+                    description: 'Mercancía recibida de la orden de compra '.$order->document_number,
                     after: [
                         'document_number' => $receiving->document_number,
                         'purchase_order_id' => $order->id,
@@ -181,7 +181,7 @@ class GoodsReceivingService
                 'paid' => 0,
                 'due_date' => now()->addDays(30),
                 'status' => 'unpaid',
-                'note' => 'Otomatis dari penerimaan PO '.$order->document_number,
+                'note' => 'Automática por recepción de la orden de compra '.$order->document_number,
             ]
         );
 
@@ -190,7 +190,7 @@ class GoodsReceivingService
                 event: 'payable.created_from_receiving',
                 module: 'payable',
                 auditable: $payable,
-                description: 'Hutang otomatis dari penerimaan PO '.$order->document_number,
+                description: 'Cuenta por pagar automática por recepción de la orden de compra '.$order->document_number,
                 after: [
                     'payable_id' => $payable->id,
                     'supplier_id' => $payable->supplier_id,

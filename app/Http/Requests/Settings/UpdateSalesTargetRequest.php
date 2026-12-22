@@ -14,7 +14,9 @@ class UpdateSalesTargetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'monthly_sales_target' => 'required|numeric|min:0',
+            'targets' => 'required|array',
+            'targets.*.id' => 'required|exists:users,id',
+            'targets.*.monthly_sales_target' => 'required|numeric|min:0',
         ];
     }
 }

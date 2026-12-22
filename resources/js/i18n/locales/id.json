@@ -159,7 +159,11 @@
             "loadFailed": "Gagal memuat data",
             "requiredField": "Field ini wajib diisi",
             "invalidFormat": "Format tidak valid",
-            "saveFailed": "Gagal menyimpan"
+            "saveFailed": "Gagal menyimpan",
+            "unknownError": "Kesalahan tidak diketahui",
+            "unhandledRejection": "Penolakan tidak tertangani",
+            "serverError": "Terjadi kesalahan pada server",
+            "processing": "Memproses..."
         },
         "pagination": {
             "showing": "Menampilkan",
@@ -202,7 +206,8 @@
             "notesFor": "Catatan {{name}}",
             "physicalStockFor": "Stok fisik {{name}}",
             "saveName": "Simpan {{name}}",
-            "openQr": "Buka QR {{name}}"
+            "openQr": "Buka QR {{name}}",
+            "qtyFor": "Qty {{name}}"
         },
         "placeholders": {
             "select": "Pilih...",
@@ -530,7 +535,8 @@
             "outletsWarehouses": "Cabang & Gudang",
             "units": "Satuan",
             "whatsApp": "WhatsApp",
-            "webhooks": "Webhook"
+            "webhooks": "Webhook",
+            "commissionsReport": "Komisi Penjualan"
         },
         "menu": {
             "overview": "Overview",
@@ -608,7 +614,7 @@
         "todaySalesHint": "Total penjualan hari ini",
         "todayProfit": "Profit Hari Ini",
         "todayProfitHint": "Profit bersih hari ini",
-        "monthlyTarget": "Target Bulan Ini",
+        "monthlyTarget": "Target penjual (jumlah)",
         "todayTransactions": "Transaksi Hari Ini",
         "totalCustomers": "Total Pelanggan",
         "revenueTrend": "Tren Pendapatan",
@@ -635,7 +641,8 @@
         "stockSafe": "Semua stok aman",
         "chartRevenue": "Pendapatan",
         "shiftTransactions_one": "{{count}} transaksi",
-        "shiftTransactions_other": "{{count}} transaksi"
+        "shiftTransactions_other": "{{count}} transaksi",
+        "sellerTargets": "Progress per penjual"
     },
     "products": {
         "title": "Produk",
@@ -753,7 +760,42 @@
         "noComponentsHint": "Belum ada komponen. Stok dan harga jual dihitung otomatis dari komponen.",
         "stockChangeHint": "Perubahan stok dilakukan melalui transaksi atau stock opname.",
         "estimatedSellPriceFromComponents": "Estimasi harga jual dari komponen:",
-        "selectedCount": "Cetak Terpilih ({{count}})"
+        "selectedCount": "Cetak Terpilih ({{count}})",
+        "satTitle": "Faktur CFDI (SAT)",
+        "satHint": "Kode katalog SAT untuk memfakturkan produk ini. Tanpa kode asli tidak bisa distempel PAC.",
+        "satClaveProdServ": "Kode SAT produk/jasa",
+        "satClaveUnidad": "Kode SAT satuan",
+        "satObjetoImp": "Objek pajak",
+        "satGenericWarning": "01010101 adalah kode generik \"Tidak ada di katalog\": isi kode SAT asli sebelum memfakturkan.",
+        "satUnits": {
+            "H87": "Buah",
+            "E48": "Unit jasa",
+            "ACT": "Aktivitas",
+            "XUN": "Unit",
+            "KT": "Kit",
+            "SET": "Set",
+            "XBX": "Kotak",
+            "XPK": "Paket",
+            "PR": "Pasang",
+            "DZN": "Lusin",
+            "KGM": "Kilogram",
+            "GRM": "Gram",
+            "LTR": "Liter",
+            "MLT": "Mililiter",
+            "MTR": "Meter",
+            "MTK": "Meter persegi",
+            "MTQ": "Meter kubik",
+            "CMT": "Sentimeter",
+            "HUR": "Jam",
+            "DAY": "Hari",
+            "MON": "Bulan"
+        },
+        "satObjetoImpOptions": {
+            "01": "Bukan objek pajak",
+            "02": "Objek pajak",
+            "03": "Objek, rincian tidak wajib",
+            "04": "Objek, tidak kena pajak"
+        }
     },
     "categories": {
         "title": "Kategori",
@@ -1159,11 +1201,13 @@
             "overrideTitle": "Ubah Jumlah",
             "cancel": "Batal",
             "apply": "Terapkan",
-            "exhausted": "{{count}} antrean kehabisan percobaan otomatis. Tekan Coba ulang semua untuk memaksa."
+            "exhausted": "{{count}} antrean kehabisan percobaan otomatis. Tekan Coba ulang semua untuk memaksa.",
+            "syncInterrupted": "Sync sebelumnya terhenti."
         },
         "courierLabel": "Kurir",
         "courierPlaceholder": "Nama kurir (opsional)",
-        "exportJournal": "Ekspor Jurnal"
+        "exportJournal": "Ekspor Jurnal",
+        "popupBlocked": "Popup print diblokir. Izinkan popup untuk mencetak struk."
     },
     "receivables": {
         "title": "Piutang",
@@ -1303,7 +1347,9 @@
         "qtyForItem": "Qty retur {{name}}",
         "reasonForItem": "Alasan retur {{name}}",
         "selectedProductCount_one": "{{count}} produk",
-        "selectedProductCount_other": "{{count}} produk"
+        "selectedProductCount_other": "{{count}} produk",
+        "itemCount_one": "{{count}} item",
+        "itemCount_other": "{{count}} item"
     },
     "cashierShifts": {
         "title": "Shift Kasir",
@@ -1387,7 +1433,8 @@
             "systemStock": "Stok Sistem",
             "actualStock": "Stok Aktual",
             "difference": "Selisih",
-            "adjustmentReason": "Alasan Penyesuaian"
+            "adjustmentReason": "Alasan Penyesuaian",
+            "adjustmentReasonFor": "Alasan penyesuaian {{name}}"
         },
         "mutation": {
             "title": "Mutasi Stok",
@@ -1516,7 +1563,8 @@
         "receivedDate": "Tanggal Terima",
         "receivedBy": "Diterima Oleh",
         "empty": "Belum ada penerimaan barang.",
-        "noItems": "Tidak ada item pada penerimaan ini."
+        "noItems": "Tidak ada item pada penerimaan ini.",
+        "qtyReceivedFor": "Qty diterima {{name}}"
     },
     "supplierReturns": {
         "title": "Retur Supplier",
@@ -1735,7 +1783,8 @@
         "eligibleMemberTiers": "Tier Member yang Berhak",
         "itemRuleCount_one": "{{count}} item rule",
         "itemRuleCount_other": "{{count}} item rule",
-        "deleteDescription": "Hapus rule \"{{name}}\"?"
+        "deleteDescription": "Hapus rule \"{{name}}\"?",
+        "bundleLabel": "Bundle {{amount}}"
     },
     "priceLists": {
         "title": "Price List",
@@ -1768,7 +1817,9 @@
         "productCount_one": "{{count}} produk",
         "productCount_other": "{{count}} produk",
         "productCountShort": "produk",
-        "normalPrice": "Harga normal"
+        "normalPrice": "Harga normal",
+        "titleWithName": "Price List: {{name}}",
+        "editTitle": "Edit Price List"
     },
     "vouchers": {
         "title": "Voucher",
@@ -1855,7 +1906,8 @@
         "crmFallback": "Segment CRM customer",
         "deleteDescription": "Hapus segment \"{{name}}\"?",
         "deleteMemberDescription": "Hapus \"{{name}}\" dari segment ini?",
-        "typeHint": "Segment manual bisa diatur per customer, segment otomatis dihitung oleh sistem."
+        "typeHint": "Segment manual bisa diatur per customer, segment otomatis dihitung oleh sistem.",
+        "editSegment": "Edit Segment Customer"
     },
     "campaigns": {
         "title": "Campaign CRM",
@@ -1919,7 +1971,10 @@
         "defaultMessage": "Halo {{name}}, ada promo spesial untuk Anda.",
         "withoutCustomer": "Tanpa customer",
         "deleteDescription": "Hapus campaign \"{{name}}\"?",
-        "draftHint": "Campaign disimpan sebagai draft dan dapat diproses menjadi audience nyata."
+        "draftHint": "Campaign disimpan sebagai draft dan dapat diproses menjadi audience nyata.",
+        "editCrmCampaign": "Edit CRM Campaign",
+        "createCrmCampaign": "Buat CRM Campaign",
+        "showDescription": "{{type}} • status {{status}} • diproses {{date}}"
     },
     "discountApprovals": {
         "title": "Approval Diskon",
@@ -2131,16 +2186,16 @@
             "editTitle": "Edit Rekening Bank"
         },
         "target": {
-            "title": "Target Penjualan",
+            "title": "Target bulanan per penjual",
             "monthlyTarget": "Target Bulanan",
             "currentProgress": "Progress Saat Ini",
             "saved": "Target berhasil disimpan",
             "saveFailed": "Gagal menyimpan target",
-            "subtitle": "Atur target penjualan bulanan untuk bisnis Anda",
-            "monthlyTargetLabel": "Target Penjualan Bulanan",
+            "subtitle": "Target individu per penjual, bukan target toko. Progress adalah penjualan bersih tanpa pajak bulan ini.",
+            "monthlyTargetLabel": "Target bulanan penjual",
             "placeholder": "Contoh: 50000000",
             "tipLabel": "Tip:",
-            "progressHint": "Target penjualan akan ditampilkan di Dashboard sebagai progress bar untuk memantau pencapaian bulanan Anda.",
+            "progressHint": "Setiap penjual melihat progress di dashboard; jumlah target hanya referensi.",
             "targetColon": "Target:"
         },
         "warehouse": {
@@ -2526,7 +2581,9 @@
         "client": "Client",
         "meta": "Meta",
         "noData": "Tidak ada data.",
-        "system": "System"
+        "system": "System",
+        "titleWithId": "Audit Log {{id}}",
+        "eventInModule": "Event {{event}} pada modul {{module}}."
     },
     "users": {
         "title": "Pengguna",
@@ -2591,7 +2648,9 @@
         "emptyTitle": "Belum Ada Group",
         "emptyDescription": "Tambahkan group akses pertama.",
         "updateGroupTitle": "Ubah Akses Group",
-        "addGroupTitle": "Tambah Akses Group"
+        "addGroupTitle": "Tambah Akses Group",
+        "registeredCount_one": "{{count}} group terdaftar",
+        "registeredCount_other": "{{count}} group terdaftar"
     },
     "pdf": {
         "invoice": "Invoice",
@@ -2952,7 +3011,8 @@
         "dueSoon": "Akan Jatuh Tempo",
         "receivableAging": "Aging Piutang Pelanggan",
         "dueSoonCount_one": "{{count}} akan jatuh tempo",
-        "dueSoonCount_other": "{{count}} akan jatuh tempo"
+        "dueSoonCount_other": "{{count}} akan jatuh tempo",
+        "days61plus": "61+ hari"
     },
     "stockOpnames": {
         "pageTitle": "Stock Opname",
@@ -3055,7 +3115,12 @@
         "sendGoods": "Kirim Barang",
         "receiveGoods": "Terima Barang",
         "cancelAndReturn": "Batalkan & Kembalikan",
-        "confirmTransfer": "Konfirmasi Transfer"
+        "confirmTransfer": "Konfirmasi Transfer",
+        "titleWithDocument": "Transfer {{document}}",
+        "actionSend": "mengirim",
+        "actionReceive": "menerima",
+        "actionCancel": "membatalkan",
+        "confirmAction": "Yakin ingin {{action}} transfer ini?"
     },
     "stockMutations": {
         "pageTitle": "Mutasi Stok",
@@ -3189,7 +3254,17 @@
         "ordersShown_one": "{{count}} pesanan",
         "ordersShown_other": "{{count}} pesanan",
         "tableCountValue_one": "{{count}} meja",
-        "tableCountValue_other": "{{count}} meja"
+        "tableCountValue_other": "{{count}} meja",
+        "voidReasonFor": "Alasan void {{name}}?",
+        "peopleCount": "{{count}} orang",
+        "payBill": "Bayar Bill {{sequence}}",
+        "splitBill": "Split Bill {{sequence}}",
+        "sessionLabel": "Sesi {{id}}",
+        "allOccupancy": "Semua okupansi",
+        "occupied": "Terisi",
+        "capacityPeople": "Kapasitas (org)",
+        "areasRegistered_one": "{{count}} area terdaftar",
+        "areasRegistered_other": "{{count}} area terdaftar"
     },
     "kitchen": {
         "title": "Dapur",
@@ -3242,7 +3317,9 @@
         "deleteStationDescription": "Hapus station \"{{name}}\"?",
         "inactiveHint": "Kitchen display sedang dinonaktifkan. Tiket baru tidak dibuat sampai admin mengaktifkannya kembali.",
         "overrideHint": "Override produk menang atas mapping kategori. Maksimal 100 produk ditampilkan; gunakan pencarian.",
-        "unmappedHint": "Produk aktif pada kategori ini tidak akan muncul di KDS sampai dipetakan."
+        "unmappedHint": "Produk aktif pada kategori ini tidak akan muncul di KDS sampai dipetakan.",
+        "elapsedMinutes": "{{minutes}} mnt",
+        "elapsedHours": "{{hours}} jam {{minutes}} mnt"
     },
     "access": {
         "title": "Akses",
@@ -3264,7 +3341,9 @@
         "search": "Cari hak akses",
         "searchPlaceholder": "Cari hak akses...",
         "emptyTitle": "Belum Ada Hak Akses",
-        "notFound": "Hak akses tidak ditemukan."
+        "notFound": "Hak akses tidak ditemukan.",
+        "registeredCount_one": "{{count}} hak akses terdaftar",
+        "registeredCount_other": "{{count}} hak akses terdaftar"
     },
     "crmReminders": {
         "pageTitle": "CRM Reminders",
@@ -3393,7 +3472,9 @@
         "phonePrefix": "Telp:",
         "tenderCount_one": "{{count}} tender",
         "tenderCount_other": "{{count}} tender",
-        "printedAt": "Dicetak pada:"
+        "printedAt": "Dicetak pada:",
+        "activePromo": "Promo aktif",
+        "pdfReceipt": "PDF Struk {{size}}"
     },
     "barcode": {
         "printBarcode": "Print Barcode",
@@ -3529,5 +3610,32 @@
             "userMenu": "Menu pengguna",
             "overview": "Ringkasan"
         }
+    },
+    "commissions": {
+        "title": "Komisi Penjualan",
+        "seller": "Penjual",
+        "rate": "% Komisi",
+        "salesCount": "Penjualan",
+        "salesTotal": "Penjualan bersih tanpa pajak",
+        "returns": "Retur tanpa pajak",
+        "commissionable": "Basis komisi tanpa pajak",
+        "commission": "Komisi",
+        "from": "Dari",
+        "to": "Sampai",
+        "filter": "Filter",
+        "saveRates": "Simpan persen",
+        "note": "Komisi sebelum pajak: basis adalah subtotal tanpa pajak (produk 0% dari harga penuh), setelah diskon, tanpa ongkir. Basis 2,5% per penjual, dapat diatur per penjualan dan dibagi total 100%. Tanggal 1-15 dibayar 22; 16-akhir bulan dibayar 7. Hanya penjualan lunas; retur selesai dikurangkan proporsional.",
+        "empty": "Tidak ada penjual dengan persen atau penjualan pada periode ini.",
+        "period": "Periode",
+        "payDate": "Tanggal bayar",
+        "current": "Periode saat ini",
+        "nextPayment": "Pembayaran berikutnya",
+        "previous": "Periode sebelumnya",
+        "sales": "Penjualan periode",
+        "editSale": "Atur komisi / pembagian",
+        "share": "Bagian %",
+        "addSeller": "Tambah penjual",
+        "saveSale": "Simpan penjualan",
+        "allSellers": "Semua penjual"
     }
 }

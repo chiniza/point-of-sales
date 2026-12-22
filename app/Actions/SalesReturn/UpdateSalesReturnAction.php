@@ -46,7 +46,7 @@ class UpdateSalesReturnAction
             event: 'sales_return.updated',
             module: 'sales_returns',
             auditable: $salesReturn,
-            description: 'Draft retur penjualan diperbarui.',
+            description: 'Borrador de devolución de venta se actualizó.',
             before: $before,
             after: $this->salesReturnService->auditPayload($salesReturn),
         );

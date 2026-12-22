@@ -58,7 +58,7 @@ class PurchaseOrderController extends Controller
 
         $order = $this->purchaseOrderService->createOrder($data, $data['items'], $request->user()->id);
 
-        return $this->created($this->purchaseOrderQuery->orderDetail($order), 'Purchase order berhasil dibuat.');
+        return $this->created($this->purchaseOrderQuery->orderDetail($order), 'Orden de compra se creó correctamente.');
     }
 
     /**
@@ -80,12 +80,12 @@ class PurchaseOrderController extends Controller
     {
         $this->purchaseOrderQuery->ensureOrderAccess($request->user(), $purchaseOrder);
         if ($purchaseOrder->status !== DocumentStatus::Draft) {
-            return $this->error('Hanya PO dengan status draft yang bisa dipesan.', 422);
+            return $this->error('Solo se pueden pedir órdenes de compra en estatus borrador.', 422);
         }
 
         $this->purchaseOrderService->placeOrder($purchaseOrder);
 
-        return $this->ok($this->purchaseOrderQuery->orderDetail($purchaseOrder->fresh()), 'Purchase order berhasil dipesan.');
+        return $this->ok($this->purchaseOrderQuery->orderDetail($purchaseOrder->fresh()), 'Orden de compra se pidió correctamente.');
     }
 
     /**
@@ -96,11 +96,11 @@ class PurchaseOrderController extends Controller
     {
         $this->purchaseOrderQuery->ensureOrderAccess($request->user(), $purchaseOrder);
         if (! in_array($purchaseOrder->status, [DocumentStatus::Draft, DocumentStatus::Ordered, DocumentStatus::PartialReceived], true)) {
-            return $this->error('PO tidak dapat dibatalkan.', 422);
+            return $this->error('La orden de compra no se puede cancelar.', 422);
         }
 
         $this->purchaseOrderService->cancelOrder($purchaseOrder);
 
-        return $this->ok(null, 'Purchase order dibatalkan.');
+        return $this->ok(null, 'Orden de compra se canceló.');
     }
 }

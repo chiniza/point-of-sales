@@ -165,7 +165,7 @@ export default function SuppliersIndex({ suppliers = [] }) {
                                     {canManageSuppliers && (
                                         <>
                                             <IconButton
-                                                label={`Edit ${sup.name}`}
+                                                label={t("common.a11y.editName", { name: sup.name })}
                                                 variant="ghost"
                                                 onClick={() => startEdit(sup)}
                                             >

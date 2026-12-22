@@ -42,7 +42,8 @@
         "titleAccent": "Free & Open Source",
         "desc": "Dikasir is a complete point of sale for shops, warungs, and growing businesses — multi-warehouse stock, tax, loyalty & CRM, a WhatsApp gateway, and offline mode. Self-hosted, so the data is 100% yours.",
         "ctaStar": "Star on GitHub",
-        "ctaDemo": "Try the Demo"
+        "ctaDemo": "Try the Demo",
+        "previewAlt": "Preview of the Dikasir POS"
     },
     "stats": {
         "stars": "GitHub Stars",
@@ -348,7 +349,8 @@
                     ]
                 }
             ],
-            "moreItems": "+{{count}} more"
+            "moreItems": "+{{count}} more",
+            "screenshotAlt": "Screenshot of {{title}}"
         },
         "docs": {
             "badge": "Documentation",

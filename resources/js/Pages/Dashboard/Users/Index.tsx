@@ -267,7 +267,7 @@ export default function Index() {
                         ))}
                     </div>
                 ) : (
-                    <Table.Card title={"Data Pengguna"}>
+                    <Table.Card title={t("sidebar.items.usersList")}>
                         <Table>
                             <Table.Thead>
                                 <Table.Tr>
@@ -370,7 +370,7 @@ export default function Index() {
                                                             "users.edit",
                                                             user.id
                                                         )}
-                                                        aria-label={`Edit ${user.name}`}
+                                                        aria-label={t("common.a11y.editName", { name: user.name })}
                                                         className={buttonStyles(
                                                             {
                                                                 size: "sm",

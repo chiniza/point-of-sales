@@ -33,7 +33,7 @@ export default function MoveTableModal({ show, session, tables, onClose }) {
                         className="!h-auto justify-between p-3 text-left"
                     >
                         <span className="text-sm font-medium">{table.name}</span>
-                        <span className="text-xs text-slate-500">{table.area?.name ?? "Tanpa area"}</span>
+                        <span className="text-xs text-slate-500">{table.area?.name ?? t("dineIn.noArea")}</span>
                     </Button>
                 ))}
             </div>

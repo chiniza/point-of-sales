@@ -45,7 +45,7 @@ class DiscountApprovalQuery
                 'id' => $t->id,
                 'invoice' => $t->invoice,
                 'cashier' => $t->cashier?->name,
-                'customer' => $t->customer?->name ?? 'Umum',
+                'customer' => $t->customer?->name ?? 'Público en general',
                 'discount' => (int) $t->discount,
                 'grand_total' => (int) $t->grand_total,
                 'created_at' => $t->created_at?->toISOString(),
@@ -129,7 +129,7 @@ class DiscountApprovalQuery
             event: 'discount_approval.'.$status,
             module: 'transactions',
             auditable: $transaction,
-            description: "Diskon transaksi {$transaction->invoice} di".($status === 'approved' ? 'setujui' : 'tolak'),
+            description: "Descuento de la transacción {$transaction->invoice} ".($status === 'approved' ? 'aprobado' : 'rechazado'),
             after: ['discount_approval_status' => $status],
         );
     }

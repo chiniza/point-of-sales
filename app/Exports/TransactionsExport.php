@@ -65,7 +65,7 @@ class TransactionsExport implements FromCollection, ShouldAutoSize, WithHeadings
 
     public function headings(): array
     {
-        return ['Invoice', 'Tanggal', 'Kasir', 'Pelanggan', 'Metode', 'Status', 'Subtotal', 'Diskon', 'Ongkir', 'IVA', 'Grand Total'];
+        return ['Folio', 'Fecha', 'Cajero', 'Cliente', 'Método', 'Estatus', 'Subtotal', 'Descuento', 'Envío', 'IVA', 'Total general'];
     }
 
     public function map($transaction): array
@@ -74,9 +74,9 @@ class TransactionsExport implements FromCollection, ShouldAutoSize, WithHeadings
             $transaction->invoice,
             $transaction->created_at->format('Y-m-d H:i:s'),
             $transaction->cashier?->name ?? '',
-            $transaction->customer?->name ?? 'Umum',
+            $transaction->customer?->name ?? 'Público en general',
             $transaction->payment_method === 'split'
-                ? 'Split: '.$transaction->tenders->map(fn ($tender) => $tender->method.' '.$tender->amount)->join(', ')
+                ? 'Dividido: '.$transaction->tenders->map(fn ($tender) => $tender->method.' '.$tender->amount)->join(', ')
                 : ($transaction->payment_method ?? ''),
             $transaction->payment_status?->value ?? '',
             (int) ($transaction->grand_total - $transaction->discount + ($transaction->shipping_cost ?? 0) - ($transaction->tax_total ?? 0)),

@@ -58,7 +58,7 @@ export default function CustomerHistoryPanel({
                     setError(result.message || t("common.messages.loadFailed"));
                 }
             } catch (err) {
-                console.error("Customer history error:", err);
+                console.error("Error en el historial del cliente:", err);
                 setError(t("transactions.customerHistoryError"));
             } finally {
                 setLoading(false);
@@ -162,7 +162,7 @@ export default function CustomerHistoryPanel({
                         <IconCrown size={16} className="text-warning-500" />
                     </div>
                     <p className="text-sm font-medium uppercase text-slate-700 dark:text-slate-300">
-                        {loyalty?.is_member ? loyalty.tier : "non-member"}
+                        {loyalty?.is_member ? loyalty.tier : t("customers.notMember")}
                     </p>
                     <p className="text-xs text-slate-500">{t("transactions.tier")}</p>
                 </div>

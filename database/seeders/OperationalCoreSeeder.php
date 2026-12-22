@@ -18,6 +18,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class OperationalCoreSeeder extends Seeder
 {
     public function run(): void
@@ -27,7 +35,7 @@ class OperationalCoreSeeder extends Seeder
             || ! Schema::hasTable('sales_returns')
             || ! Schema::hasTable('sales_return_items')
         ) {
-            $this->command?->warn('Skipping OperationalCoreSeeder because required tables do not exist.');
+            $this->command?->warn('Se omite OperationalCoreSeeder porque no existen las tablas requeridas.');
 
             return;
         }
@@ -40,7 +48,7 @@ class OperationalCoreSeeder extends Seeder
         $warehouses = Warehouse::whereIn('code', ['WH-TJH', 'WH-CBN', 'WH-BGT'])->get()->keyBy('code');
 
         if (! $cashier || ! $barista || ! $barista2 || ! $supervisor || $warehouses->count() < 3) {
-            $this->command?->warn('Skipping OperationalCoreSeeder because demo outlets or users are missing.');
+            $this->command?->warn('Se omite OperationalCoreSeeder porque faltan sucursales o usuarios demo.');
 
             return;
         }
@@ -50,12 +58,12 @@ class OperationalCoreSeeder extends Seeder
             ->get();
 
         if ($transactions->count() < 3) {
-            $this->command?->warn('Skipping OperationalCoreSeeder because sample transactions are not available.');
+            $this->command?->warn('Se omite OperationalCoreSeeder porque no hay transacciones de ejemplo disponibles.');
 
             return;
         }
 
-        $this->command?->info('Seeding cashier shifts and sales returns per outlet...');
+        $this->command?->info('Sembrando turnos de caja y devoluciones de venta por sucursal...');
 
         DB::transaction(function () use ($cashier, $barista, $barista2, $supervisor, $warehouses, $transactions) {
             SalesReturn::query()->delete();

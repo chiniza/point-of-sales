@@ -117,10 +117,10 @@ class PricingRuleQuery
             'categories' => Category::orderBy('name')->get(['id', 'name']),
             'tierOptions' => $this->loyaltyService->tierOptions(),
             'kindOptions' => [
-                ['value' => PricingRule::KIND_STANDARD_DISCOUNT, 'label' => 'Diskon Standar'],
-                ['value' => PricingRule::KIND_QTY_BREAK, 'label' => 'Harga Grosir / Qty Break'],
-                ['value' => PricingRule::KIND_BUNDLE_PRICE, 'label' => 'Bundle Price'],
-                ['value' => PricingRule::KIND_BUY_X_GET_Y, 'label' => 'Buy X Get Y'],
+                ['value' => PricingRule::KIND_STANDARD_DISCOUNT, 'label' => 'Descuento estándar'],
+                ['value' => PricingRule::KIND_QTY_BREAK, 'label' => 'Precio de mayoreo / por cantidad'],
+                ['value' => PricingRule::KIND_BUNDLE_PRICE, 'label' => 'Precio de paquete'],
+                ['value' => PricingRule::KIND_BUY_X_GET_Y, 'label' => 'Compra X y llévate Y'],
             ],
         ];
     }

@@ -159,7 +159,11 @@
             "loadFailed": "No se pudieron cargar los datos",
             "requiredField": "Este campo es obligatorio",
             "invalidFormat": "Formato no válido",
-            "saveFailed": "No se pudo guardar"
+            "saveFailed": "No se pudo guardar",
+            "unknownError": "Error desconocido",
+            "unhandledRejection": "Rechazo no controlado",
+            "serverError": "Ocurrió un error en el servidor",
+            "processing": "Procesando..."
         },
         "pagination": {
             "showing": "Mostrando",
@@ -202,7 +206,8 @@
             "notesFor": "Notas de {{name}}",
             "physicalStockFor": "Existencia física de {{name}}",
             "saveName": "Guardar {{name}}",
-            "openQr": "Abrir QR de {{name}}"
+            "openQr": "Abrir QR de {{name}}",
+            "qtyFor": "Cantidad de {{name}}"
         },
         "placeholders": {
             "select": "Seleccionar...",
@@ -530,7 +535,8 @@
             "whatsApp": "WhatsApp",
             "outlets": "Sucursales",
             "outletsWarehouses": "Sucursales y almacenes",
-            "webhooks": "Webhooks"
+            "webhooks": "Webhooks",
+            "commissionsReport": "Comisiones de vendedores"
         },
         "menu": {
             "overview": "Resumen",
@@ -608,7 +614,7 @@
         "todaySalesHint": "Total de ventas de hoy",
         "todayProfit": "Utilidad de hoy",
         "todayProfitHint": "Utilidad neta de hoy",
-        "monthlyTarget": "Meta mensual",
+        "monthlyTarget": "Metas por vendedor (suma)",
         "todayTransactions": "Transacciones de hoy",
         "totalCustomers": "Total de clientes",
         "revenueTrend": "Tendencia de ingresos",
@@ -635,7 +641,8 @@
         "stockSafe": "Todos los niveles de existencia están bien",
         "chartRevenue": "Ingresos",
         "shiftTransactions_one": "{{count}} transacción",
-        "shiftTransactions_other": "{{count}} transacciones"
+        "shiftTransactions_other": "{{count}} transacciones",
+        "sellerTargets": "Avance por vendedor"
     },
     "products": {
         "title": "Productos",
@@ -714,7 +721,7 @@
         "unitSellPrice": "Precio de venta por unidad",
         "barcodeOptional": "Código de barras (opcional)",
         "unitBarcode": "Código de barras de la unidad",
-        "baseUnit": "Base",
+        "baseUnit": "Unidad base",
         "selectUnit": "Seleccionar unidad",
         "updated": "Producto actualizado correctamente",
         "updateFailed": "No se pudo actualizar el producto",
@@ -753,7 +760,42 @@
         "noComponentsHint": "Aún no hay componentes. La existencia y el precio de venta se calculan automáticamente desde los componentes.",
         "stockChangeHint": "Los cambios de existencia ocurren mediante transacciones o inventario físico.",
         "estimatedSellPriceFromComponents": "Precio de venta estimado desde los componentes:",
-        "selectedCount": "Imprimir seleccionados ({{count}})"
+        "selectedCount": "Imprimir seleccionados ({{count}})",
+        "satTitle": "Facturación CFDI (SAT)",
+        "satHint": "Claves del catálogo SAT para facturar este producto. Sin clave real no se puede timbrar con un PAC.",
+        "satClaveProdServ": "Clave SAT producto/servicio",
+        "satClaveUnidad": "Clave SAT unidad",
+        "satObjetoImp": "Objeto de impuesto",
+        "satGenericWarning": "01010101 es la clave genérica \"No existe en el catálogo\": pon la clave SAT real del producto antes de facturar.",
+        "satUnits": {
+            "H87": "Pieza",
+            "E48": "Unidad de servicio",
+            "ACT": "Actividad",
+            "XUN": "Unidad",
+            "KT": "Kit",
+            "SET": "Conjunto",
+            "XBX": "Caja",
+            "XPK": "Paquete",
+            "PR": "Par",
+            "DZN": "Docena",
+            "KGM": "Kilogramo",
+            "GRM": "Gramo",
+            "LTR": "Litro",
+            "MLT": "Mililitro",
+            "MTR": "Metro",
+            "MTK": "Metro cuadrado",
+            "MTQ": "Metro cúbico",
+            "CMT": "Centímetro",
+            "HUR": "Hora",
+            "DAY": "Día",
+            "MON": "Mes"
+        },
+        "satObjetoImpOptions": {
+            "01": "No objeto de impuesto",
+            "02": "Sí objeto de impuesto",
+            "03": "Sí objeto, no obligado al desglose",
+            "04": "Sí objeto, no causa impuesto"
+        }
     },
     "categories": {
         "title": "Categorías",
@@ -952,7 +994,7 @@
         "targetAccount": "Cuenta destino",
         "received": "Monto recibido",
         "complete": "Completar",
-        "orderDineIn": "Comedor",
+        "orderDineIn": "En tienda",
         "orderTakeaway": "Para llevar",
         "orderDelivery": "Entrega a domicilio",
         "orderNote": "Nota de la orden (opcional)",
@@ -977,11 +1019,11 @@
         "dateTo": "Fecha final",
         "warehouseBranch": "Almacén / Sucursal",
         "cartEmptyToast": "El carrito sigue vacío",
-        "notaBarangCustomer": "La nota de fiado requiere un cliente",
-        "dueDateRequired": "Escribe la fecha de vencimiento de la nota de fiado",
+        "notaBarangCustomer": "La venta a crédito requiere un cliente",
+        "dueDateRequired": "Escribe la fecha de vencimiento del crédito",
         "paymentLessThanTotal": "El monto del pago es menor que el total",
         "selectBankAccount": "Selecciona la cuenta bancaria destino",
-        "splitNotForNota": "El pago dividido no aplica a la nota de fiado",
+        "splitNotForNota": "El pago dividido no aplica a la venta a crédito",
         "splitNeeds2": "El pago dividido requiere 2 métodos",
         "cashSplitLess": "La parte en efectivo es menor que el monto entregado",
         "savedOffline": "Transacción guardada sin conexión. Se enviará cuando haya internet.",
@@ -1052,7 +1094,7 @@
         "heldSuccess": "Transacción en espera",
         "cartEmptyNoPeriod": "El carrito está vacío",
         "subtotalBase": "Subtotal base",
-        "payLaterNota": "Pagar después (nota de fiado)",
+        "payLaterNota": "Pagar después (crédito a cliente)",
         "orderDetails": "Detalle de la orden",
         "payLaterDesc": "No hace falta pagar ahora; se registra como cuenta por cobrar.",
         "addCustomerShortLabel": "Agregar cliente",
@@ -1159,11 +1201,13 @@
             "overrideTitle": "Cambiar cantidad",
             "cancel": "Cancelar",
             "apply": "Aplicar",
-            "exhausted": "{{count}} elementos en cola agotaron los reintentos automáticos. Pulsa Reintentar todo para forzar."
+            "exhausted": "{{count}} elementos en cola agotaron los reintentos automáticos. Pulsa Reintentar todo para forzar.",
+            "syncInterrupted": "La sincronización anterior se interrumpió."
         },
         "courierLabel": "Paquetería",
         "courierPlaceholder": "Nombre de la paquetería (opcional)",
-        "exportJournal": "Exportar diario"
+        "exportJournal": "Exportar diario",
+        "popupBlocked": "La ventana emergente de impresión fue bloqueada. Permite las ventanas emergentes para imprimir el ticket."
     },
     "receivables": {
         "title": "Cuentas por cobrar",
@@ -1183,8 +1227,8 @@
             "over90": ">90 días"
         },
         "subtitle": "Supervisa las cuentas por cobrar de clientes y sus pagos parciales.",
-        "notaBarang": "Nota de fiado",
-        "notaBarangReceivable": "Nota de fiado (cuenta por cobrar)",
+        "notaBarang": "Venta a crédito",
+        "notaBarangReceivable": "Crédito a cliente (cuenta por cobrar)",
         "list": "Lista",
         "aging": "Antigüedad",
         "createFromPos": "Crear desde el punto de venta",
@@ -1200,8 +1244,8 @@
         "searchInvoice": "Buscar número de factura / nota",
         "dueDate": "Fecha de vencimiento",
         "apply": "Aplicar",
-        "listTitle": "Lista de notas de fiado",
-        "emptyNota": "Aún no hay datos de notas de fiado.",
+        "listTitle": "Lista de créditos a clientes",
+        "emptyNota": "Aún no hay créditos a clientes.",
         "collectionNotesSaved": "Notas de cobranza guardadas",
         "collectionNotesFailed": "No se pudieron guardar las notas de cobranza",
         "campaignWA": "Campaña de WhatsApp",
@@ -1222,7 +1266,7 @@
         "paymentNotes": "Notas del pago",
         "savePayment": "Guardar pago",
         "previewPdf": "Vista previa / PDF",
-        "previewNota": "Vista previa de la nota de fiado",
+        "previewNota": "Vista previa de la venta a crédito",
         "pdfPrint": "PDF / Imprimir",
         "saveNotes": "Guardar notas",
         "agingNotDue": "Aún no vence",
@@ -1303,7 +1347,9 @@
         "qtyForItem": "Cantidad a devolver de {{name}}",
         "reasonForItem": "Motivo de devolución de {{name}}",
         "selectedProductCount_one": "{{count}} producto",
-        "selectedProductCount_other": "{{count}} productos"
+        "selectedProductCount_other": "{{count}} productos",
+        "itemCount_one": "{{count}} artículo",
+        "itemCount_other": "{{count}} artículos"
     },
     "cashierShifts": {
         "title": "Turnos de caja",
@@ -1387,7 +1433,8 @@
             "systemStock": "Existencia en sistema",
             "actualStock": "Existencia real",
             "difference": "Diferencia",
-            "adjustmentReason": "Motivo del ajuste"
+            "adjustmentReason": "Motivo del ajuste",
+            "adjustmentReasonFor": "Motivo del ajuste de {{name}}"
         },
         "mutation": {
             "title": "Movimiento de existencia",
@@ -1516,7 +1563,8 @@
         "receivedDate": "Fecha de recepción",
         "receivedBy": "Recibido por",
         "empty": "Aún no hay recepciones de mercancía.",
-        "noItems": "No hay artículos en esta recepción."
+        "noItems": "No hay artículos en esta recepción.",
+        "qtyReceivedFor": "Cant. recibida de {{name}}"
     },
     "supplierReturns": {
         "title": "Devoluciones a proveedor",
@@ -1735,7 +1783,8 @@
         "eligibleMemberTiers": "Niveles de membresía elegibles",
         "itemRuleCount_one": "{{count}} regla de artículo",
         "itemRuleCount_other": "{{count}} reglas de artículos",
-        "deleteDescription": "¿Eliminar la regla \"{{name}}\"?"
+        "deleteDescription": "¿Eliminar la regla \"{{name}}\"?",
+        "bundleLabel": "Paquete {{amount}}"
     },
     "priceLists": {
         "title": "Listas de precios",
@@ -1768,7 +1817,9 @@
         "productCount_one": "{{count}} producto",
         "productCount_other": "{{count}} productos",
         "productCountShort": "productos",
-        "normalPrice": "Precio normal"
+        "normalPrice": "Precio normal",
+        "titleWithName": "Lista de precios: {{name}}",
+        "editTitle": "Editar lista de precios"
     },
     "vouchers": {
         "title": "Cupones",
@@ -1855,7 +1906,8 @@
         "crmFallback": "Segmento de clientes de CRM",
         "deleteDescription": "¿Eliminar el segmento \"{{name}}\"?",
         "deleteMemberDescription": "¿Quitar a \"{{name}}\" de este segmento?",
-        "typeHint": "Los segmentos manuales se administran por cliente; los automáticos los calcula el sistema."
+        "typeHint": "Los segmentos manuales se administran por cliente; los automáticos los calcula el sistema.",
+        "editSegment": "Editar segmento de clientes"
     },
     "campaigns": {
         "title": "Campañas de CRM",
@@ -1919,7 +1971,10 @@
         "defaultMessage": "Hola {{name}}, hay una promoción especial para ti.",
         "withoutCustomer": "Sin cliente",
         "deleteDescription": "¿Eliminar la campaña \"{{name}}\"?",
-        "draftHint": "Las campañas se guardan como borradores y pueden procesarse para crear una audiencia real."
+        "draftHint": "Las campañas se guardan como borradores y pueden procesarse para crear una audiencia real.",
+        "editCrmCampaign": "Editar campaña de CRM",
+        "createCrmCampaign": "Crear campaña de CRM",
+        "showDescription": "{{type}} • estado {{status}} • procesada {{date}}"
     },
     "discountApprovals": {
         "title": "Aprobaciones de descuentos",
@@ -2131,16 +2186,16 @@
             "editTitle": "Editar cuenta bancaria"
         },
         "target": {
-            "title": "Meta de ventas",
+            "title": "Metas mensuales por vendedor",
             "monthlyTarget": "Meta mensual",
             "currentProgress": "Avance actual",
             "saved": "Meta guardada",
             "saveFailed": "No se pudo guardar la meta",
-            "subtitle": "Define una meta mensual de ventas para tu negocio",
-            "monthlyTargetLabel": "Meta mensual de ventas",
+            "subtitle": "Meta individual de cada vendedor, no global de tienda. El avance es ventas netas sin IVA del mes.",
+            "monthlyTargetLabel": "Meta mensual del vendedor",
             "placeholder": "Ejemplo: 500000",
             "tipLabel": "Consejo:",
-            "progressHint": "La meta de ventas aparece en el panel como barra de avance para supervisar tu logro mensual.",
+            "progressHint": "Cada vendedor ve su avance en el panel; la suma de metas es solo referencia.",
             "targetColon": "Meta:"
         },
         "warehouse": {
@@ -2150,7 +2205,7 @@
             "isMain": "Almacén principal",
             "warehouseType": "Tipo",
             "types": {
-                "main": "Almacén principal",
+                "main": "Principal (almacén principal)",
                 "branch": "Almacén de sucursal",
                 "warehouse": "Almacén de existencia"
             },
@@ -2526,7 +2581,9 @@
         "client": "Cliente",
         "meta": "Metadatos",
         "noData": "Sin datos.",
-        "system": "Sistema"
+        "system": "Sistema",
+        "titleWithId": "Registro de auditoría {{id}}",
+        "eventInModule": "Evento {{event}} en el módulo {{module}}."
     },
     "users": {
         "title": "Usuarios",
@@ -2591,7 +2648,9 @@
         "emptyTitle": "Aún no hay grupos",
         "emptyDescription": "Agrega tu primer grupo de acceso.",
         "updateGroupTitle": "Editar grupo de acceso",
-        "addGroupTitle": "Agregar grupo de acceso"
+        "addGroupTitle": "Agregar grupo de acceso",
+        "registeredCount_one": "{{count}} grupo registrado",
+        "registeredCount_other": "{{count}} grupos registrados"
     },
     "pdf": {
         "invoice": "Factura",
@@ -2952,7 +3011,8 @@
         "dueSoon": "Por vencer",
         "receivableAging": "Antigüedad de cuentas por cobrar de clientes",
         "dueSoonCount_one": "{{count}} por vencer",
-        "dueSoonCount_other": "{{count}} por vencer"
+        "dueSoonCount_other": "{{count}} por vencer",
+        "days61plus": "61+ días"
     },
     "stockOpnames": {
         "pageTitle": "Inventario físico",
@@ -3055,7 +3115,12 @@
         "sendGoods": "Enviar mercancía",
         "receiveGoods": "Recibir mercancía",
         "cancelAndReturn": "Cancelar y devolver",
-        "confirmTransfer": "Confirmar traspaso"
+        "confirmTransfer": "Confirmar traspaso",
+        "titleWithDocument": "Traspaso {{document}}",
+        "actionSend": "enviar",
+        "actionReceive": "recibir",
+        "actionCancel": "cancelar",
+        "confirmAction": "¿Seguro que quieres {{action}} este traspaso?"
     },
     "stockMutations": {
         "pageTitle": "Movimientos de existencia",
@@ -3125,7 +3190,7 @@
         "tableActive": "Mesa activa",
         "tableListTitle": "Lista de mesas",
         "areaListTitle": "Datos del área",
-        "billRequired": "Las notas de fiado requieren cliente y fecha de vencimiento.",
+        "billRequired": "Las ventas a crédito requieren cliente y fecha de vencimiento.",
         "cashLessThanTotal": "El efectivo es menor que el total.",
         "payFailed": "No se pudo pagar la cuenta.",
         "estimatedTotal": "Total estimado",
@@ -3189,7 +3254,17 @@
         "ordersShown_one": "{{count}} orden",
         "ordersShown_other": "{{count}} órdenes",
         "tableCountValue_one": "{{count}} mesa",
-        "tableCountValue_other": "{{count}} mesas"
+        "tableCountValue_other": "{{count}} mesas",
+        "voidReasonFor": "¿Motivo de cancelación de {{name}}?",
+        "peopleCount": "{{count}} personas",
+        "payBill": "Pagar cuenta {{sequence}}",
+        "splitBill": "Dividir cuenta {{sequence}}",
+        "sessionLabel": "Sesión {{id}}",
+        "allOccupancy": "Toda la ocupación",
+        "occupied": "Ocupada",
+        "capacityPeople": "Capacidad (personas)",
+        "areasRegistered_one": "{{count}} área registrada",
+        "areasRegistered_other": "{{count}} áreas registradas"
     },
     "kitchen": {
         "title": "Cocina",
@@ -3242,7 +3317,9 @@
         "deleteStationDescription": "¿Eliminar la estación \"{{name}}\"?",
         "inactiveHint": "La pantalla de cocina está desactivada. No se crean comandas nuevas hasta que un administrador la vuelva a activar.",
         "overrideHint": "Las excepciones por producto tienen prioridad sobre la asignación por categoría. Se muestran hasta 100 productos; usa la búsqueda.",
-        "unmappedHint": "Los productos activos de esta categoría no aparecerán en la pantalla de cocina hasta que se asignen."
+        "unmappedHint": "Los productos activos de esta categoría no aparecerán en la pantalla de cocina hasta que se asignen.",
+        "elapsedMinutes": "{{minutes}} min",
+        "elapsedHours": "{{hours}} h {{minutes}} min"
     },
     "access": {
         "title": "Acceso",
@@ -3252,7 +3329,7 @@
         "transactions": "Transacciones",
         "transactionsDesc": "Iniciar transacciones de caja",
         "customersDesc": "Administrar datos de clientes",
-        "receivablesDesc": "Notas de fiado de clientes",
+        "receivablesDesc": "Créditos a clientes",
         "payables": "Cuentas por pagar",
         "payablesDesc": "Registrar cuentas por pagar a proveedores",
         "suppliersDesc": "Administrar datos de proveedores",
@@ -3264,7 +3341,9 @@
         "search": "Buscar permisos",
         "searchPlaceholder": "Buscar permisos...",
         "emptyTitle": "Aún no hay permisos",
-        "notFound": "No se encontraron permisos."
+        "notFound": "No se encontraron permisos.",
+        "registeredCount_one": "{{count}} permiso registrado",
+        "registeredCount_other": "{{count}} permisos registrados"
     },
     "crmReminders": {
         "pageTitle": "Recordatorios de CRM",
@@ -3393,7 +3472,9 @@
         "phonePrefix": "Teléfono:",
         "tenderCount_one": "{{count}} pago",
         "tenderCount_other": "{{count}} pagos",
-        "printedAt": "Impreso el:"
+        "printedAt": "Impreso el:",
+        "activePromo": "Promoción activa",
+        "pdfReceipt": "Ticket en PDF {{size}}"
     },
     "barcode": {
         "printBarcode": "Imprimir código de barras",
@@ -3529,5 +3610,32 @@
             "userMenu": "Menú de usuario",
             "overview": "Resumen"
         }
+    },
+    "commissions": {
+        "title": "Comisiones de vendedores",
+        "seller": "Vendedor",
+        "rate": "% comisión",
+        "salesCount": "Ventas",
+        "salesTotal": "Ventas netas sin IVA",
+        "returns": "Devoluciones sin IVA",
+        "commissionable": "Base comisionable sin IVA",
+        "commission": "Comisión",
+        "from": "Desde",
+        "to": "Hasta",
+        "filter": "Filtrar",
+        "saveRates": "Guardar porcentajes",
+        "note": "Comisión antes de IVA: la base es el subtotal sin IVA (productos 0% comisionan sobre precio completo), ya con descuentos y sin envío. Base 2.5% por vendedor, ajustable por venta (mayoreo menor) y repartible entre vendedores sumando 100%. Quincena 1-15 se paga el 22; 16-fin de mes se paga el 7 siguiente. Solo ventas pagadas; devoluciones completadas se descuentan proporcionalmente.",
+        "empty": "Sin vendedores con comisión o ventas en el periodo.",
+        "period": "Quincena",
+        "payDate": "Fecha de pago",
+        "current": "Periodo actual",
+        "nextPayment": "Próximo pago",
+        "previous": "Periodos anteriores",
+        "sales": "Ventas del periodo",
+        "editSale": "Ajustar comisión / reparto",
+        "share": "Participación %",
+        "addSeller": "Agregar vendedor",
+        "saveSale": "Guardar venta",
+        "allSellers": "Todos los vendedores"
     }
 }

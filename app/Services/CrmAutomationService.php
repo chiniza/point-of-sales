@@ -25,20 +25,20 @@ class CrmAutomationService
     {
         return [
             'customer_types' => [
-                ['value' => 'all', 'label' => 'Semua Customer'],
-                ['value' => 'member', 'label' => 'Loyalty Member'],
-                ['value' => 'non_member', 'label' => 'Non Member'],
+                ['value' => 'all', 'label' => 'Todos los clientes'],
+                ['value' => 'member', 'label' => 'Miembro de lealtad'],
+                ['value' => 'non_member', 'label' => 'No miembro'],
             ],
             'receivable_statuses' => [
-                ['value' => 'all', 'label' => 'Semua Status Piutang'],
-                ['value' => 'has_receivable', 'label' => 'Punya Piutang'],
-                ['value' => 'overdue', 'label' => 'Piutang Overdue'],
-                ['value' => 'due_soon', 'label' => 'Jatuh Tempo H-3'],
+                ['value' => 'all', 'label' => 'Todos los estatus de cuenta por cobrar'],
+                ['value' => 'has_receivable', 'label' => 'Con cuenta por cobrar'],
+                ['value' => 'overdue', 'label' => 'Cuentas por cobrar vencidas'],
+                ['value' => 'due_soon', 'label' => 'Vence en 3 días'],
             ],
             'voucher_filters' => [
-                ['value' => 'all', 'label' => 'Semua Customer'],
-                ['value' => 'has_active_voucher', 'label' => 'Punya Voucher Aktif'],
-                ['value' => 'no_active_voucher', 'label' => 'Tidak Punya Voucher Aktif'],
+                ['value' => 'all', 'label' => 'Todos los clientes'],
+                ['value' => 'has_active_voucher', 'label' => 'Con cupón activo'],
+                ['value' => 'no_active_voucher', 'label' => 'Sin cupón activo'],
             ],
             'segment_options' => $this->segmentationService->segmentOptions(),
         ];
@@ -212,7 +212,7 @@ class CrmAutomationService
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => 'invoice-share-transaction-'.$transaction->id],
             [
-                'name' => 'Share Invoice '.$transaction->invoice,
+                'name' => 'Compartir factura '.$transaction->invoice,
                 'type' => CustomerCampaign::TYPE_INVOICE_SHARE,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
@@ -222,7 +222,7 @@ class CrmAutomationService
                     'transaction_id' => $transaction->id,
                     'invoice' => $transaction->invoice,
                 ]],
-                'message_template' => 'Invoice {{invoice}}: {{url}}',
+                'message_template' => 'Factura {{invoice}}: {{url}}',
                 'processed_at' => now(),
                 'created_by' => $userId,
             ]
@@ -237,8 +237,8 @@ class CrmAutomationService
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
                 'status' => CustomerCampaignLog::STATUS_READY_TO_SEND,
                 'payload' => [
-                    'message' => 'Invoice '.$transaction->invoice.': '.$shareUrl,
-                    'whatsapp_url' => 'https://wa.me/?text='.urlencode('Invoice '.$transaction->invoice.': '.$shareUrl),
+                    'message' => 'Factura '.$transaction->invoice.': '.$shareUrl,
+                    'whatsapp_url' => 'https://wa.me/?text='.urlencode('Factura '.$transaction->invoice.': '.$shareUrl),
                     'invoice' => $transaction->invoice,
                 ],
             ]
@@ -252,7 +252,7 @@ class CrmAutomationService
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => 'invoice-share-receivable-'.$receivable->id],
             [
-                'name' => 'Share Piutang '.$receivable->invoice,
+                'name' => 'Compartir cuenta por cobrar '.$receivable->invoice,
                 'type' => CustomerCampaign::TYPE_INVOICE_SHARE,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
@@ -262,16 +262,16 @@ class CrmAutomationService
                     'receivable_id' => $receivable->id,
                     'invoice' => $receivable->invoice,
                 ]],
-                'message_template' => 'Invoice {{invoice}} total {{remaining}} jatuh tempo {{due_date}}',
+                'message_template' => 'Factura {{invoice}} con saldo {{remaining}}, vence el {{due_date}}',
                 'processed_at' => now(),
                 'created_by' => $userId,
             ]
         );
 
         $shareText = sprintf(
-            'Pengingat piutang %s. Sisa tagihan Rp %s. Jatuh tempo: %s',
+            'Recordatorio de cuenta por cobrar %s. Saldo pendiente: $%s. Vence el: %s',
             $receivable->invoice,
-            number_format($receivable->remaining, 0, ',', '.'),
+            number_format($receivable->remaining, 0, '.', ','),
             optional($receivable->due_date)?->format('d/m/Y') ?? '-'
         );
 
@@ -324,12 +324,12 @@ class CrmAutomationService
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => $contextKey],
             [
-                'name' => 'Reminder Jatuh Tempo H-3 '.$at->format('d M Y'),
+                'name' => 'Recordatorio de vencimiento en 3 días '.$at->format('d M Y'),
                 'type' => CustomerCampaign::TYPE_DUE_DATE_REMINDER,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_INTERNAL,
                 'audience_filters' => ['receivable_status' => 'due_soon'],
-                'message_template' => 'Pengingat: invoice {{invoice}} jatuh tempo {{due_date}}',
+                'message_template' => 'Recordatorio: la factura {{invoice}} vence el {{due_date}}',
                 'processed_at' => $at,
             ]
         );
@@ -341,7 +341,7 @@ class CrmAutomationService
                 ->whereBetween('due_date', [$at->copy()->startOfDay(), $at->copy()->addDays(3)->endOfDay()])
                 ->get();
 
-            $this->fillReceivableReminderLogs($campaign, $receivables, 'jatuh tempo');
+            $this->fillReceivableReminderLogs($campaign, $receivables, 'vencimiento próximo');
         }
     }
 
@@ -351,12 +351,12 @@ class CrmAutomationService
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => $contextKey],
             [
-                'name' => 'Reminder Piutang Overdue '.$at->format('d M Y'),
+                'name' => 'Recordatorio de cuenta por cobrar vencida '.$at->format('d M Y'),
                 'type' => CustomerCampaign::TYPE_DUE_DATE_REMINDER,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_INTERNAL,
                 'audience_filters' => ['receivable_status' => 'overdue'],
-                'message_template' => 'Piutang {{invoice}} telah overdue sejak {{due_date}}',
+                'message_template' => 'La cuenta por cobrar {{invoice}} está vencida desde el {{due_date}}',
                 'processed_at' => $at,
             ]
         );
@@ -378,12 +378,12 @@ class CrmAutomationService
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => $contextKey],
             [
-                'name' => 'Repeat Order Reminder '.$at->format('d M Y'),
+                'name' => 'Recordatorio de recompra '.$at->format('d M Y'),
                 'type' => CustomerCampaign::TYPE_REPEAT_ORDER_REMINDER,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_INTERNAL,
                 'audience_filters' => ['segment_slugs' => ['inactive_customer']],
-                'message_template' => 'Sudah lama tidak belanja. Ajak customer kembali bertransaksi.',
+                'message_template' => 'Hace tiempo que no compras. Te invitamos a volver.',
                 'processed_at' => $at,
             ]
         );
@@ -399,7 +399,7 @@ class CrmAutomationService
                 ->get();
 
             foreach ($customers as $customer) {
-                $message = 'Halo '.$customer->name.', kami merindukan kunjungan Anda. Yuk belanja lagi hari ini.';
+                $message = 'Hola '.$customer->name.', extrañamos tu visita. Vuelve a comprar hoy.';
 
                 $campaign->logs()->create([
                     'customer_id' => $customer->id,
@@ -427,10 +427,10 @@ class CrmAutomationService
     {
         foreach ($receivables as $receivable) {
             $message = sprintf(
-                'Pengingat %s untuk invoice %s. Sisa tagihan Rp %s. Jatuh tempo %s.',
+                'Recordatorio de %s para la factura %s. Saldo pendiente: $%s. Vence el %s.',
                 $reason,
                 $receivable->invoice,
-                number_format($receivable->remaining, 0, ',', '.'),
+                number_format($receivable->remaining, 0, '.', ','),
                 optional($receivable->due_date)?->format('d/m/Y') ?? '-'
             );
 
@@ -461,7 +461,7 @@ class CrmAutomationService
 
     private function buildCustomerPayload(CustomerCampaign $campaign, Customer $customer): array
     {
-        $template = $campaign->message_template ?: 'Halo {{name}}, ada promo spesial untuk Anda.';
+        $template = $campaign->message_template ?: 'Hola {{name}}, tenemos una promoción especial para ti.';
         $message = str_replace(
             ['{{name}}', '{{phone}}'],
             [$customer->name, $customer->no_telp],

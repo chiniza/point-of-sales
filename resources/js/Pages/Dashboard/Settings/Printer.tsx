@@ -50,7 +50,7 @@ export default function Printer({ settings }) {
         try {
             await printReceipt(
                 {
-                    store_name: "TEST PRINT",
+                    store_name: t("settings.printer.testPrint").toUpperCase(),
                     invoice: "TEST-001",
                     created_at: formatDateTime(new Date(), {
                         dateStyle: "short",

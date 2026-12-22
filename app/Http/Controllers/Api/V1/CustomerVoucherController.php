@@ -52,8 +52,8 @@ class CustomerVoucherController extends Controller
                 'id', 'name', 'no_telp', 'is_loyalty_member', 'loyalty_tier', 'loyalty_points',
             ]),
             'discount_types' => [
-                ['value' => CustomerVoucher::TYPE_FIXED_AMOUNT, 'label' => 'Nominal'],
-                ['value' => CustomerVoucher::TYPE_PERCENTAGE, 'label' => 'Persentase'],
+                ['value' => CustomerVoucher::TYPE_FIXED_AMOUNT, 'label' => 'Monto fijo'],
+                ['value' => CustomerVoucher::TYPE_PERCENTAGE, 'label' => 'Porcentaje'],
             ],
         ]);
     }
@@ -76,7 +76,7 @@ class CustomerVoucherController extends Controller
             event: 'customer_voucher.created',
             module: 'customer_vouchers',
             auditable: $voucher,
-            description: 'Voucher customer dibuat.',
+            description: 'Cupón del cliente se creó.',
             after: $this->customerVoucherQuery->auditPayload($voucher->fresh('customer'))
         );
 
@@ -110,7 +110,7 @@ class CustomerVoucherController extends Controller
             event: 'customer_voucher.updated',
             module: 'customer_vouchers',
             auditable: $customerVoucher,
-            description: 'Voucher customer diperbarui.',
+            description: 'Cupón del cliente se actualizó.',
             before: $before,
             after: $this->customerVoucherQuery->auditPayload($customerVoucher->fresh('customer'))
         );
@@ -132,7 +132,7 @@ class CustomerVoucherController extends Controller
             event: 'customer_voucher.deleted',
             module: 'customer_vouchers',
             auditable: $customerVoucher,
-            description: 'Voucher customer dihapus.',
+            description: 'Cupón del cliente se eliminó.',
             before: $before
         );
 

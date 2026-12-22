@@ -222,7 +222,7 @@ export default function BillDrawer({
                 onClose={() => setVoidTarget(null)}
                 onSubmit={confirmVoid}
                 title={t("dineIn.voidItem")}
-                description={`Alasan void ${voidTarget?.product?.title ?? "item"}?`}
+                description={t("dineIn.voidReasonFor", { name: voidTarget?.product?.title ?? t("common.labels.item") })}
                 label={t("dineIn.reason")}
                 placeholder={t("common.labels.optional")}
                 confirmLabel={t("receipt.voided")}

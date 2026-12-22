@@ -44,7 +44,7 @@ class CompleteSalesReturnAction
 
             if ($salesReturn->items->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'sales_return' => 'Draft retur belum memiliki item.',
+                    'sales_return' => 'Borrador de devolución aún no tiene artículo.',
                 ]);
             }
 
@@ -58,7 +58,7 @@ class CompleteSalesReturnAction
 
                 if (! $detail || $item->qty_return < 1) {
                     throw ValidationException::withMessages([
-                        'sales_return' => 'Seluruh item retur harus memiliki kuantitas minimal 1.',
+                        'sales_return' => 'Todos los artículos a devolver deben tener una cantidad mínima de 1.',
                     ]);
                 }
 
@@ -67,7 +67,7 @@ class CompleteSalesReturnAction
 
                 if ($item->qty_return > $remainingQty) {
                     throw ValidationException::withMessages([
-                        'sales_return' => 'Ada item retur yang melebihi sisa qty yang bisa diretur.',
+                        'sales_return' => 'Hay artículos a devolver que superan la cantidad restante que se puede devolver.',
                     ]);
                 }
             }
@@ -164,7 +164,7 @@ class CompleteSalesReturnAction
                     'sales_return_id' => $salesReturn->id,
                     'amount' => $salesReturn->credited_amount,
                     'balance' => $salesReturn->credited_amount,
-                    'notes' => 'Saldo toko dari retur penjualan '.$salesReturn->code,
+                    'notes' => 'Saldo en tienda por devolución de venta '.$salesReturn->code,
                 ]);
             }
         });
@@ -175,7 +175,7 @@ class CompleteSalesReturnAction
             event: 'sales_return.completed',
             module: 'sales_returns',
             auditable: $salesReturn,
-            description: 'Retur penjualan diselesaikan.',
+            description: 'Devolución de venta se completó.',
             before: $before,
             after: $this->salesReturnService->auditPayload($salesReturn),
         );
@@ -201,7 +201,7 @@ class CompleteSalesReturnAction
 
             if (! $exchangeProduct) {
                 throw ValidationException::withMessages([
-                    'sales_return' => 'Produk pengganti tukar tidak ditemukan.',
+                    'sales_return' => 'Producto de reemplazo para el cambio no encontrado.',
                 ]);
             }
 
@@ -209,7 +209,7 @@ class CompleteSalesReturnAction
 
             if ($exchangeProduct->track_stock !== false && (int) $exchangeProduct->stock < $exchangeQty) {
                 throw ValidationException::withMessages([
-                    'sales_return' => 'Stok produk pengganti ('.$exchangeProduct->title.') tidak mencukupi.',
+                    'sales_return' => 'La existencia del producto de reemplazo ('.$exchangeProduct->title.') es insuficiente.',
                 ]);
             }
 
@@ -235,7 +235,7 @@ class CompleteSalesReturnAction
                 qty: $exchangeQty,
                 stockBefore: $stockBefore,
                 stockAfter: $stockAfter,
-                notes: 'Tukar barang pada retur '.$salesReturn->code,
+                notes: 'Cambio de mercancía en la devolución '.$salesReturn->code,
                 userId: $actor->id,
             );
         }

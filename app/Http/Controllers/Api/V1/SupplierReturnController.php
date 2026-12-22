@@ -66,7 +66,7 @@ class SupplierReturnController extends Controller
             $request->user()->id,
         );
 
-        return $this->created($this->supplierReturnQuery->returnDetail($return), 'Retur supplier berhasil dibuat.');
+        return $this->created($this->supplierReturnQuery->returnDetail($return), 'Devolución a proveedor se creó correctamente.');
     }
 
     /**
@@ -89,12 +89,12 @@ class SupplierReturnController extends Controller
         $this->supplierReturnQuery->ensureAccess($request->user(), $supplierReturn);
 
         if ($supplierReturn->status !== 'draft') {
-            return $this->error('Hanya retur dengan status draft yang bisa diselesaikan.', 422);
+            return $this->error('Solo se pueden completar devoluciones en estatus borrador.', 422);
         }
 
         $this->supplierReturnService->complete($supplierReturn, $request->user()->id);
 
-        return $this->ok($this->supplierReturnQuery->returnDetail($supplierReturn->fresh()), 'Retur supplier berhasil diselesaikan.');
+        return $this->ok($this->supplierReturnQuery->returnDetail($supplierReturn->fresh()), 'Devolución a proveedor se completó correctamente.');
     }
 
     /**
@@ -106,11 +106,11 @@ class SupplierReturnController extends Controller
         $this->supplierReturnQuery->ensureAccess($request->user(), $supplierReturn);
 
         if (! in_array($supplierReturn->status, ['draft'])) {
-            return $this->error('Retur tidak dapat dibatalkan.', 422);
+            return $this->error('La devolución no se puede cancelar.', 422);
         }
 
         $this->supplierReturnService->cancel($supplierReturn);
 
-        return $this->ok(null, 'Retur supplier dibatalkan.');
+        return $this->ok(null, 'Devolución a proveedor se canceló.');
     }
 }

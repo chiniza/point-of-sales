@@ -1,7 +1,7 @@
 @php
     $line = str_repeat('=', 48);
     $dash = str_repeat('-', 48);
-    $formatPrice = fn($v) => 'Rp ' . number_format($v ?? 0, 0, ',', '.');
+    $formatPrice = fn($v) => '$' . number_format($v ?? 0, 0, '.', ',');
     $locale = $locale ?? app()->getLocale();
 
     // Translation helpers
@@ -73,12 +73,12 @@
             <div style="font-weight:600;">{{ $item->product->title ?? $l('receipt.product') }}</div>
             @foreach ($item->modifiers as $modifier)
                 <div style="font-size: 10px; padding-left: 6px;">
-                    + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}Rp{{ number_format(abs((int) $modifier->price_delta), 0, ',', '.') }})@endif
+                    + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}$ {{ number_format(abs((int) $modifier->price_delta), 0, '.', ',') }})@endif
                 </div>
             @endforeach
             @if ($item->note)
                 <div style="font-size: 10px; font-style: italic; padding-left: 6px;">
-                    Catatan: {{ $item->note }}
+                    Nota: {{ $item->note }}
                 </div>
             @endif
             @if($item->discount_total > 0 && ($item->pricing_group_label || $item->pricing_rule_name))
@@ -108,7 +108,7 @@
         $taxRate = $transaction->tax_rate ?? 0;
         $cash = $transaction->cash ?? 0;
         $change = $transaction->change ?? 0;
-        $paymentMethod = strtoupper($transaction->payment_method ?? 'TUNAI');
+        $paymentMethod = ['cash' => 'EFECTIVO', 'bank_transfer' => 'TRANSFERENCIA', 'qris' => 'QRIS', 'midtrans' => 'MIDTRANS', 'xendit' => 'XENDIT', 'split' => 'DIVIDIDO', 'pay_later' => 'CRÉDITO'][strtolower($transaction->payment_method ?? 'cash')] ?? strtoupper($transaction->payment_method);
     @endphp
 
     <div class="section">

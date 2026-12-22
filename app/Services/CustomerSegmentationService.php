@@ -14,20 +14,20 @@ class CustomerSegmentationService
     {
         return [
             [
-                'name' => 'High Spender',
+                'name' => 'Cliente de gasto alto',
                 'slug' => 'high_spender',
                 'type' => CustomerSegment::TYPE_AUTO,
-                'description' => 'Pelanggan dengan total belanja tinggi.',
+                'description' => 'Clientes con un total de compras alto.',
                 'auto_rule_type' => CustomerSegment::RULE_SPENDING,
                 'rule_config' => [
                     'min_total_spent' => 1500000,
                 ],
             ],
             [
-                'name' => 'Frequent Buyer',
+                'name' => 'Comprador frecuente',
                 'slug' => 'frequent_buyer',
                 'type' => CustomerSegment::TYPE_AUTO,
-                'description' => 'Pelanggan yang aktif berbelanja dengan frekuensi tinggi.',
+                'description' => 'Clientes que compran activamente con frecuencia alta.',
                 'auto_rule_type' => CustomerSegment::RULE_PURCHASE_FREQUENCY,
                 'rule_config' => [
                     'min_transaction_count' => 5,
@@ -35,10 +35,10 @@ class CustomerSegmentationService
                 ],
             ],
             [
-                'name' => 'Inactive Customer',
+                'name' => 'Cliente inactivo',
                 'slug' => 'inactive_customer',
                 'type' => CustomerSegment::TYPE_AUTO,
-                'description' => 'Pelanggan yang sudah lama tidak melakukan pembelian ulang.',
+                'description' => 'Clientes que hace tiempo no vuelven a comprar.',
                 'auto_rule_type' => CustomerSegment::RULE_PURCHASE_FREQUENCY,
                 'rule_config' => [
                     'inactivity_days_min' => 30,
@@ -46,20 +46,20 @@ class CustomerSegmentationService
                 ],
             ],
             [
-                'name' => 'Credit Customer',
+                'name' => 'Cliente a crédito',
                 'slug' => 'credit_customer',
                 'type' => CustomerSegment::TYPE_AUTO,
-                'description' => 'Pelanggan yang masih memiliki piutang aktif.',
+                'description' => 'Clientes que todavía tienen una cuenta por cobrar activa.',
                 'auto_rule_type' => CustomerSegment::RULE_RECEIVABLE_BEHAVIOR,
                 'rule_config' => [
                     'require_outstanding_receivable' => true,
                 ],
             ],
             [
-                'name' => 'Overdue Customer',
+                'name' => 'Cliente con saldo vencido',
                 'slug' => 'overdue_customer',
                 'type' => CustomerSegment::TYPE_AUTO,
-                'description' => 'Pelanggan dengan piutang jatuh tempo atau overdue.',
+                'description' => 'Clientes con cuentas por cobrar por vencer o vencidas.',
                 'auto_rule_type' => CustomerSegment::RULE_RECEIVABLE_BEHAVIOR,
                 'rule_config' => [
                     'overdue_only' => true,

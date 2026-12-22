@@ -68,10 +68,9 @@ export default function PosOrderDetails({
 
                 <div>
                     <Label className="mb-2 block text-xs font-medium text-slate-600 dark:text-slate-400">{t("transactions.orderType")}</Label>
-                    <div className="grid grid-cols-3 gap-2">
+                    <div className="grid grid-cols-2 gap-2">
                         {[
                             { value: "in_store", label: t("transactions.orderDineIn") },
-                            { value: "takeaway", label: t("transactions.orderTakeaway") },
                             { value: "delivery", label: t("transactions.orderDelivery") },
                         ].map((type) => (
                             <Button

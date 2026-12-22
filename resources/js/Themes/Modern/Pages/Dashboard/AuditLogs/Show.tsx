@@ -76,7 +76,7 @@ export default function Show({ auditLog }) {
 
     return (
         <>
-            <Head title={`Audit Log ${auditLog.id}`} />
+            <Head title={t('auditLogs.titleWithId', { id: auditLog.id })} />
 
             <div className="space-y-6">
                 <div>

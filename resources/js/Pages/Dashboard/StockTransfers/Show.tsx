@@ -31,7 +31,7 @@ export default function Show({ transfer }) {
 
     return (
         <>
-            <Head title={`Transfer ${transfer.document_number}`} />
+            <Head title={t("stockTransfers.titleWithDocument", { document: transfer.document_number })} />
 
             <div className="space-y-6">
                 <div>
@@ -103,11 +103,11 @@ export default function Show({ transfer }) {
                                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t("common.labels.action")}</h2>
                                 <div className="mt-4 space-y-3">
                                     {can("stock-transfers-send") && (
-                                        <Button fullWidth onClick={() => confirmAction("send", "mengirim")}>
+                                        <Button fullWidth onClick={() => confirmAction("send", t("stockTransfers.actionSend"))}>
                                             <IconSend size={18} />{t("stockTransfers.sendGoods")}</Button>
                                     )}
                                     {can("stock-transfers-cancel") && (
-                                        <Button fullWidth variant="secondary" onClick={() => confirmAction("cancel", "membatalkan")}>
+                                        <Button fullWidth variant="secondary" onClick={() => confirmAction("cancel", t("stockTransfers.actionCancel"))}>
                                             <IconX size={18} />{t("common.buttons.cancelAction")}</Button>
                                     )}
                                 </div>
@@ -119,11 +119,11 @@ export default function Show({ transfer }) {
                                 <h2 className="text-lg font-semibold text-slate-900 dark:text-white">{t("common.labels.action")}</h2>
                                 <div className="mt-4 space-y-3">
                                     {can("stock-transfers-receive") && (
-                                        <Button fullWidth onClick={() => confirmAction("receive", "menerima")}>
+                                        <Button fullWidth onClick={() => confirmAction("receive", t("stockTransfers.actionReceive"))}>
                                             <IconCheck size={18} />{t("stockTransfers.receiveGoods")}</Button>
                                     )}
                                     {can("stock-transfers-cancel") && (
-                                        <Button fullWidth variant="secondary" onClick={() => confirmAction("cancel", "membatalkan")}>
+                                        <Button fullWidth variant="secondary" onClick={() => confirmAction("cancel", t("stockTransfers.actionCancel"))}>
                                             <IconX size={18} />{t("stockTransfers.cancelAndReturn")}</Button>
                                     )}
                                 </div>
@@ -138,7 +138,7 @@ export default function Show({ transfer }) {
                 onClose={() => setPendingAction(null)}
                 onConfirm={submitPendingAction}
                 title={t("stockTransfers.confirmTransfer")}
-                description={pendingAction ? `Yakin ingin ${pendingAction.label} transfer ini?` : ""}
+                description={pendingAction ? t("stockTransfers.confirmAction", { action: pendingAction.label }) : ""}
                 confirmLabel={t("common.buttons.yesContinue")}
             />
         </>

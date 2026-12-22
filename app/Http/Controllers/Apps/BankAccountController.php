@@ -80,13 +80,13 @@ class BankAccountController extends Controller
             event: 'bank_account.created',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: 'Rekening bank ditambahkan.',
+            description: 'Cuenta bancaria se agregó.',
             after: $this->bankAccountQuery->payload($bankAccount)
         );
 
         return redirect()
             ->route('settings.bank-accounts.index')
-            ->with('success', 'Rekening bank berhasil ditambahkan.');
+            ->with('success', 'Cuenta bancaria se agregó correctamente.');
     }
 
     /**
@@ -114,14 +114,14 @@ class BankAccountController extends Controller
             event: 'bank_account.updated',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: 'Rekening bank diperbarui.',
+            description: 'Cuenta bancaria se actualizó.',
             before: $before,
             after: $this->bankAccountQuery->payload($bankAccount->fresh())
         );
 
         return redirect()
             ->route('settings.bank-accounts.index')
-            ->with('success', 'Rekening bank berhasil diupdate.');
+            ->with('success', 'Cuenta bancaria se actualizó correctamente.');
     }
 
     /**
@@ -136,7 +136,7 @@ class BankAccountController extends Controller
         if ($bankAccount->transactions()->exists()) {
             return redirect()
                 ->route('settings.bank-accounts.index')
-                ->with('error', 'Rekening bank tidak bisa dihapus karena sudah digunakan di transaksi.');
+                ->with('error', 'La cuenta bancaria no se puede eliminar porque ya se usó en transacciones.');
         }
 
         // Delete logo
@@ -150,13 +150,13 @@ class BankAccountController extends Controller
             event: 'bank_account.deleted',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: 'Rekening bank dihapus.',
+            description: 'Cuenta bancaria se eliminó.',
             before: $before
         );
 
         return redirect()
             ->route('settings.bank-accounts.index')
-            ->with('success', 'Rekening bank berhasil dihapus.');
+            ->with('success', 'Cuenta bancaria se eliminó correctamente.');
     }
 
     /**
@@ -177,14 +177,14 @@ class BankAccountController extends Controller
             event: 'bank_account.toggled',
             module: 'bank_accounts',
             auditable: $bankAccount,
-            description: "Status rekening bank {$status}.",
+            description: "Estatus de la cuenta bancaria: {$status}.",
             before: $before,
             after: $this->bankAccountQuery->payload($bankAccount->fresh())
         );
 
         return redirect()
             ->route('settings.bank-accounts.index')
-            ->with('success', "Rekening {$bankAccount->bank_name} berhasil {$status}.");
+            ->with('success', "Cuenta {$bankAccount->bank_name}: {$status} correctamente.");
     }
 
     /**
@@ -220,8 +220,8 @@ class BankAccountController extends Controller
         $this->auditLogService->log(
             event: 'bank_account.reordered',
             module: 'bank_accounts',
-            auditable: ['target_label' => 'Bank Accounts'],
-            description: 'Urutan rekening bank diperbarui.',
+            auditable: ['target_label' => 'Cuentas bancarias'],
+            description: 'Orden de las cuentas bancarias se actualizó.',
             before: ['order' => $beforeOrder],
             after: ['order' => $afterOrder]
         );

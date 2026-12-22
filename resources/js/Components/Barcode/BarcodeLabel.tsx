@@ -52,7 +52,7 @@ export default function BarcodeLabel({
                     background: "#ffffff",
                 });
             } catch (e) {
-                console.error("Barcode generation error:", e);
+                console.error("Error al generar el código de barras:", e);
             }
         }
     }, [product?.barcode, currentSize]);

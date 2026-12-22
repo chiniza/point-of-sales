@@ -35,7 +35,7 @@ class PayReceivableAction
 
             if ($data->amount > $receivable->remaining) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Nominal melebihi sisa piutang.',
+                    'amount' => 'El monto supera el saldo de la cuenta por cobrar.',
                 ]);
             }
 
@@ -44,7 +44,7 @@ class PayReceivableAction
                     BankAccount::active()->forOutlet($activeOutlet)
                         ->whereKey($data->bankAccountId)->exists(),
                     422,
-                    'Rekening bank tidak tersedia untuk outlet aktif.'
+                    'No hay una cuenta bancaria disponible para la sucursal activa.'
                 );
             }
 
@@ -69,7 +69,7 @@ class PayReceivableAction
                     event: 'receivable_payment.pending',
                     module: 'receivables',
                     auditable: $payment,
-                    description: "Pembayaran piutang {$receivable->invoice} menunggu persetujuan",
+                    description: "Pago de cuenta por cobrar {$receivable->invoice} en espera de aprobación",
                     after: ['approval_status' => PaymentApprovalStatus::Pending->value, 'amount' => $data->amount],
                 );
 
@@ -89,7 +89,7 @@ class PayReceivableAction
 
             if ($payment->paid + $this->appliedSum($receivable) > $receivable->total + 0.001) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Total pembayaran melebihi piutang.',
+                    'amount' => 'El total del pago supera la cuenta por cobrar.',
                 ]);
             }
 
@@ -106,7 +106,7 @@ class PayReceivableAction
                 event: 'receivable_payment.approved',
                 module: 'receivables',
                 auditable: $payment,
-                description: "Pembayaran piutang {$receivable->invoice} disetujui",
+                description: "Pago de cuenta por cobrar {$receivable->invoice} se aprobó",
                 after: ['approval_status' => PaymentApprovalStatus::Approved->value],
             );
 
@@ -130,7 +130,7 @@ class PayReceivableAction
                 event: 'receivable_payment.denied',
                 module: 'receivables',
                 auditable: $payment,
-                description: "Pembayaran piutang {$payment->receivable->invoice} ditolak",
+                description: "Pago de cuenta por cobrar {$payment->receivable->invoice} se rechazó",
                 after: ['approval_status' => PaymentApprovalStatus::Denied->value],
                 meta: ['note' => $note],
             );

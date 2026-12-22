@@ -49,7 +49,7 @@ export default function PrintPaymentModal({
                             className="flex-1 px-4 py-3 !h-auto rounded-xl !bg-success-500 hover:!bg-success-600 text-white font-medium transition-colors disabled:opacity-50"
                         >
                             {isConfirming ? (
-                                "Memproses..."
+                                t("common.messages.processing")
                             ) : (
                                 <>
                                     <IconCheck size={18} />{t("receipt.confirmPaid")}</>
@@ -69,7 +69,7 @@ export default function PrintPaymentModal({
                         <div className="flex justify-between items-center mb-2">
                             <span className="text-sm text-slate-500 dark:text-slate-400">{t("customers.title")}</span>
                             <span className="text-sm font-medium text-slate-700 dark:text-slate-300">
-                                {transaction.customer?.name ?? "Umum"}
+                                {transaction.customer?.name ?? t("receipt.generalCustomer")}
                             </span>
                         </div>
                         <div className="flex justify-between items-center">

@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             PaymentSettingSeeder::class,
             DineInSettingsSeeder::class,
+            VentaPublicoSeeder::class,
             // TMHC/MX: RegionSeeder (regiones de Indonesia) desactivado.
         ]);
 

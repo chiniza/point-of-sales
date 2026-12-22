@@ -82,7 +82,7 @@ class WebhookEndpointController extends Controller
                 : WebhookEndpoint::generateSecret(),
         ]);
 
-        return back()->with('success', 'Webhook berhasil ditambahkan.');
+        return back()->with('success', 'Webhook se agregó correctamente.');
     }
 
     public function update(UpdateWebhookEndpointRequest $request, WebhookEndpoint $webhook): RedirectResponse
@@ -99,21 +99,21 @@ class WebhookEndpointController extends Controller
 
         $webhook->update($validated);
 
-        return back()->with('success', 'Webhook berhasil diperbarui.');
+        return back()->with('success', 'Webhook se actualizó correctamente.');
     }
 
     public function destroy(WebhookEndpoint $webhook): RedirectResponse
     {
         $webhook->delete();
 
-        return back()->with('success', 'Webhook berhasil dihapus.');
+        return back()->with('success', 'Webhook se eliminó correctamente.');
     }
 
     public function test(WebhookEndpoint $webhook): RedirectResponse
     {
         $this->webhookService->sendTest($webhook);
 
-        return back()->with('success', 'Test webhook dikirim.');
+        return back()->with('success', 'Webhook de prueba enviado.');
     }
 
     /**
@@ -122,7 +122,7 @@ class WebhookEndpointController extends Controller
     public function retryDelivery(WebhookDelivery $delivery): RedirectResponse
     {
         if ($delivery->delivered_at) {
-            return back()->with('error', 'Pengiriman sudah berhasil sebelumnya.');
+            return back()->with('error', 'El envío ya se realizó correctamente antes.');
         }
 
         $this->webhookService->retryDelivery($delivery);
@@ -131,7 +131,7 @@ class WebhookEndpointController extends Controller
             event: 'webhook_delivery.retried',
             module: 'webhook_deliveries',
             auditable: $delivery,
-            description: 'Pengiriman webhook dijadwalkan ulang secara manual.',
+            description: 'El envío del webhook se reprogramó manualmente.',
             after: [
                 'delivery_uuid' => $delivery->delivery_uuid,
                 'event' => $delivery->event,
@@ -139,6 +139,6 @@ class WebhookEndpointController extends Controller
             ],
         );
 
-        return back()->with('success', 'Pengiriman webhook dijadwalkan ulang.');
+        return back()->with('success', 'El envío del webhook se reprogramó.');
     }
 }

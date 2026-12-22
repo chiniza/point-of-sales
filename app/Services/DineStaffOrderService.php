@@ -34,7 +34,7 @@ class DineStaffOrderService
 
         if (! $shift) {
             throw ValidationException::withMessages([
-                'shift' => 'Shift kasir belum dibuka.',
+                'shift' => 'El turno de caja aún no se ha abierto.',
             ]);
         }
 
@@ -43,7 +43,7 @@ class DineStaffOrderService
 
             if ($bill->status !== DineBillStatus::Open) {
                 throw ValidationException::withMessages([
-                    'bill' => 'Bill tidak dapat menerima pesanan pada status '.$bill->status->value.'.',
+                    'bill' => 'La cuenta no puede recibir pedidos en el estatus '.$bill->status->value.'.',
                 ]);
             }
 
@@ -62,7 +62,7 @@ class DineStaffOrderService
 
             if ($carts->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'cart' => 'Keranjang kosong.',
+                    'cart' => 'Carrito vacío.',
                 ]);
             }
 
@@ -166,7 +166,7 @@ class DineStaffOrderService
 
                 if ($available < $componentQty) {
                     throw ValidationException::withMessages([
-                        'stock' => "Stok komponen {$component->title} tidak mencukupi (tersedia: {$available}).",
+                        'stock' => "Existencia del componente {$component->title} es insuficiente (disponible: {$available}).",
                     ]);
                 }
 
@@ -182,7 +182,7 @@ class DineStaffOrderService
                     qty: $componentQty,
                     stockBefore: $available,
                     stockAfter: $available - $componentQty,
-                    notes: "Pesanan staff dine-in #{$order->id} (komponen komposit {$product->title})",
+                    notes: "Pedido en mesa del personal #{$order->id} (componente compuesto {$product->title})",
                     userId: $userId,
                 );
             }
@@ -204,7 +204,7 @@ class DineStaffOrderService
 
         if ($available < $baseQty) {
             throw ValidationException::withMessages([
-                'stock' => "Stok {$product->title} tidak mencukupi (tersedia: {$available}).",
+                'stock' => "Existencia {$product->title} es insuficiente (disponible: {$available}).",
             ]);
         }
 
@@ -220,7 +220,7 @@ class DineStaffOrderService
             qty: $baseQty,
             stockBefore: $available,
             stockAfter: $available - $baseQty,
-            notes: "Pesanan staff dine-in #{$order->id}",
+            notes: "Pedido en mesa del personal #{$order->id}",
             userId: $userId,
         );
 
@@ -244,7 +244,7 @@ class DineStaffOrderService
 
         if ($covered < $baseQty) {
             throw ValidationException::withMessages([
-                'stock' => "Stok batch {$product->title} tidak mencukupi. Tersedia: {$covered}.",
+                'stock' => "Existencia del lote {$product->title} es insuficiente. Disponible: {$covered}.",
             ]);
         }
 

@@ -106,8 +106,8 @@ export default function Form({ mode = "create", voucher = null, customers = [] }
                                         <option key={customer.id} value={customer.id}>
                                             {customer.name} | {customer.no_telp || "-"} |{" "}
                                             {customer.is_loyalty_member
-                                                ? `${customer.loyalty_tier} / ${customer.loyalty_points} poin`
-                                                : "non-member"}
+                                                ? `${customer.loyalty_tier} / ${t("customers.loyaltyPointsShort", { points: customer.loyalty_points })}`
+                                                : t("customers.notMember")}
                                         </option>
                                     ))}
                                 </Select>

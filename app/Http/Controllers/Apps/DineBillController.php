@@ -34,7 +34,7 @@ class DineBillController extends Controller
 
         return redirect()
             ->route('dine-tables.index')
-            ->with('success', 'Pesanan dikirim ke meja.');
+            ->with('success', 'Pedido enviado a la mesa.');
     }
 
     public function voidItem(VoidDineBillItemRequest $request, DineBill $dineBill, DineOrderItem $dineOrderItem)
@@ -44,7 +44,7 @@ class DineBillController extends Controller
         $shift = $request->user()->cashierShifts()->open()->latest('opened_at')->first();
 
         if (! $shift) {
-            return back()->with('error', 'Shift kasir belum dibuka.');
+            return back()->with('error', 'El turno de caja aún no se ha abierto.');
         }
 
         $this->bills->voidItem(
@@ -55,7 +55,7 @@ class DineBillController extends Controller
             $shift->warehouse_id,
         );
 
-        return back()->with('success', 'Item berhasil di-void.');
+        return back()->with('success', 'Artículo se canceló correctamente.');
     }
 
     public function split(SplitDineBillRequest $request, DineBill $dineBill)
@@ -64,7 +64,7 @@ class DineBillController extends Controller
 
         $this->bills->split($dineBill, $validated['item_ids'], $request->user()->id);
 
-        return back()->with('success', 'Bill berhasil dipisah.');
+        return back()->with('success', 'La cuenta se dividió correctamente.');
     }
 
     public function settle(SettleDineBillRequest $request, DineBill $dineBill)
@@ -74,11 +74,11 @@ class DineBillController extends Controller
         $isPayLater = $request->boolean('pay_later');
 
         if ($isPayLater && empty($validated['customer_id'])) {
-            return back()->with('error', 'Nota barang memerlukan pelanggan.');
+            return back()->with('error', 'La nota de mercancía requiere un cliente.');
         }
 
         if ($isPayLater && empty($validated['due_date'])) {
-            return back()->with('error', 'Tanggal jatuh tempo wajib diisi untuk nota barang.');
+            return back()->with('error', 'Fecha de vencimiento debe completarse para la nota de mercancía.');
         }
 
         $tenders = is_array($validated['tenders'] ?? null) ? $validated['tenders'] : [];
@@ -108,12 +108,12 @@ class DineBillController extends Controller
         $result = $this->settlements->settle($dineBill, $context);
 
         if ($result->needsDiscountApproval) {
-            return back()->with('info', 'Bill menunggu approval supervisor.');
+            return back()->with('info', 'La cuenta espera la aprobación del supervisor.');
         }
 
         return redirect()
             ->route('transactions.print', $result->transaction->invoice)
-            ->with('success', 'Bill berhasil dibayar.');
+            ->with('success', 'La cuenta se pagó correctamente.');
     }
 
     protected function ensureBillOutlet(Request $request, DineBill $bill): void

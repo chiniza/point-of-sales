@@ -7,6 +7,7 @@ import ProductComponentsSection from "@/Components/Products/ProductComponentsSec
 import ProductImageSection from "@/Components/Products/ProductImageSection";
 import ProductModifiersSection from "@/Components/Products/ProductModifiersSection";
 import ProductPricingSection from "@/Components/Products/ProductPricingSection";
+import ProductSatSection from "@/Components/Products/ProductSatSection";
 import ProductUnitsSection from "@/Components/Products/ProductUnitsSection";
 import { getProductImageUrl } from "@/Utils/imageUrl";
 import toast from "react-hot-toast";
@@ -39,6 +40,9 @@ export type ProductFormData = {
     max_stock: string | number;
     tax_type: string;
     tax_rate: string | number;
+    sat_clave_prod_serv: string;
+    sat_clave_unidad: string;
+    sat_objeto_imp: string;
     is_composite: boolean;
     components: { component_product_id: number | string; qty: number }[];
     units: { unit_id: number | string; is_base: boolean; conversion_factor: number; sell_price: string | number; barcode: string }[];
@@ -60,7 +64,8 @@ export default function ProductForm({
 }: ProductFormProps) {
     const { t } = useTranslation();
     const isEdit = mode === "edit";
-    const { errors, appearance } = usePage().props;
+    const { errors, appearance, features } = usePage().props;
+    const restaurant = !!(features as { restaurant?: boolean } | undefined)?.restaurant;
     const isModern = (appearance as { theme?: string } | undefined)?.theme === "modern";
     const productCategoryId = product?.category_id;
 
@@ -76,8 +81,11 @@ export default function ProductForm({
               sell_price: product.sell_price,
               min_stock: product.min_stock ?? "",
               max_stock: product.max_stock ?? "",
-              tax_type: product.tax_type ?? "exclusive",
-              tax_rate: product.tax_rate ?? "11",
+              tax_type: product.tax_type ?? "inclusive",
+              tax_rate: product.tax_rate ?? "16",
+              sat_clave_prod_serv: product.sat_clave_prod_serv ?? "",
+              sat_clave_unidad: product.sat_clave_unidad ?? "H87",
+              sat_objeto_imp: product.sat_objeto_imp ?? "02",
               is_composite: product.is_composite ?? false,
               components: (product.components ?? []).map((c) => ({
                   component_product_id: c.id,
@@ -108,8 +116,11 @@ export default function ProductForm({
               stock: "",
               min_stock: "",
               max_stock: "",
-              tax_type: "exclusive",
-              tax_rate: "11",
+              tax_type: "inclusive",
+              tax_rate: "16",
+              sat_clave_prod_serv: "",
+              sat_clave_unidad: "H87",
+              sat_objeto_imp: "02",
               is_composite: false,
               components: [],
               units: [],
@@ -230,12 +241,12 @@ export default function ProductForm({
                                     />
                                 )}
                             </ProductPricingSection>
-                            <ProductModifiersSection
+                            {restaurant && (<ProductModifiersSection
                                 modifierGroups={modifierGroups}
                                 data={data}
                                 setData={setData}
                                 errors={errors}
-                            />
+                            />)}
                         </>
                     ) : (
                         <>
@@ -244,12 +255,12 @@ export default function ProductForm({
                                 setData={setData}
                                 errors={errors}
                             />
-                            <ProductModifiersSection
+                            {restaurant && (<ProductModifiersSection
                                 modifierGroups={modifierGroups}
                                 data={data}
                                 setData={setData}
                                 errors={errors}
-                            />
+                            />)}
                             {!data.is_composite && (
                                 <ProductUnitsSection
                                     data={data}
@@ -268,6 +279,8 @@ export default function ProductForm({
                             )}
                         </>
                     )}
+
+                    <ProductSatSection data={data} setData={setData} errors={errors} />
 
                     {isModern && (
                         <div className="product-form-modern-image">

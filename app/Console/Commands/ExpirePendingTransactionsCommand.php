@@ -12,7 +12,7 @@ class ExpirePendingTransactionsCommand extends Command
 {
     protected $signature = 'transactions:expire {--hours=24} {--dry-run}';
 
-    protected $description = 'Expire gateway transactions stuck in pending payment and restock their items';
+    protected $description = 'Vence las transacciones de pasarela atoradas en pago pendiente y repone sus artículos';
 
     public function handle(StockMutationService $stockMutationService): int
     {
@@ -30,16 +30,16 @@ class ExpirePendingTransactionsCommand extends Command
             ->get();
 
         if ($transactions->isEmpty()) {
-            $this->info('No pending gateway transactions older than '.$hours.' hours.');
+            $this->info('No hay transacciones de pasarela pendientes de más de '.$hours.' horas.');
 
             return self::SUCCESS;
         }
 
         if ($dryRun) {
             foreach ($transactions as $transaction) {
-                $this->line("[dry-run] {$transaction->invoice} ({$transaction->payment_method}, created {$transaction->created_at})");
+                $this->line("[simulación] {$transaction->invoice} ({$transaction->payment_method}, creada {$transaction->created_at})");
             }
-            $this->info($transactions->count().' transaction(s) would be expired.');
+            $this->info($transactions->count().' transacción(es) vencerían.');
 
             return self::SUCCESS;
         }
@@ -88,7 +88,7 @@ class ExpirePendingTransactionsCommand extends Command
                             qty: $baseQty,
                             stockBefore: $this->stockAfterBefore($product, $warehouseId, $baseQty),
                             stockAfter: $this->stockAfterBefore($product, $warehouseId, 0),
-                            notes: "Auto-expire pembayaran {$locked->invoice}",
+                            notes: "Vencimiento automático del pago {$locked->invoice}",
                             userId: null,
                         );
                     }
@@ -96,18 +96,18 @@ class ExpirePendingTransactionsCommand extends Command
                     $locked->update([
                         'payment_status' => 'failed',
                         'note' => trim(($locked->note ? $locked->note.' | ' : '').
-                            'Dibatalkan otomatis: pembayaran tidak diterima dalam batas waktu.'),
+                            'Cancelada automáticamente: el pago no se recibió dentro del plazo.'),
                     ]);
 
                     $expired++;
                 });
             } catch (\Throwable $e) {
                 report($e);
-                $this->error("Failed to expire {$transaction->invoice}: {$e->getMessage()}");
+                $this->error("No se pudo vencer {$transaction->invoice}: {$e->getMessage()}");
             }
         }
 
-        $this->info("Expired {$expired} transaction(s).");
+        $this->info("Vencieron {$expired} transacción(es).");
 
         return self::SUCCESS;
     }

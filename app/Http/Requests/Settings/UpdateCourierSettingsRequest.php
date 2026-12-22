@@ -22,8 +22,8 @@ class UpdateCourierSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'courier_name.max' => 'Nama kurir maksimal 100 karakter.',
-            'courier_default_fee.min' => 'Ongkir default tidak boleh negatif.',
+            'courier_name.max' => 'El nombre del mensajero puede tener máximo 100 caracteres.',
+            'courier_default_fee.min' => 'El costo de envío predeterminado no puede ser negativo.',
         ];
     }
 }

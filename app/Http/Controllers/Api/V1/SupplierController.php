@@ -47,7 +47,7 @@ class SupplierController extends Controller
             'address' => $validated['address'] ?? '',
         ]);
 
-        return $this->created(new SupplierResource($supplier), 'Supplier berhasil dibuat');
+        return $this->created(new SupplierResource($supplier), 'Proveedor se creó correctamente');
     }
 
     /**
@@ -67,7 +67,7 @@ class SupplierController extends Controller
 
         $supplier->update($validated);
 
-        return $this->ok(new SupplierResource($supplier), 'Supplier berhasil diperbarui');
+        return $this->ok(new SupplierResource($supplier), 'Proveedor se actualizó correctamente');
     }
 
     /**

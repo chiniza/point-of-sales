@@ -75,7 +75,7 @@ class DineBillService
 
             if ($ids->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'items' => 'Pilih minimal satu item untuk dipindahkan.',
+                    'items' => 'Elige al menos un artículo para trasladar.',
                 ]);
             }
 
@@ -88,7 +88,7 @@ class DineBillService
 
             if ($items->count() !== $ids->count()) {
                 throw ValidationException::withMessages([
-                    'items' => 'Item yang dipilih tidak valid atau sudah void.',
+                    'items' => 'El artículo seleccionado no es válido o ya está cancelado.',
                 ]);
             }
 
@@ -120,7 +120,7 @@ class DineBillService
 
         if ($reason === '') {
             throw ValidationException::withMessages([
-                'reason' => 'Alasan void wajib diisi.',
+                'reason' => 'Motivo de cancelación debe completarse.',
             ]);
         }
 
@@ -135,13 +135,13 @@ class DineBillService
 
             if ((int) $lockedItem->dine_bill_id !== (int) $lockedBill->id) {
                 throw ValidationException::withMessages([
-                    'item' => 'Item bukan milik bill ini.',
+                    'item' => 'El artículo no pertenece a esta cuenta.',
                 ]);
             }
 
             if ($lockedItem->isVoided()) {
                 throw ValidationException::withMessages([
-                    'item' => 'Item sudah void.',
+                    'item' => 'El artículo ya está cancelado.',
                 ]);
             }
 
@@ -157,7 +157,7 @@ class DineBillService
                 event: 'dine_bill.item_voided',
                 module: 'dine-in',
                 auditable: $lockedBill,
-                description: "Void item {$lockedItem->product?->title} pada bill #{$lockedBill->sequence}",
+                description: "Cancelación del artículo {$lockedItem->product?->title} en la cuenta #{$lockedBill->sequence}",
                 before: ['voided_at' => null],
                 after: [
                     'item_id' => $lockedItem->id,
@@ -222,7 +222,7 @@ class DineBillService
     {
         if ($bill->status !== DineBillStatus::Open) {
             throw ValidationException::withMessages([
-                'bill' => 'Bill tidak dapat diubah pada status '.$bill->status->value.'.',
+                'bill' => 'La cuenta no se puede modificar en el estatus '.$bill->status->value.'.',
             ]);
         }
     }
@@ -261,7 +261,7 @@ class DineBillService
                     qty: $qty,
                     stockBefore: $before,
                     stockAfter: $before + $qty,
-                    notes: "Void item bill #{$bill->sequence} (komponen komposit {$product->title})",
+                    notes: "Cancelación de artículo de la cuenta #{$bill->sequence} (componente compuesto {$product->title})",
                     userId: $userId,
                 );
             }
@@ -293,7 +293,7 @@ class DineBillService
             qty: $qty,
             stockBefore: $before,
             stockAfter: $before + $qty,
-            notes: "Void item bill #{$bill->sequence}",
+            notes: "Cancelación de artículo de la cuenta #{$bill->sequence}",
             userId: $userId,
         );
 

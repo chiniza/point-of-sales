@@ -30,7 +30,7 @@ class MidtransGateway
     private function createTransaction(Transaction $transaction, array $config, ?array $enabledPayments = null, ?int $amount = null, ?string $orderId = null): array
     {
         if (! ($config['enabled'] ?? false)) {
-            throw new PaymentGatewayException('Midtrans tidak aktif atau belum dikonfigurasi.');
+            throw new PaymentGatewayException('Midtrans no está activo o aún no está configurado.');
         }
 
         $endpoint = $config['is_production'] ?? false
@@ -45,7 +45,7 @@ class MidtransGateway
                 'gross_amount' => $amount ?? (int) $transaction->grand_total,
             ],
             'customer_details' => [
-                'first_name' => optional($customer)->name ?? 'Customer',
+                'first_name' => optional($customer)->name ?? 'Cliente',
                 'email' => optional($customer)->email ?? config('mail.from.address'),
                 'phone' => optional($customer)->no_telp,
             ],
@@ -63,7 +63,7 @@ class MidtransGateway
 
         if ($response->failed()) {
             throw new PaymentGatewayException(
-                'Midtrans error: '.$response->json('status_message', $response->body())
+                'Error de Midtrans: '.$response->json('status_message', $response->body())
             );
         }
 

@@ -27,7 +27,7 @@ class DineAreaController extends Controller
         $validated['outlet_id'] = $this->dineAreaQuery->activeOutlet($request)?->id;
         DineArea::create($validated);
 
-        return back()->with('success', 'Area berhasil ditambahkan.');
+        return back()->with('success', 'Área se agregó correctamente.');
     }
 
     public function update(SaveDineAreaRequest $request, DineArea $dineArea)
@@ -36,18 +36,18 @@ class DineAreaController extends Controller
 
         $dineArea->update($validated);
 
-        return back()->with('success', 'Area berhasil diperbarui.');
+        return back()->with('success', 'Área se actualizó correctamente.');
     }
 
     public function destroy(DineArea $dineArea)
     {
         abort_unless($this->dineAreaQuery->owns(request()->user(), $dineArea), 404);
         if ($dineArea->tables()->exists()) {
-            return back()->with('error', 'Area memiliki meja. Hapus atau pindahkan meja terlebih dahulu.');
+            return back()->with('error', 'El área tiene mesas. Elimina o traslada las mesas primero.');
         }
 
         $dineArea->delete();
 
-        return back()->with('success', 'Area berhasil dihapus.');
+        return back()->with('success', 'Área se eliminó correctamente.');
     }
 }

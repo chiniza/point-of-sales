@@ -37,7 +37,7 @@ class PasswordController extends Controller
             event: 'auth.password_changed',
             module: 'auth',
             auditable: $request->user(),
-            description: 'Password akun diganti.',
+            description: 'Contraseña de la cuenta cambiada.',
             meta: [
                 'severity' => 'high',
                 'route' => $request->route()?->getName(),

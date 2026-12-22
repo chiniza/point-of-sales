@@ -21,7 +21,7 @@ class RecordTransactionAudit
             event: 'transaction.completed',
             module: 'transactions',
             auditable: $transaction,
-            description: "Transaksi {$transaction->invoice} selesai.",
+            description: "Transacción {$transaction->invoice} completada.",
             after: [
                 'invoice' => $transaction->invoice,
                 'grand_total' => (int) $transaction->grand_total,

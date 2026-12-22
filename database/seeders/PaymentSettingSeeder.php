@@ -8,7 +8,7 @@ use Illuminate\Database\Seeder;
 class PaymentSettingSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Ejecuta la siembra de la base de datos.
      */
     public function run(): void
     {

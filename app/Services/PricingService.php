@@ -170,9 +170,9 @@ class PricingService
     public function ruleLabel(PricingRule $rule): string
     {
         return match ($rule->kind) {
-            PricingRule::KIND_QTY_BREAK => 'Grosir '.$this->standardDiscountLabel($rule),
-            PricingRule::KIND_BUNDLE_PRICE => 'Bundle $'.number_format((float) $rule->discount_value, 0, ',', '.'),
-            PricingRule::KIND_BUY_X_GET_Y => 'Buy X Get Y',
+            PricingRule::KIND_QTY_BREAK => 'Mayoreo '.$this->standardDiscountLabel($rule),
+            PricingRule::KIND_BUNDLE_PRICE => 'Paquete $'.number_format((float) $rule->discount_value, 0, '.', ','),
+            PricingRule::KIND_BUY_X_GET_Y => 'Compra X y llévate Y',
             default => $this->standardDiscountLabel($rule),
         };
     }
@@ -669,9 +669,9 @@ class PricingService
     private function standardDiscountLabel(PricingRule $rule): string
     {
         return match ($rule->discount_type) {
-            PricingRule::TYPE_PERCENTAGE => rtrim(rtrim(number_format((float) $rule->discount_value, 2, '.', ''), '0'), '.').'% OFF',
-            PricingRule::TYPE_FIXED_AMOUNT => 'Hemat $'.number_format((float) $rule->discount_value, 0, ',', '.'),
-            PricingRule::TYPE_FIXED_PRICE => 'Harga $'.number_format((float) $rule->discount_value, 0, ',', '.'),
+            PricingRule::TYPE_PERCENTAGE => rtrim(rtrim(number_format((float) $rule->discount_value, 2, '.', ''), '0'), '.').'% de descuento',
+            PricingRule::TYPE_FIXED_AMOUNT => 'Ahorra $'.number_format((float) $rule->discount_value, 0, '.', ','),
+            PricingRule::TYPE_FIXED_PRICE => 'Precio $'.number_format((float) $rule->discount_value, 0, '.', ','),
             default => $rule->name,
         };
     }

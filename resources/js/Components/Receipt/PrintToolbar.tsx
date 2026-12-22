@@ -157,7 +157,7 @@ export default function PrintToolbar({
                         className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-900 text-sm font-semibold text-white transition-colors w-full sm:w-auto"
                     >
                         <IconPrinter size={18} />
-                        PDF Struk {printMode === "thermal58" ? "58mm" : "80mm"}
+                        {t("receipt.pdfReceipt", { size: printMode === "thermal58" ? "58mm" : "80mm" })}
                     </a>
                 )}
 

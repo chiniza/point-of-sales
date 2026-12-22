@@ -11,6 +11,7 @@ use App\Models\DineSession;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\PaymentSetting;
+use App\Models\PriceList;
 use App\Models\Product;
 use App\Models\Setting;
 use App\Models\Supplier;
@@ -20,6 +21,7 @@ use App\Services\CashierShiftService;
 use App\Services\LoyaltyService;
 use App\Services\ModifierService;
 use App\Services\OutletAccessService;
+use App\Services\PriceListService;
 use App\Services\PricingService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -37,6 +39,7 @@ class TransactionIndexQuery
         private readonly LoyaltyService $loyaltyService,
         private readonly ModifierService $modifierService,
         private readonly OutletAccessService $outletAccessService,
+        private readonly PriceListService $priceListService,
     ) {}
 
     public function posScreenData(User $user): array
@@ -77,7 +80,7 @@ class TransactionIndexQuery
         // Only the fields the POS actually renders; avoids shipping the entire
         // customer table with addresses/emails/timestamps.
         $customers = Customer::query()
-            ->select('id', 'name', 'no_telp', 'member_code', 'is_loyalty_member', 'loyalty_points', 'loyalty_tier')
+            ->select('id', 'name', 'rfc', 'no_telp', 'member_code', 'is_loyalty_member', 'loyalty_points', 'loyalty_tier', 'price_list_id')
             ->latest()
             ->get();
 
@@ -192,6 +195,15 @@ class TransactionIndexQuery
             'loyaltyTierOptions' => $this->loyaltyService->tierOptions(),
             'dineTables' => $dineTables,
             'dineSessions' => $dineSessions,
+            // Precios por lista para que el catálogo POS muestre la lista
+            // del cliente seleccionado (directa) o Menudeo por defecto.
+            // El cobro siempre recalcula en servidor (PricingService).
+            'priceListPrices' => PriceList::active()->with('items:price_list_id,product_id,price')
+                ->get()
+                ->mapWithKeys(fn (PriceList $list) => [
+                    $list->id => $list->items->mapWithKeys(fn ($item) => [$item->product_id => (int) $item->price]),
+                ]),
+            'defaultPriceListId' => $this->priceListService->getApplicablePriceList(null, $outlet)?->id,
             'offlineMasterData' => $this->offlineMasterData(),
         ];
     }
@@ -206,7 +218,7 @@ class TransactionIndexQuery
     {
         $members = Customer::query()
             ->where('is_loyalty_member', true)
-            ->select('id', 'name', 'no_telp', 'member_code', 'loyalty_tier', 'loyalty_points')
+            ->select('id', 'name', 'rfc', 'no_telp', 'member_code', 'loyalty_tier', 'loyalty_points')
             ->orderBy('name')
             ->get();
 

@@ -99,9 +99,9 @@ class ProductController extends Controller
             'max_stock' => $request->max_stock ?? 0,
             'tax_type' => $request->input('tax_type', 'inclusive'),
             'tax_rate' => $request->input('tax_rate', 16.00),
-            'sat_clave_prod_serv' => $request->input('sat_clave_prod_serv', '01010101'),
-            'sat_clave_unidad' => $request->input('sat_clave_unidad', 'H87'),
-            'sat_objeto_imp' => $request->input('sat_objeto_imp', '02'),
+            'sat_clave_prod_serv' => $request->input('sat_clave_prod_serv') ?: '01010101',
+            'sat_clave_unidad' => strtoupper($request->input('sat_clave_unidad') ?: 'H87'),
+            'sat_objeto_imp' => $request->input('sat_objeto_imp') ?: '02',
             'is_composite' => $request->boolean('is_composite'),
             'track_stock' => $request->boolean('track_stock', true),
         ]);
@@ -135,7 +135,7 @@ class ProductController extends Controller
             event: 'product.created',
             module: 'products',
             auditable: $product,
-            description: 'Produk baru dibuat.',
+            description: 'Producto nuevo creado.',
             after: $this->productAuditPayload($product->fresh())
         );
 
@@ -185,7 +185,7 @@ class ProductController extends Controller
             $this->validateComponentProducts($request, $product);
         } elseif ($product->is_composite && $product->components()->exists()) {
             return back()->withErrors([
-                'components' => 'Produk komposit harus memiliki minimal satu komponen.',
+                'components' => 'El producto compuesto debe tener al menos un componente.',
             ]);
         }
 
@@ -213,9 +213,9 @@ class ProductController extends Controller
                 'max_stock' => $request->max_stock ?? 0,
                 'tax_type' => $request->input('tax_type', 'inclusive'),
                 'tax_rate' => $request->input('tax_rate', 16.00),
-            'sat_clave_prod_serv' => $request->input('sat_clave_prod_serv', '01010101'),
-            'sat_clave_unidad' => $request->input('sat_clave_unidad', 'H87'),
-            'sat_objeto_imp' => $request->input('sat_objeto_imp', '02'),
+            'sat_clave_prod_serv' => $request->input('sat_clave_prod_serv') ?: '01010101',
+            'sat_clave_unidad' => strtoupper($request->input('sat_clave_unidad') ?: 'H87'),
+            'sat_objeto_imp' => $request->input('sat_objeto_imp') ?: '02',
                 'is_composite' => $request->boolean('is_composite'),
                 'track_stock' => $request->boolean('track_stock', true),
             ]);
@@ -246,9 +246,9 @@ class ProductController extends Controller
             'max_stock' => $request->max_stock ?? 0,
             'tax_type' => $request->input('tax_type', 'inclusive'),
             'tax_rate' => $request->input('tax_rate', 16.00),
-            'sat_clave_prod_serv' => $request->input('sat_clave_prod_serv', '01010101'),
-            'sat_clave_unidad' => $request->input('sat_clave_unidad', 'H87'),
-            'sat_objeto_imp' => $request->input('sat_objeto_imp', '02'),
+            'sat_clave_prod_serv' => $request->input('sat_clave_prod_serv') ?: '01010101',
+            'sat_clave_unidad' => strtoupper($request->input('sat_clave_unidad') ?: 'H87'),
+            'sat_objeto_imp' => $request->input('sat_objeto_imp') ?: '02',
             'is_composite' => $request->boolean('is_composite'),
             'track_stock' => $request->boolean('track_stock', true),
         ]);
@@ -289,7 +289,7 @@ class ProductController extends Controller
             event: 'product.deleted',
             module: 'products',
             auditable: $product,
-            description: 'Produk dihapus.',
+            description: 'Producto eliminado.',
             before: $before
         );
 
@@ -304,13 +304,13 @@ class ProductController extends Controller
             ->unique();
 
         if ($product && $componentIds->contains($product->id)) {
-            abort(422, 'Produk tidak bisa menjadi komponen dirinya sendiri.');
+            abort(422, 'Un producto no puede ser componente de sí mismo.');
         }
 
         $compositeCount = Product::whereIn('id', $componentIds)->where('is_composite', true)->count();
 
         if ($compositeCount > 0) {
-            abort(422, 'Komponen tidak boleh produk komposit lain.');
+            abort(422, 'Un componente no puede ser otro producto compuesto.');
         }
     }
 
@@ -371,7 +371,7 @@ class ProductController extends Controller
             event: 'product.updated',
             module: 'products',
             auditable: $product,
-            description: 'Data produk diperbarui.',
+            description: 'Datos del producto actualizados.',
             before: $before,
             after: $after
         );
@@ -384,7 +384,7 @@ class ProductController extends Controller
                 event: 'product.price_updated',
                 module: 'products',
                 auditable: $product,
-                description: 'Harga produk diperbarui.',
+                description: 'Precio del producto actualizado.',
                 before: [
                     'buy_price' => $before['buy_price'],
                     'sell_price' => $before['sell_price'],

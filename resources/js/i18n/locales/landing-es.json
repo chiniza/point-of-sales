@@ -31,7 +31,7 @@
         "linkLicense": "Licencia AGPL-3.0",
         "linkGithub": "GitHub",
         "linkBugs": "Reportar un error",
-        "linkPrs": "Pull requests",
+        "linkPrs": "Solicitudes de cambio (pull requests)",
         "linkReleases": "Últimas versiones",
         "copyright": "© {{year}} Dikasir — Creado por <a>Arya Dwi Putra</a>",
         "meta": "AGPL-3.0 · Autoalojado · Laravel + React"
@@ -42,7 +42,8 @@
         "titleAccent": "Gratis y de código abierto",
         "desc": "Dikasir es un punto de venta completo para tiendas, tienditas y negocios en crecimiento: existencia en varios almacenes, IVA, lealtad y CRM, puerta de enlace de WhatsApp y modo sin conexión. Autoalojado, así que los datos son 100% tuyos.",
         "ctaStar": "Dar estrella en GitHub",
-        "ctaDemo": "Probar la demo"
+        "ctaDemo": "Probar la demo",
+        "previewAlt": "Vista previa del punto de venta Dikasir"
     },
     "stats": {
         "stars": "Estrellas en GitHub",
@@ -348,7 +349,8 @@
                     ]
                 }
             ],
-            "moreItems": "+{{count}} más"
+            "moreItems": "+{{count}} más",
+            "screenshotAlt": "Captura de pantalla de {{title}}"
         },
         "docs": {
             "badge": "Documentación",

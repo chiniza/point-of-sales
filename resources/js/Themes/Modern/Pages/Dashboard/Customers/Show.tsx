@@ -98,7 +98,7 @@ export default function Show({
                         <div className="mt-2 flex items-center gap-2">
                             <Badge tone={customer.is_loyalty_member ? 'accent' : 'neutral'}>
                                 <IconCrown size={14} aria-hidden="true" />
-                                {customer.is_loyalty_member ? customer.loyalty_tier : 'non-member'}
+                                {customer.is_loyalty_member ? customer.loyalty_tier : t('customers.notMember')}
                             </Badge>
                         </div>
                         {customer.member_code && (
@@ -232,6 +232,13 @@ export default function Show({
                                     <p className="text-xs uppercase tracking-wide text-[var(--m-muted)]">{t('members.loyaltyTier')}</p>
                                     <p className="mt-1 font-semibold text-[var(--m-text)]">
                                         {customer.is_loyalty_member ? customer.loyalty_tier : t('customers.notMember')}
+                                    </p>
+                                </div>
+                                <div className="rounded-xl border border-[var(--m-border)] bg-[var(--m-surface-muted)] p-4">
+                                    <p className="text-xs uppercase tracking-wide text-[var(--m-muted)]">Lista de precios</p>
+                                    <p className="mt-1 font-semibold text-[var(--m-text)]">
+                                        {customer.price_list?.name || 'Sin lista (Menudeo)'}
+                                        {customer.price_list && !customer.price_list.is_active ? ' (inactiva)' : ''}
                                     </p>
                                 </div>
                                 <div className="rounded-xl border border-[var(--m-border)] bg-[var(--m-surface-muted)] p-4">

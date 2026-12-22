@@ -29,7 +29,7 @@ class DineOrderService
 
         if (! $shift) {
             throw ValidationException::withMessages([
-                'shift' => 'Tidak ada shift kasir aktif. Buka shift terlebih dahulu sebelum menerima pesanan.',
+                'shift' => 'No hay un turno de caja activo. Abre un turno antes de recibir pedidos.',
             ]);
         }
 
@@ -46,7 +46,7 @@ class DineOrderService
 
             if ($tableOutletId && $shiftOutletId && (int) $tableOutletId !== (int) $shiftOutletId) {
                 throw ValidationException::withMessages([
-                    'shift' => 'Shift kasir harus berada di outlet yang sama dengan meja.',
+                    'shift' => 'El turno de caja debe estar en la misma sucursal que la mesa.',
                 ]);
             }
 
@@ -91,8 +91,8 @@ class DineOrderService
         $order->update([
             'status' => DineOrder::STATUS_REJECTED,
             'notes' => $order->notes
-                ? "{$order->notes}\n[Penolakan: {$reason}]"
-                : "[Penolakan: {$reason}]",
+                ? "{$order->notes}\n[Rechazo: {$reason}]"
+                : "[Rechazo: {$reason}]",
         ]);
     }
 
@@ -115,7 +115,7 @@ class DineOrderService
 
                 if ($available < $componentQty) {
                     throw ValidationException::withMessages([
-                        'stock' => "Stok komponen {$component->title} tidak mencukupi (tersedia: {$available}).",
+                        'stock' => "Existencia del componente {$component->title} es insuficiente (disponible: {$available}).",
                     ]);
                 }
 
@@ -131,7 +131,7 @@ class DineOrderService
                     qty: $componentQty,
                     stockBefore: $available,
                     stockAfter: $available - $componentQty,
-                    notes: "Pesanan dine-in #{$order->id} (komponen komposit {$product->title})",
+                    notes: "Pedido en mesa #{$order->id} (componente compuesto {$product->title})",
                     userId: $userId,
                 );
             }
@@ -153,7 +153,7 @@ class DineOrderService
 
         if ($available < $baseQty) {
             throw ValidationException::withMessages([
-                'stock' => "Stok {$product->title} tidak mencukupi (tersedia: {$available}).",
+                'stock' => "Existencia {$product->title} es insuficiente (disponible: {$available}).",
             ]);
         }
 
@@ -169,7 +169,7 @@ class DineOrderService
             qty: $baseQty,
             stockBefore: $available,
             stockAfter: $available - $baseQty,
-            notes: "Pesanan dine-in #{$order->id}",
+            notes: "Pedido en mesa #{$order->id}",
             userId: $userId,
         );
 
@@ -193,7 +193,7 @@ class DineOrderService
 
         if ($covered < $baseQty) {
             throw ValidationException::withMessages([
-                'stock' => "Stok batch {$product->title} tidak mencukupi. Tersedia: {$covered}.",
+                'stock' => "Existencia del lote {$product->title} es insuficiente. Disponible: {$covered}.",
             ]);
         }
 

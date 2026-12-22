@@ -32,9 +32,9 @@ export default function Pagination({ links = [], perPage = 10 }: { links?: LinkI
     const total = numericLabels.length ? Math.max(...numericLabels) : '?';
 
     const isPrev = (item: LinkItem, index: number) =>
-        index === 0 || item.label.includes('Previous') || item.label.includes('Sebelumnya');
+        index === 0 || item.label.includes('Previous') || item.label.includes('Sebelumnya') || item.label.includes('Anterior');
     const isNext = (item: LinkItem, index: number) =>
-        index === links.length - 1 || item.label.includes('Next') || item.label.includes('Berikutnya');
+        index === links.length - 1 || item.label.includes('Next') || item.label.includes('Berikutnya') || item.label.includes('Siguiente');
 
     return (
         <nav

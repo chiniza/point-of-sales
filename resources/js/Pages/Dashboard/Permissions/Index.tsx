@@ -26,7 +26,7 @@ export default function Index() {
             <div className="mb-6">
                 <PageHeader
                     title={t("permissions.title")}
-                    description={`${permissions.total || permissions.data?.length || 0} hak akses terdaftar`}
+                    description={t("permissions.registeredCount", { count: permissions.total || permissions.data?.length || 0 })}
                 />
             </div>
 

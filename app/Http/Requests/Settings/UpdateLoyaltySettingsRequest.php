@@ -41,7 +41,7 @@ class UpdateLoyaltySettingsRequest extends FormRequest
                 || (int) $tiers['gold'] < (int) $tiers['silver']
                 || (int) $tiers['platinum'] < (int) $tiers['gold']
             ) {
-                $validator->errors()->add('tiers', 'Threshold tier harus berurutan dari Regular ke Platinum.');
+                $validator->errors()->add('tiers', 'Los umbrales de nivel deben estar en orden de Regular a Platino.');
             }
         });
     }

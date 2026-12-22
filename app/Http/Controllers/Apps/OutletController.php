@@ -41,11 +41,11 @@ class OutletController extends Controller
             event: 'outlet.created',
             module: 'outlets',
             auditable: $outlet,
-            description: 'Outlet baru dibuat.',
+            description: 'Sucursal nueva se creó.',
             after: $this->auditPayload($outlet->fresh()),
         );
 
-        return to_route('settings.outlets.index')->with('success', 'Outlet berhasil dibuat.');
+        return to_route('settings.outlets.index')->with('success', 'Sucursal se creó correctamente.');
     }
 
     public function update(UpdateOutletRequest $request, Outlet $outlet): RedirectResponse
@@ -59,7 +59,7 @@ class OutletController extends Controller
             : (bool) ($data['is_sales_enabled'] ?? $outlet->is_sales_enabled);
 
         if ((! $isActive || ! $isSalesEnabled) && $this->outletQuery->hasOpenShift($outlet)) {
-            return back()->with('error', 'Tutup semua shift aktif sebelum menonaktifkan outlet atau penjualan.');
+            return back()->with('error', 'Cierra todos los turnos activos antes de desactivar la sucursal o las ventas.');
         }
 
         $before = $this->auditPayload($outlet);
@@ -78,12 +78,12 @@ class OutletController extends Controller
             event: 'outlet.updated',
             module: 'outlets',
             auditable: $outlet,
-            description: 'Outlet diperbarui.',
+            description: 'Sucursal se actualizó.',
             before: $before,
             after: $this->auditPayload($outlet->fresh()),
         );
 
-        return back()->with('success', 'Outlet berhasil diperbarui.');
+        return back()->with('success', 'Sucursal se actualizó correctamente.');
     }
 
     public function destroy(Outlet $outlet): RedirectResponse
@@ -91,7 +91,7 @@ class OutletController extends Controller
         $this->outletQuery->ensureAccess(request()->user(), $outlet);
 
         if ($outlet->code === 'PUSAT' || $this->outletQuery->hasOperationalHistory($outlet)) {
-            return back()->with('error', 'Outlet yang sudah digunakan tidak dapat dihapus. Nonaktifkan outlet sebagai gantinya.');
+            return back()->with('error', 'Una sucursal ya usada no se puede eliminar. Desactívala en su lugar.');
         }
 
         $before = $this->auditPayload($outlet);
@@ -102,11 +102,11 @@ class OutletController extends Controller
             event: 'outlet.deleted',
             module: 'outlets',
             auditable: $outlet,
-            description: 'Outlet dihapus.',
+            description: 'Sucursal se eliminó.',
             before: $before,
         );
 
-        return back()->with('success', 'Outlet berhasil dihapus.');
+        return back()->with('success', 'Sucursal se eliminó correctamente.');
     }
 
     private function auditPayload(Outlet $outlet): array

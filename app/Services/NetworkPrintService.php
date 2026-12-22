@@ -59,7 +59,7 @@ class NetworkPrintService
         $port = $this->port($outlet);
 
         if (! $host || $port <= 0) {
-            throw new \RuntimeException('Printer jaringan belum dikonfigurasi (host/port kosong).');
+            throw new \RuntimeException('La impresora de red aún no está configurada (host/puerto vacío).');
         }
 
         $socket = @fsockopen($host, $port, $errno, $errstr, $timeout);
@@ -73,7 +73,7 @@ class NetworkPrintService
             ]);
 
             throw new \RuntimeException(
-                "Gagal terhubung ke printer {$host}:{$port} ({$errstr})."
+                "No se pudo conectar a la impresora {$host}:{$port} ({$errstr})."
             );
         }
 
@@ -90,7 +90,7 @@ class NetworkPrintService
             if ($result === false || $result === 0) {
                 fclose($socket);
 
-                throw new \RuntimeException("Gagal mengirim data ke printer {$host}:{$port}.");
+                throw new \RuntimeException("No se pudieron enviar los datos a la impresora {$host}:{$port}.");
             }
 
             $written += $result;

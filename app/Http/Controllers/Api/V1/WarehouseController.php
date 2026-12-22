@@ -53,7 +53,7 @@ class WarehouseController extends Controller
             'sort_order' => 0,
         ]);
 
-        return $this->created(new WarehouseResource($warehouse), 'Gudang berhasil dibuat');
+        return $this->created(new WarehouseResource($warehouse), 'Almacén se creó correctamente');
     }
 
     /**
@@ -78,12 +78,12 @@ class WarehouseController extends Controller
         if (array_key_exists('is_active', $validated)
             && ! $validated['is_active']
             && $this->outletAccessService->hasOpenShift($warehouse)) {
-            return $this->error('Tutup shift aktif sebelum menonaktifkan gudang.', 422);
+            return $this->error('Cierra el turno activo antes de desactivar el almacén.', 422);
         }
 
         $warehouse->update($validated);
 
-        return $this->ok(new WarehouseResource($warehouse), 'Gudang berhasil diperbarui');
+        return $this->ok(new WarehouseResource($warehouse), 'Almacén se actualizó correctamente');
     }
 
     /**
@@ -94,7 +94,7 @@ class WarehouseController extends Controller
         abort_unless($this->outletAccessService->canUseWarehouse($request->user(), $warehouse), 404);
 
         if ($this->outletAccessService->hasWarehouseHistory($warehouse)) {
-            return $this->error('Gudang yang memiliki histori operasional tidak bisa dihapus.', 422);
+            return $this->error('Un almacén con historial operativo no se puede eliminar.', 422);
         }
 
         $warehouse->delete();

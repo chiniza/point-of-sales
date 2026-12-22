@@ -51,7 +51,7 @@ class SyncController extends Controller
                     'transaction_id' => $existing->id,
                     'invoice' => $existing->invoice,
                 ], $existingFingerprint && $existingFingerprint !== $fingerprint ? [
-                    'reason' => 'UUID sudah dipakai dengan payload berbeda.',
+                    'reason' => 'El UUID ya se usó con datos diferentes.',
                 ] : []);
 
                 continue;
@@ -71,14 +71,14 @@ class SyncController extends Controller
         $user = $request->user();
 
         if (! $user) {
-            return ['status' => 'failed', 'reason' => 'Tidak terautentikasi.'];
+            return ['status' => 'failed', 'reason' => 'No autenticado.'];
         }
 
         try {
             $shift = $this->cashierShiftService->getActiveShiftForUser($user->id);
 
             if (! $shift) {
-                return ['status' => 'failed', 'reason' => 'Shift kasir belum dibuka. Transaksi offline tetap tersimpan di antrean.'];
+                return ['status' => 'failed', 'reason' => 'El turno de caja aún no se ha abierto. La transacción sin conexión sigue guardada en la cola.'];
             }
 
             $createdCartIds = [];
@@ -94,7 +94,7 @@ class SyncController extends Controller
                     && (! $voucher->expires_at || $voucher->expires_at->gte(now()));
 
                 if (! $voucherValid) {
-                    return ['status' => 'failed', 'reason' => 'Voucher tidak valid untuk transaksi ini.'];
+                    return ['status' => 'failed', 'reason' => 'El cupón no es válido para esta transacción.'];
                 }
             }
 
@@ -104,7 +104,7 @@ class SyncController extends Controller
                 if (! $product) {
                     $this->deleteCarts($createdCartIds);
 
-                    return ['status' => 'failed', 'reason' => "Produk #{$item['product_id']} tidak ditemukan."];
+                    return ['status' => 'failed', 'reason' => "Producto #{$item['product_id']} no se encontró."];
                 }
 
                 if ($product->is_composite) {
@@ -187,7 +187,7 @@ class SyncController extends Controller
                 if (! $existing) {
                     report($e);
 
-                    return ['status' => 'failed', 'reason' => 'Gagal sinkronisasi: transaksi tidak dapat diselesaikan.'];
+                    return ['status' => 'failed', 'reason' => 'La sincronización falló: la transacción no se puede completar.'];
                 }
 
                 return [
@@ -197,7 +197,7 @@ class SyncController extends Controller
                     'transaction_id' => $existing->id,
                     'invoice' => $existing->invoice,
                 ] + (($existing->sync_fingerprint && $existing->sync_fingerprint !== $fingerprint) ? [
-                    'reason' => 'UUID sudah dipakai dengan payload berbeda.',
+                    'reason' => 'El UUID ya se usó con datos diferentes.',
                 ] : []);
             }
 
@@ -216,7 +216,7 @@ class SyncController extends Controller
 
             $this->deleteCarts($createdCartIds);
 
-            return ['status' => 'failed', 'reason' => data_get($json, 'message', 'Checkout gagal.')];
+            return ['status' => 'failed', 'reason' => data_get($json, 'message', 'El pago falló.')];
         } catch (\Throwable $e) {
             report($e);
 

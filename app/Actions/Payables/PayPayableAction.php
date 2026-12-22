@@ -25,7 +25,7 @@ class PayPayableAction
 
             if ($data->amount > $payable->remaining) {
                 throw ValidationException::withMessages([
-                    'amount' => 'Nominal melebihi sisa hutang.',
+                    'amount' => 'El monto supera el saldo de la cuenta por pagar.',
                 ]);
             }
 
@@ -34,7 +34,7 @@ class PayPayableAction
                     BankAccount::active()->forOutlet($activeOutlet)
                         ->whereKey($data->bankAccountId)->exists(),
                     422,
-                    'Rekening bank tidak tersedia untuk outlet aktif.'
+                    'No hay una cuenta bancaria disponible para la sucursal activa.'
                 );
             }
 

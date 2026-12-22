@@ -158,7 +158,7 @@ export default function Create({ warehouses, products }) {
                                                 <Input
                                                     type="number"
                                                     min="1"
-                                                    aria-label={`Qty ${item.product_title}`}
+                                                    aria-label={t("common.a11y.qtyFor", { name: item.product_title })}
                                                     value={item.qty}
                                                     onChange={(e) => updateItem(index, e.target.value)}
                                                     className="h-10 w-20 text-right"

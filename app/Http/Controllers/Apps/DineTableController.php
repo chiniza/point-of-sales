@@ -102,7 +102,7 @@ class DineTableController extends Controller
 
         DiningTable::create($validated);
 
-        return back()->with('success', 'Meja berhasil ditambahkan.');
+        return back()->with('success', 'Mesa se agregó correctamente.');
     }
 
     public function update(SaveDineTableRequest $request, DiningTable $dineTable)
@@ -112,7 +112,7 @@ class DineTableController extends Controller
 
         $dineTable->update($validated);
 
-        return back()->with('success', 'Meja berhasil diperbarui.');
+        return back()->with('success', 'Mesa se actualizó correctamente.');
     }
 
     public function destroy(DiningTable $dineTable)
@@ -120,12 +120,12 @@ class DineTableController extends Controller
         abort_unless($this->dineTableQuery->ownsTable(request()->user(), $dineTable), 404);
 
         if ($dineTable->sessions()->exists()) {
-            return back()->with('error', 'Meja memiliki riwayat sesi dan tidak dapat dihapus.');
+            return back()->with('error', 'Mesa tiene historial de sesiones y no se puede eliminar.');
         }
 
         $dineTable->delete();
 
-        return back()->with('success', 'Meja berhasil dihapus.');
+        return back()->with('success', 'Mesa se eliminó correctamente.');
     }
 
     public function qr(DiningTable $dineTable)

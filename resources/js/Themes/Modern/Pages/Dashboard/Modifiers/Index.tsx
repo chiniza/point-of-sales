@@ -26,7 +26,7 @@ import { formatNumber } from '@/Utils/format';
 
 const formatDelta = (value) => {
     const amount = formatNumber(Math.abs(value));
-    return `${value >= 0 ? '+' : '-'}Rp${amount}`;
+    return `${value >= 0 ? '+' : '-'}$${amount}`;
 };
 
 export default function Index({ groups }) {

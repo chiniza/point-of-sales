@@ -37,7 +37,7 @@ class ReorderService
             return null;
         }
 
-        $data = ['notes' => 'Auto-generated from restock suggestion'];
+        $data = ['notes' => 'Generado automáticamente desde la sugerencia de reposición'];
         if ($warehouseId) {
             $data['warehouse_id'] = $warehouseId;
         }

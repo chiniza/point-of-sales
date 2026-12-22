@@ -76,7 +76,7 @@ class PurchaseOrderController extends Controller
 
         return redirect()
             ->route('purchase-orders.show', $order)
-            ->with('success', 'Purchase order berhasil dibuat.');
+            ->with('success', 'Orden de compra se creó correctamente.');
     }
 
     public function show(Request $request, PurchaseOrder $purchaseOrder)
@@ -102,27 +102,27 @@ class PurchaseOrderController extends Controller
     {
         $this->purchaseOrderQuery->ensureOrderAccess($request->user(), $purchaseOrder);
         if ($purchaseOrder->status !== DocumentStatus::Draft) {
-            return back()->with('error', 'Hanya PO dengan status draft yang bisa dipesan.');
+            return back()->with('error', 'Solo se pueden pedir órdenes de compra en estatus borrador.');
         }
 
         $this->purchaseOrderService->placeOrder($purchaseOrder);
 
         return redirect()
             ->route('purchase-orders.show', $purchaseOrder)
-            ->with('success', 'Purchase order berhasil dipesan.');
+            ->with('success', 'Orden de compra se pidió correctamente.');
     }
 
     public function cancel(Request $request, PurchaseOrder $purchaseOrder)
     {
         $this->purchaseOrderQuery->ensureOrderAccess($request->user(), $purchaseOrder);
         if (! in_array($purchaseOrder->status, [DocumentStatus::Draft, DocumentStatus::Ordered, DocumentStatus::PartialReceived], true)) {
-            return back()->with('error', 'PO tidak dapat dibatalkan.');
+            return back()->with('error', 'La orden de compra no se puede cancelar.');
         }
 
         $this->purchaseOrderService->cancelOrder($purchaseOrder);
 
         return redirect()
             ->route('purchase-orders.index')
-            ->with('success', 'Purchase order dibatalkan.');
+            ->with('success', 'Orden de compra se canceló.');
     }
 }

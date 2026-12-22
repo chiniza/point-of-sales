@@ -11,9 +11,8 @@ use Spatie\Permission\PermissionRegistrar;
 class RoleSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Ejecuta la siembra de la base de datos.
      */
-    // Refactor the RoleSeeder to improve readability and avoid repetitive code
     public function run(): void
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -72,7 +71,7 @@ class RoleSeeder extends Seeder
         $superAdminRole = Role::firstOrCreate(['name' => 'super-admin']);
         $superAdminRole->syncPermissions(Permission::all());
 
-        // Create cashier role with basic permissions for public registration
+        // Crea el rol de cajero con permisos básicos para el registro público
         $cashierRole = Role::firstOrCreate(['name' => 'cashier']);
         $cashierPermissions = Permission::whereIn('name', [
             'dashboard-access',
@@ -104,15 +103,16 @@ class RoleSeeder extends Seeder
     }
 
     /**
-     * Manager: full operational scope across assigned outlets, but no
-     * user/role/permission/outlet administration or gateway secrets.
+     * Gerente: alcance operativo completo en las sucursales asignadas, pero
+     * sin administración de usuarios/roles/permisos/sucursales ni secretos
+     * de la pasarela de pago.
      */
     private function createManagerRole(): void
     {
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'webhooks-%'] as $pattern) {
+            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'webhooks-%', 'commissions-%'] as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');

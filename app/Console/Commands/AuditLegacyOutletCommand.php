@@ -8,15 +8,15 @@ use Illuminate\Support\Facades\Schema;
 
 class AuditLegacyOutletCommand extends Command
 {
-    protected $signature = 'outlet:legacy-audit {--backfill : Fill only unambiguous stock mutation warehouse IDs}';
+    protected $signature = 'outlet:legacy-audit {--backfill : Completa solo los ID de almacén sin ambigüedad en movimientos de existencia}';
 
-    protected $description = 'Classify warehouse-less records without changing data';
+    protected $description = 'Clasifica los registros sin almacén sin cambiar los datos';
 
     public function handle(): int
     {
         $this->info($this->option('backfill')
-            ? 'Legacy outlet audit (backfill mode; only unambiguous stock mutations will change)'
-            : 'Legacy outlet audit (read-only; no backfill performed)');
+            ? 'Auditoría de sucursales heredadas (modo de relleno; solo cambiarán los movimientos de existencia sin ambigüedad)'
+            : 'Auditoría de sucursales heredadas (solo lectura; no se hizo relleno)');
 
         if ($this->option('backfill')) {
             $this->backfillStockMutations();
@@ -37,10 +37,10 @@ class AuditLegacyOutletCommand extends Command
             }
 
             $count = DB::table($table)->whereNull('warehouse_id')->count();
-            $this->line(sprintf('%-20s %d legacy rows', $table, $count));
+            $this->line(sprintf('%-20s %d filas heredadas', $table, $count));
         }
 
-        $this->line('Action: map only confirmed records, then run outlet:audit --strict.');
+        $this->line('Acción: asigna solo los registros confirmados y luego ejecuta outlet:audit --strict.');
 
         return self::SUCCESS;
     }
@@ -82,7 +82,7 @@ class AuditLegacyOutletCommand extends Command
                 $updated++;
             });
 
-        $this->line("Stock mutations backfilled: {$updated}");
-        $this->line("Stock mutations left ambiguous: {$ambiguous}");
+        $this->line("Movimientos de existencia completados: {$updated}");
+        $this->line("Movimientos de existencia ambiguos restantes: {$ambiguous}");
     }
 }

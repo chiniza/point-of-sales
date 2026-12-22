@@ -90,7 +90,7 @@ class KitchenTicketService
                     'kitchen.ticket_skipped',
                     'kitchen',
                     $item->product,
-                    'Item tidak memiliki station dapur.',
+                    'Artículo no tiene estación de cocina.',
                     null,
                     null,
                     [
@@ -167,7 +167,7 @@ class KitchenTicketService
                     'kitchen.ticket_skipped',
                     'kitchen',
                     $detail->product,
-                    'Item tidak memiliki station dapur.',
+                    'Artículo no tiene estación de cocina.',
                     null,
                     null,
                     [
@@ -344,7 +344,7 @@ class KitchenTicketService
             abort_unless($this->userCanAccessStation($user, $locked->station), 403);
 
             if ($locked->status !== KitchenTicketStatus::Ready) {
-                throw ValidationException::withMessages(['ticket' => 'Tiket hanya bisa dibersihkan setelah semua item siap.']);
+                throw ValidationException::withMessages(['ticket' => 'El ticket solo se puede limpiar cuando todos los artículos estén listos.']);
             }
 
             $locked->update(['status' => KitchenTicket::STATUS_CLOSED, 'closed_at' => now()]);
@@ -353,7 +353,7 @@ class KitchenTicketService
                 'kitchen.ticket_cleared',
                 'kitchen',
                 $locked,
-                'Tiket dapur dibersihkan.',
+                'Ticket de cocina se limpió.',
                 null,
                 ['status' => KitchenTicket::STATUS_CLOSED],
                 ['user_id' => $user->id],
@@ -399,7 +399,7 @@ class KitchenTicketService
                 'kitchen.ticket_item_cancelled',
                 'kitchen',
                 $ticketItem,
-                'Item dapur dibatalkan.',
+                'Artículo de cocina se canceló.',
                 null,
                 ['reason' => $reason],
                 ['user_id' => $userId, 'ticket_id' => $ticketItem->kitchen_ticket_id],
@@ -419,7 +419,7 @@ class KitchenTicketService
         ];
 
         if (! in_array($status, $allowed[$item->status->value] ?? [], true)) {
-            throw ValidationException::withMessages(['status' => 'Perubahan status item tidak valid.']);
+            throw ValidationException::withMessages(['status' => 'El cambio de estatus del artículo no es válido.']);
         }
 
         $attributes = ['status' => $status];
@@ -477,7 +477,7 @@ class KitchenTicketService
     private function assertTicketEditable(KitchenTicket $ticket): void
     {
         if (in_array($ticket->status, [KitchenTicketStatus::Closed, KitchenTicketStatus::Cancelled], true)) {
-            throw ValidationException::withMessages(['ticket' => 'Tiket sudah ditutup.']);
+            throw ValidationException::withMessages(['ticket' => 'Ticket ya está cerrado.']);
         }
     }
 

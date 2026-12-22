@@ -46,48 +46,48 @@
                 <div class="store-info">
                     <div class="store-name">{{ $store['name'] }}</div>
                     @if($store['address'])<div class="muted">{{ $store['address'] }}</div>@endif
-                    <div class="muted">{{ $store['phone'] ? 'Telp: '.$store['phone'].' • ' : '' }}{{ $store['email'] }}</div>
+                    <div class="muted">{{ $store['phone'] ? 'Tel: '.$store['phone'].' • ' : '' }}{{ $store['email'] }}</div>
                 </div>
             </div>
             <div class="doc">
-                <div class="badge">Nota Barang</div>
+                <div class="badge">Nota de crédito</div>
                 <div class="doc-number">{{ $receivable->invoice }}</div>
-                <div class="muted">Jatuh tempo: {{ $receivable->due_date ?? '-' }}</div>
+                <div class="muted">Vencimiento: {{ $receivable->due_date ?? '-' }}</div>
             </div>
         </div>
 
         <div class="section grid-2">
             <div>
-                <div class="section-title">Pelanggan</div>
-                <div style="font-weight:700; font-size:14px;">{{ $receivable->customer->name ?? 'Umum' }}</div>
+                <div class="section-title">Cliente</div>
+                <div style="font-weight:700; font-size:14px;">{{ $receivable->customer->name ?? 'Venta a Público' }}</div>
                 @if($receivable->customer?->phone)<div class="muted">{{ $receivable->customer->phone }}</div>@endif
             </div>
             <div class="grid-2" style="gap:10px;">
                 <div class="stat">
                     <div class="stat-label">Total</div>
-                    <div class="stat-value">{{ number_format($receivable->total,0,',','.') }}</div>
+                    <div class="stat-value">{{ number_format($receivable->total, 0, '.', ',') }}</div>
                 </div>
                 <div class="stat">
-                    <div class="stat-label">Terbayar</div>
-                    <div class="stat-value stat-positive">{{ number_format($receivable->paid,0,',','.') }}</div>
+                    <div class="stat-label">Pagado</div>
+                    <div class="stat-value stat-positive">{{ number_format($receivable->paid, 0, '.', ',') }}</div>
                 </div>
                 <div class="stat" style="grid-column: span 2;">
-                    <div class="stat-label">Sisa</div>
+                    <div class="stat-label">Saldo</div>
                     <div class="stat-value stat-warning">
-                        {{ number_format(max(0, $receivable->total - $receivable->paid),0,',','.') }}
+                        {{ number_format(max(0, $receivable->total - $receivable->paid),0,'.',',') }}
                     </div>
                 </div>
             </div>
         </div>
 
         <div class="section">
-            <div class="section-title">Riwayat Pembayaran</div>
+            <div class="section-title">Historial de pagos</div>
             <table>
                 <thead>
                     <tr>
-                        <th style="width:35%;">Tanggal</th>
-                        <th style="width:35%;">Metode</th>
-                        <th style="text-align:right;">Jumlah</th>
+                        <th style="width:35%;">Fecha</th>
+                        <th style="width:35%;">Método</th>
+                        <th style="text-align:right;">Monto</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -95,17 +95,17 @@
                     <tr>
                         <td>{{ \Carbon\Carbon::parse($pay->paid_at)->format('d M Y') }}</td>
                         <td>{{ strtoupper($pay->method ?? '-') }}</td>
-                        <td style="text-align:right;">{{ number_format($pay->amount,0,',','.') }}</td>
+                        <td style="text-align:right;">{{ number_format($pay->amount, 0, '.', ',') }}</td>
                     </tr>
                 @empty
-                    <tr><td colspan="3" style="color:#94a3b8; text-align:center;">Belum ada pembayaran</td></tr>
+                    <tr><td colspan="3" style="color:#94a3b8; text-align:center;">Sin pagos registrados</td></tr>
                 @endforelse
                 </tbody>
             </table>
         </div>
 
         <div class="footer">
-            <div class="muted" style="font-size:11px;">Dicetak pada {{ now()->format('d M Y') }}</div>
+            <div class="muted" style="font-size:11px;">Impreso el {{ now()->format('d M Y') }}</div>
             <div class="barcode" style="text-align:right;">
                 <img src="{{ $barcode }}" alt="barcode">
                 <div style="font-size:10px; text-align:right;">{{ $receivable->invoice }}</div>

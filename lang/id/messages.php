@@ -417,4 +417,10 @@ return [
         'integer' => 'Field :attribute harus berupa bilangan bulat.',
         'positive' => 'Field :attribute harus bernilai positif.',
     ],
+    'commissions' => [
+        'targets_saved' => 'Target penjual disimpan.',
+        'shares_must_sum_100' => 'Pembagian harus berjumlah 100%.',
+        'sale_saved' => 'Komisi penjualan disimpan.',
+        'rates_saved' => 'Persen komisi disimpan.',
+    ],
 ];

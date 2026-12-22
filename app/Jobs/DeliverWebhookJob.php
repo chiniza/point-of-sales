@@ -97,7 +97,7 @@ class DeliverWebhookJob implements ShouldQueue
             'attempts' => $attempts,
             'response_status' => $status,
             'response_body' => $status !== null ? $error : $delivery->response_body,
-            'last_error' => $error ?: 'Webhook request failed',
+            'last_error' => $error ?: 'La solicitud del webhook falló',
             'failed_at' => $exhausted ? now() : null,
         ]);
 

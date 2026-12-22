@@ -36,7 +36,7 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     center(data.store_name || "Dikasir");
     emphasize(false);
     if (data.store_address) center(data.store_address.slice(0, width));
-    if (data.store_phone) center(`Telp: ${data.store_phone}`);
+    if (data.store_phone) center(`Tel: ${data.store_phone}`);
     line();
     leftRight(`#${data.invoice}`, data.created_at || "");
     if (data.cashier) leftRight(i18n.t("common.labels.cashier"), data.cashier);
@@ -62,7 +62,7 @@ function buildReceiptBytes(data, paperSize = "80mm") {
     if (data.payment_method_label) leftRight(i18n.t("receipt.pay"), data.payment_method_label);
     if (data.cash_received != null) leftRight(i18n.t("transactions.paymentMethods.cash"), data.money(data.cash_received));
     if (data.change > 0) leftRight(i18n.t("receipt.change"), data.money(data.change));
-    if (data.note) bytes.push(...textBytes(`Cat: ${data.note.slice(0, width * 2)}\n`));
+    if (data.note) bytes.push(...textBytes(`Nota: ${data.note.slice(0, width * 2)}\n`));
     line();
     center(data.footer || i18n.t("receipt.thankYouExclaim"));
     bytes.push(...textBytes("\n\n"));

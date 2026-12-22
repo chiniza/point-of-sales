@@ -18,13 +18,34 @@ class Transaction extends Model
 
     protected static function booted(): void
     {
+        static::created(function ($transaction) {
+            if ($transaction->salesperson_id && $transaction->commissions()->doesntExist()) {
+                $transaction->commissions()->create([
+                    'user_id' => $transaction->salesperson_id,
+                    'share_percent' => 100,
+                    'commission_rate' => $transaction->commission_rate ?? 2.5,
+                    'commission_amount' => $transaction->commission_amount ?? 0,
+                ]);
+            }
+        });
+
         static::creating(function ($transaction) {
+            // Comisión de vendedor: por defecto el cajero en sesión; se guarda
+            // snapshot del % para que cambios futuros no alteren ventas pasadas.
+            $transaction->salesperson_id ??= $transaction->cashier_id;
+            if ($transaction->commission_rate === null && $transaction->salesperson_id) {
+                $transaction->commission_rate = User::whereKey($transaction->salesperson_id)->value('commission_rate') ?? 0;
+            }
+            if ($transaction->commission_amount === null) {
+                $transaction->commission_amount = round($transaction->commissionableBase() * ($transaction->commission_rate ?? 0) / 100, 2);
+            }
             $transaction->access_token = (string) Str::uuid();
         });
     }
 
     protected $fillable = [
         'cashier_id',
+        'salesperson_id',
         'cashier_shift_id',
         'warehouse_id',
         'customer_id',
@@ -43,6 +64,8 @@ class Transaction extends Model
         'shipping_cost',
         'courier',
         'grand_total',
+        'commission_rate',
+        'commission_amount',
         'payment_method',
         'payment_status',
         'payment_reference',
@@ -76,6 +99,8 @@ class Transaction extends Model
         'customer_voucher_discount' => 'integer',
         'shipping_cost' => 'integer',
         'grand_total' => 'integer',
+        'commission_rate' => 'decimal:2',
+        'commission_amount' => 'decimal:2',
         'bank_account_id' => 'integer',
         'tax_rate' => 'decimal:2',
         'tax_total' => 'integer',
@@ -83,6 +108,12 @@ class Transaction extends Model
         'payment_status' => PaymentStatus::class,
         'order_type' => OrderType::class,
     ];
+
+    /** Base comisionable: subtotal sin IVA (precios con IVA incluido; 0% = precio completo), sin envío. Descuentos ya vienen en grand_total. */
+    public function commissionableBase(): float
+    {
+        return max(0, (float) ($this->grand_total ?? 0) - (float) ($this->tax_total ?? 0) - (float) ($this->shipping_cost ?? 0));
+    }
 
     public function cfdiInvoice()
     {
@@ -117,6 +148,16 @@ class Transaction extends Model
     public function cashier()
     {
         return $this->belongsTo(User::class, 'cashier_id');
+    }
+
+    public function commissions()
+    {
+        return $this->hasMany(TransactionCommission::class);
+    }
+
+    public function salesperson()
+    {
+        return $this->belongsTo(User::class, 'salesperson_id');
     }
 
     public function cashierShift()

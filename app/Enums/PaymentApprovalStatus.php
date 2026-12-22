@@ -11,9 +11,9 @@ enum PaymentApprovalStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Approved => 'Disetujui',
-            self::Pending => 'Menunggu Persetujuan',
-            self::Denied => 'Ditolak',
+            self::Approved => 'Aprobado',
+            self::Pending => 'En espera de aprobación',
+            self::Denied => 'Rechazado',
         };
     }
 }

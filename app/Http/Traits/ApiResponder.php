@@ -16,7 +16,7 @@ trait ApiResponder
         return ApiResponse::success($data, $message, $status);
     }
 
-    protected function created(mixed $data = null, string $message = 'Berhasil dibuat'): JsonResponse
+    protected function created(mixed $data = null, string $message = 'Creado correctamente'): JsonResponse
     {
         return ApiResponse::created($data, $message);
     }
@@ -26,7 +26,7 @@ trait ApiResponder
         return ApiResponse::noContent();
     }
 
-    protected function error(string $message = 'Terjadi kesalahan', int $status = 400, mixed $errors = null): JsonResponse
+    protected function error(string $message = 'Ocurrió un error', int $status = 400, mixed $errors = null): JsonResponse
     {
         return ApiResponse::error($message, $status, $errors);
     }
@@ -36,22 +36,22 @@ trait ApiResponder
         return ApiResponse::paginated($paginator, $resource);
     }
 
-    protected function unauthorized(string $message = 'Unauthenticated'): JsonResponse
+    protected function unauthorized(string $message = 'No autenticado'): JsonResponse
     {
         return ApiResponse::unauthorized($message);
     }
 
-    protected function forbidden(string $message = 'Forbidden'): JsonResponse
+    protected function forbidden(string $message = 'Acceso denegado'): JsonResponse
     {
         return ApiResponse::forbidden($message);
     }
 
-    protected function notFound(string $message = 'Data tidak ditemukan'): JsonResponse
+    protected function notFound(string $message = 'Datos no encontrados'): JsonResponse
     {
         return ApiResponse::notFound($message);
     }
 
-    protected function validationError(mixed $errors, string $message = 'Validasi gagal'): JsonResponse
+    protected function validationError(mixed $errors, string $message = 'La validación falló'): JsonResponse
     {
         return ApiResponse::validationError($errors, $message);
     }

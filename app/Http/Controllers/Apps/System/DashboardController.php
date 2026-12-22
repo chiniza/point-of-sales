@@ -14,6 +14,7 @@ use App\Models\Transaction;
 use App\Models\TransactionDetail;
 use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
+use App\Services\SellerTargetService;
 use App\Support\Appearance\Appearance;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -70,12 +71,10 @@ class DashboardController extends Controller
             ', [$todayStart, $todayEnd])
             ->first();
 
-        // Monthly Target (from settings)
-        $monthlyTarget = Setting::getForOutlet(
-            'monthly_sales_target',
-            $outletAccessService->activeOutlet(request()),
-            0
-        );
+        // Metas mensuales por vendedor; la suma es solo referencia secundaria.
+        $sellerTargets = app(SellerTargetService::class)->progress(now(), $warehouseIds, $includeLegacy);
+        $monthlyTarget = collect($sellerTargets)->sum('target');
+        $currentMonthNetSales = collect($sellerTargets)->sum('sold');
 
         $revenueTrend = $scopeTransactions(Transaction::selectRaw('DATE(created_at) as date, SUM(grand_total) as total'))
             ->groupBy('date')
@@ -100,7 +99,7 @@ class DashboardController extends Controller
             ->get()
             ->map(function ($detail) {
                 return [
-                    'name' => $detail->product?->title ?? 'Produk terhapus',
+                    'name' => $detail->product?->title ?? 'Producto eliminado',
                     'sku' => $detail->product?->sku ?? '-',
                     'qty' => (int) $detail->qty,
                     'total' => (int) $detail->total,
@@ -189,7 +188,7 @@ class DashboardController extends Controller
             ->get()
             ->map(function ($row) {
                 return [
-                    'name' => $row->customer?->name ?? 'Pelanggan',
+                    'name' => $row->customer?->name ?? 'Cliente',
                     'orders' => (int) $row->orders,
                     'total' => (int) $row->total,
                 ];
@@ -204,7 +203,7 @@ class DashboardController extends Controller
             ->get()
             ->map(function ($row) {
                 return [
-                    'name' => $row->village_name ?? 'Lainnya',
+                    'name' => $row->village_name ?? 'Otros',
                     'orders' => (int) $row->orders,
                 ];
             });
@@ -249,7 +248,8 @@ class DashboardController extends Controller
             'todaySales' => (int) $aggregate->today_sales,
             'todayProfit' => (int) $profitAggregate->today_profit,
             'monthlyTarget' => (int) $monthlyTarget,
-            'currentMonthSales' => (int) $aggregate->current_month_sales,
+            'currentMonthSales' => (int) $currentMonthNetSales,
+            'sellerTargets' => $sellerTargets,
             'topProducts' => $topProducts,
             'lowStockProducts' => $lowStockProducts,
             'slowMovingProducts' => $slowMovingProducts,

@@ -49,6 +49,8 @@ class User extends Authenticatable
         'password',
         'avatar',
         'locale',
+        'commission_rate',
+        'monthly_sales_target',
         'completed_tours',
     ];
 
@@ -77,6 +79,8 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'commission_rate' => 'decimal:2',
+            'monthly_sales_target' => 'decimal:2',
             'completed_tours' => 'array',
         ];
     }

@@ -25,8 +25,8 @@ class UpdatePrinterSettingsRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'printer_host.required_if' => 'Host printer jaringan wajib diisi saat mode jaringan.',
-            'printer_port.required_if' => 'Port printer jaringan wajib diisi saat mode jaringan.',
+            'printer_host.required_if' => 'El host de la impresora de red debe completarse en modo red.',
+            'printer_port.required_if' => 'El puerto de la impresora de red debe completarse en modo red.',
         ];
     }
 }

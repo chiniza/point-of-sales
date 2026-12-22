@@ -43,7 +43,7 @@ class FinalizeStockOpnameAction
             event: 'stock.opname.finalized',
             module: 'stock',
             auditable: $stockOpname,
-            description: 'Stock opname difinalisasi.',
+            description: 'Inventario físico se finalizó.',
             before: ['status' => $beforeStatus?->value],
             after: ['status' => $stockOpname->status?->value],
             meta: $this->stockOpnameService->auditMeta($stockOpname),

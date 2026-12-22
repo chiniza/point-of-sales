@@ -62,7 +62,7 @@ class SalesReturnController extends Controller
         $transaction = $this->salesReturnQuery->resolveAccessibleTransaction($request->user(), $transaction->id);
 
         if (! $this->salesReturnQuery->transactionHasReturnableItems($transaction)) {
-            return to_route('transactions.history')->with('error', 'Seluruh item transaksi ini sudah habis diretur.');
+            return to_route('transactions.history')->with('error', 'Todos los artículos de esta transacción ya se devolvieron por completo.');
         }
 
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/SalesReturns/Create'), [
@@ -81,7 +81,7 @@ class SalesReturnController extends Controller
             $request->user(),
         );
 
-        return to_route('sales-returns.show', $salesReturn)->with('success', 'Draft retur penjualan berhasil dibuat.');
+        return to_route('sales-returns.show', $salesReturn)->with('success', 'Borrador de devolución de venta se creó correctamente.');
     }
 
     public function show(Request $request, SalesReturn $salesReturn): Response
@@ -107,7 +107,7 @@ class SalesReturnController extends Controller
             $request->user(),
         );
 
-        return back()->with('success', 'Draft retur penjualan berhasil diperbarui.');
+        return back()->with('success', 'Borrador de devolución de venta se actualizó correctamente.');
     }
 
     public function complete(Request $request, SalesReturn $salesReturn): RedirectResponse
@@ -117,6 +117,6 @@ class SalesReturnController extends Controller
         $salesReturn = $this->salesReturnQuery->resolveAccessibleSalesReturn($request->user(), $salesReturn->id);
         $this->completeSalesReturnAction->execute($salesReturn, $request->user());
 
-        return back()->with('success', 'Retur penjualan berhasil diselesaikan.');
+        return back()->with('success', 'Devolución de venta se completó correctamente.');
     }
 }

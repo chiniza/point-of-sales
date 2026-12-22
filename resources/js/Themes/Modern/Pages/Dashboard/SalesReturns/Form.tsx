@@ -420,8 +420,8 @@ export default function SalesReturnForm({
                                     label={t('salesReturns.selectedItems')}
                                     value={t('salesReturns.selectedProductCount', { count: summary.selectedItemsCount })}
                                 />
-                                <PreviewRow label={t('salesReturns.totalReturnQty')} value={`${summary.totalItems} item`} />
-                                <PreviewRow label={t('salesReturns.restocked')} value={`${summary.restockQty} item`} />
+                                <PreviewRow label={t('salesReturns.totalReturnQty')} value={t('salesReturns.itemCount', { count: summary.totalItems })} />
+                                <PreviewRow label={t('salesReturns.restocked')} value={t('salesReturns.itemCount', { count: summary.restockQty })} />
                                 <PreviewRow label={t('salesReturns.refund')} value={formatCurrency(summary.refundAmount)} />
                                 <PreviewRow label={t('salesReturns.storeBalance')} value={formatCurrency(summary.creditedAmount)} />
                                 {transaction.receivable && (

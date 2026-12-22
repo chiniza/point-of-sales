@@ -24,7 +24,7 @@ class PriceListService
 
     public function getApplicablePriceList(?Customer $customer, ?Outlet $outlet = null): ?PriceList
     {
-        $key = ($customer?->id ?? 'anon').'|'.($outlet?->id ?? 'any');
+        $key = ($customer?->id ?? 'anon').'|'.($customer?->price_list_id ?? 'sin-lista').'|'.($outlet?->id ?? 'any');
 
         if (! array_key_exists($key, $this->applicableListCache)) {
             $this->applicableListCache[$key] = $this->resolveApplicablePriceList($customer, $outlet);
@@ -35,6 +35,16 @@ class PriceListService
 
     private function resolveApplicablePriceList(?Customer $customer, ?Outlet $outlet = null): ?PriceList
     {
+        // Asignación directa al cliente: gana sobre scope/segmento.
+        // Si está inactiva o ya no existe, cae a la resolución por scope
+        // (Menudeo/base para Venta a Público y clientes sin lista).
+        if ($customer?->price_list_id) {
+            $direct = PriceList::active()->find($customer->price_list_id);
+            if ($direct) {
+                return $direct;
+            }
+        }
+
         $lists = PriceList::active()
             ->where(function ($query) use ($outlet) {
                 $query->whereNull('outlet_id');
@@ -48,7 +58,7 @@ class PriceListService
             if ($list->customer_scope === 'all') {
                 return $list;
             }
-            if ($list->customer_scope === 'walk_in') {
+            if ($list->customer_scope === 'walk_in' && ! $customer) {
                 return $list;
             }
             if ($list->customer_scope === 'registered' && $customer) {

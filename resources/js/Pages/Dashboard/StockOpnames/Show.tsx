@@ -272,7 +272,7 @@ export default function Show({
                             </Badge>
                         </span>
                     }
-                    description={`Dibuat oleh ${stockOpname.creator?.name || "-"} • ${formatDateTime(stockOpname.created_at, { dateStyle: "medium", timeStyle: "short" })}`}
+                    description={`${t("common.labels.createdByWithName", { name: stockOpname.creator?.name || "-" })} • ${formatDateTime(stockOpname.created_at, { dateStyle: "medium", timeStyle: "short" })}`}
                     actions={
                         isDraft && canFinalizeStockOpname && (
                             <Button
@@ -411,7 +411,7 @@ export default function Show({
                                                                 event.target.value
                                                             )
                                                         }
-                                                        aria-label={`Alasan penyesuaian ${item.product.title}`}
+                                                        aria-label={t("stock.opname.adjustmentReasonFor", { name: item.product.title })}
                                                         placeholder={
                                                             isDifferent
                                                                 ? t("stockOpnames.reasonRequired")

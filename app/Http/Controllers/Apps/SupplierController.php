@@ -39,11 +39,11 @@ class SupplierController extends Controller
             event: 'supplier.created',
             module: 'suppliers',
             auditable: $supplier,
-            description: 'Supplier baru dibuat.',
+            description: 'Proveedor nuevo se creó.',
             after: $this->auditPayload($supplier->fresh()),
         );
 
-        return back()->with('success', 'Supplier berhasil ditambahkan.');
+        return back()->with('success', 'Proveedor se agregó correctamente.');
     }
 
     public function update(SupplierRequest $request, Supplier $supplier)
@@ -58,18 +58,18 @@ class SupplierController extends Controller
             event: 'supplier.updated',
             module: 'suppliers',
             auditable: $supplier,
-            description: 'Data supplier diperbarui.',
+            description: 'Datos del proveedor se actualizaron.',
             before: $before,
             after: $this->auditPayload($supplier->fresh()),
         );
 
-        return back()->with('success', 'Supplier berhasil diperbarui.');
+        return back()->with('success', 'Proveedor se actualizó correctamente.');
     }
 
     public function destroy(Supplier $supplier)
     {
         if ($supplier->payables()->exists()) {
-            return back()->with('error', 'Supplier memiliki hutang, tidak dapat dihapus.');
+            return back()->with('error', 'El proveedor tiene cuentas por pagar; no se puede eliminar.');
         }
 
         $before = $this->auditPayload($supplier);
@@ -80,10 +80,10 @@ class SupplierController extends Controller
             event: 'supplier.deleted',
             module: 'suppliers',
             auditable: $supplier,
-            description: 'Supplier dihapus.',
+            description: 'Proveedor se eliminó.',
             before: $before,
         );
 
-        return back()->with('success', 'Supplier dihapus.');
+        return back()->with('success', 'Proveedor se eliminó.');
     }
 }

@@ -8,6 +8,7 @@ import Select from '@/Components/UI/Select';
 import Button from '@/Components/UI/Button';
 import {
     APPEARANCE_COLORS,
+    APPEARANCE_DENSITIES,
     APPEARANCE_FONTS,
     APPEARANCE_MODES,
     APPEARANCE_THEMES,
@@ -27,6 +28,7 @@ export default function Appearance({ appearance, appearanceThemes }) {
         mode: initial.mode,
         color: initial.color,
         font: initial.font,
+        density: initial.density,
     });
 
     const submit = (event) => {
@@ -85,6 +87,16 @@ export default function Appearance({ appearance, appearanceThemes }) {
                                 {APPEARANCE_FONTS.map((font) => (
                                     <option key={font} value={font}>
                                         {t(`appearance.fonts.${font}`)}
+                                    </option>
+                                ))}
+                            </Select>
+                        </Field>
+
+                        <Field label={t('appearance.density')} hint={t('appearance.densityHint')} error={errors.density}>
+                            <Select value={data.density} onChange={(event) => setData('density', event.target.value as typeof data.density)}>
+                                {APPEARANCE_DENSITIES.map((density) => (
+                                    <option key={density} value={density}>
+                                        {t(`appearance.densities.${density}`)}
                                     </option>
                                 ))}
                             </Select>

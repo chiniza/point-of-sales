@@ -9,13 +9,13 @@ class CrmSyncSegmentsCommand extends Command
 {
     protected $signature = 'crm:sync-segments';
 
-    protected $description = 'Refresh auto customer segment memberships';
+    protected $description = 'Actualiza las membresías de segmentos automáticos de clientes';
 
     public function handle(CustomerSegmentationService $segmentationService): int
     {
         $segmentationService->syncAutoSegments();
 
-        $this->info('CRM auto segments synced.');
+        $this->info('Segmentos automáticos de CRM sincronizados.');
 
         return self::SUCCESS;
     }

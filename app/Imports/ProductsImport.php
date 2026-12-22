@@ -14,31 +14,51 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
 {
     private int $rowCount = 0;
 
+    /** Encabezados en español (plantilla actual) y legacy en indonesio. */
+    private function val(array $row, string ...$keys): mixed
+    {
+        foreach ($keys as $key) {
+            if (isset($row[$key]) && $row[$key] !== '') {
+                return $row[$key];
+            }
+        }
+
+        return null;
+    }
+
     public function model(array $row)
     {
         $this->rowCount++;
-        $categoryName = trim($row['kategori'] ?? 'Umum');
+        $categoryName = trim((string) ($this->val($row, 'categoria', 'kategori') ?? 'General'));
         $category = Category::firstOrCreate(
             ['name' => $categoryName],
             ['description' => '', 'image' => 'default.png']
         );
 
-        $barcode = (string) ($row['barcode'] ?? '');
+        $barcode = (string) ($this->val($row, 'codigo_barras', 'barcode') ?? '');
+        $claveSat = preg_replace('/\D/', '', (string) ($this->val($row, 'clave_sat_producto_servicio', 'sat_clave_prod_serv') ?? ''));
+        $claveUnidad = strtoupper(trim((string) ($this->val($row, 'clave_sat_unidad', 'sat_clave_unidad') ?? '')));
+        $objetoImp = trim((string) ($this->val($row, 'objeto_impuesto_sat', 'sat_objeto_imp') ?? ''));
 
         return Product::updateOrCreate(
             ['barcode' => $barcode],
             [
-                'sku' => $row['sku'] ?? $barcode,
-                'title' => $row['nama'] ?? '',
-                'description' => $row['deskripsi'] ?? '',
+                'sku' => $this->val($row, 'sku') ?? $barcode,
+                'title' => $this->val($row, 'nombre', 'nama') ?? '',
+                'description' => $this->val($row, 'descripcion', 'deskripsi') ?? '',
                 'category_id' => $category->id,
-                'buy_price' => (int) ($row['harga_beli'] ?? 0),
-                'sell_price' => (int) ($row['harga_jual'] ?? 0),
-                'stock' => (int) ($row['stok'] ?? 0),
-                'min_stock' => (int) ($row['min_stok'] ?? 0),
-                'max_stock' => (int) ($row['max_stok'] ?? 0),
-                'tax_type' => $row['tipe_pajak'] ?? 'inclusive',
-                'tax_rate' => (float) ($row['tarif_pajak'] ?? 16.00),
+                'buy_price' => (int) ($this->val($row, 'precio_compra', 'harga_beli') ?? 0),
+                'sell_price' => (int) ($this->val($row, 'precio_venta', 'harga_jual') ?? 0),
+                'stock' => (int) ($this->val($row, 'existencia', 'stok') ?? 0),
+                'min_stock' => (int) ($this->val($row, 'existencia_minima', 'min_stok') ?? 0),
+                'max_stock' => (int) ($this->val($row, 'existencia_maxima', 'max_stok') ?? 0),
+                'tax_type' => $this->val($row, 'tipo_iva', 'tipe_pajak') ?? 'inclusive',
+                'tax_rate' => (float) ($this->val($row, 'tasa_iva', 'tarif_pajak') ?? 16.00),
+                // Sin clave en el archivo queda la genérica; el aviso de
+                // facturación impide timbrar así con PAC real.
+                'sat_clave_prod_serv' => $claveSat !== '' && strlen($claveSat) <= 8 ? str_pad($claveSat, 8, '0', STR_PAD_LEFT) : '01010101',
+                'sat_clave_unidad' => preg_match('/^[A-Z0-9]{2,3}$/', $claveUnidad) ? $claveUnidad : 'H87',
+                'sat_objeto_imp' => in_array($objetoImp, ['01', '02', '03', '04'], true) ? $objetoImp : '02',
             ]
         );
     }
@@ -46,19 +66,24 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
     public function rules(): array
     {
         return [
-            'barcode' => ['required'],
-            'nama' => ['required', 'string', 'max:255'],
-            'harga_beli' => ['nullable', 'numeric', 'min:0'],
-            'harga_jual' => ['nullable', 'numeric', 'min:0'],
+            'codigo_barras' => ['required_without:barcode'],
+            'barcode' => ['required_without:codigo_barras'],
+            'nombre' => ['required_without:nama', 'nullable', 'string', 'max:255'],
+            'nama' => ['required_without:nombre', 'nullable', 'string', 'max:255'],
+            'precio_compra' => ['nullable', 'numeric', 'min:0'],
+            'precio_venta' => ['nullable', 'numeric', 'min:0'],
+            'clave_sat_producto_servicio' => ['nullable', 'regex:/^\d{1,8}$/'],
+            'clave_sat_unidad' => ['nullable', 'regex:/^[A-Za-z0-9]{2,3}$/'],
+            'objeto_impuesto_sat' => ['nullable', 'in:01,02,03,04'],
         ];
     }
 
     public function customValidationMessages()
     {
         return [
-            'barcode.required' => 'Barcode wajib diisi.',
-            'barcode.unique' => 'Barcode sudah terdaftar.',
-            'nama.required' => 'Nama produk wajib diisi.',
+            'codigo_barras.required_without' => 'El código de barras es obligatorio.',
+            'nombre.required_without' => 'El nombre del producto es obligatorio.',
+            'clave_sat_producto_servicio.regex' => 'La clave SAT de producto/servicio debe tener 8 dígitos.',
         ];
     }
 

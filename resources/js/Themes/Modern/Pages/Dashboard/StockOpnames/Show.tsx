@@ -250,7 +250,7 @@ export default function Show({ stockOpname, availableProducts, productFilters })
                             <Badge tone={modernTone(status.tone)}>{status.label}</Badge>
                         </span>
                     }
-                    description={`Dibuat oleh ${stockOpname.creator?.name || '-'} • ${formatDateTime(stockOpname.created_at, { dateStyle: 'medium', timeStyle: 'short' })}`}
+                    description={`${t('common.labels.createdByWithName', { name: stockOpname.creator?.name || '-' })} • ${formatDateTime(stockOpname.created_at, { dateStyle: 'medium', timeStyle: 'short' })}`}
                     actions={
                         isDraft && canFinalizeStockOpname && (
                             <Button
@@ -362,7 +362,7 @@ export default function Show({ stockOpname, availableProducts, productFilters })
                                                         value={item.adjustment_reason || ''}
                                                         disabled={!canManageDraft}
                                                         onChange={(event) => setItemField(item.id, 'adjustment_reason', event.target.value)}
-                                                        aria-label={`Alasan penyesuaian ${item.product.title}`}
+                                                        aria-label={t('stock.opname.adjustmentReasonFor', { name: item.product.title })}
                                                         placeholder={
                                                             isDifferent
                                                                 ? t('stockOpnames.reasonRequired')

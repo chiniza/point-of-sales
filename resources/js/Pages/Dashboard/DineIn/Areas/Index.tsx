@@ -84,7 +84,7 @@ export default function Index({ areas }) {
             <PageHeader
                 className="mb-6"
                 title={t("dineIn.areasTitle")}
-                description={`${areas.length} area terdaftar`}
+                description={t("dineIn.areasRegistered", { count: areas.length })}
                 actions={
                     canCreate && (
                         <Button
@@ -140,7 +140,7 @@ export default function Index({ areas }) {
                                         <div className="flex gap-2 justify-end">
                                             {canUpdate && (
                                                 <IconButton
-                                                    label={`Edit ${area.name}`}
+                                                    label={t("common.a11y.editName", { name: area.name })}
                                                     variant="secondary"
                                                     className="text-warning-600 hover:bg-warning-200 dark:border-warning-800 dark:bg-warning-900/50 dark:text-warning-400"
                                                     onClick={() => openEdit(area)}

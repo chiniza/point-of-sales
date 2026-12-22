@@ -341,7 +341,7 @@ export default function Index({
                                             )}
                                             {canUpdate && (
                                                 <IconButton
-                                                    label={`Edit ${table.name}`}
+                                                    label={t('common.a11y.editName', { name: table.name })}
                                                     variant="secondary"
                                                     onClick={() => openEdit(table)}
                                                 >

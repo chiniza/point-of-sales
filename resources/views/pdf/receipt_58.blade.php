@@ -1,7 +1,7 @@
 @php
     $line = str_repeat('=', 32);
     $dash = str_repeat('-', 32);
-    $formatPrice = fn($v) => 'Rp ' . number_format($v ?? 0, 0, ',', '.');
+    $formatPrice = fn($v) => '$' . number_format($v ?? 0, 0, '.', ',');
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -20,7 +20,7 @@
     <div class="center section" style="margin-top:0;">
         <div class="bold" style="margin-bottom:2px;">{{ $store['name'] }}</div>
         @if($store['address'])<div>{{ $store['address'] }}</div>@endif
-        @if($store['phone'])<div>Telp: {{ $store['phone'] }}</div>@endif
+        @if($store['phone'])<div>Tel: {{ $store['phone'] }}</div>@endif
         @if($store['email'])<div>Email: {{ $store['email'] }}</div>@endif
         @if($store['website'])<div>{{ $store['website'] }}</div>@endif
     </div>
@@ -33,16 +33,16 @@
             <span>{{ $transaction->invoice }}</span>
         </div>
         <div style="display:flex; justify-content:space-between;">
-            <span>Tgl:</span>
+            <span>Fecha:</span>
             <span>{{ \Carbon\Carbon::parse($transaction->created_at)->format('d/m/Y H:i') }}</span>
         </div>
         <div style="display:flex; justify-content:space-between;">
-            <span>Kasir:</span>
+            <span>Cajero:</span>
             <span>{{ $transaction->cashier->name ?? '-' }}</span>
         </div>
         <div style="display:flex; justify-content:space-between;">
-            <span>Pelanggan:</span>
-            <span>{{ $transaction->customer->name ?? 'Umum' }}</span>
+            <span>Cliente:</span>
+            <span>{{ $transaction->customer->name ?? 'Venta a Público' }}</span>
         </div>
     </div>
 
@@ -55,15 +55,15 @@
                 $total = $item->price;
                 $unit = $item->unit_price ?: ($qty ? $total / $qty : $total);
             @endphp
-            <div style="font-weight:600;">{{ $item->product->title ?? 'Produk' }}</div>
+            <div style="font-weight:600;">{{ $item->product->title ?? 'Producto' }}</div>
             @foreach ($item->modifiers as $modifier)
                 <div style="font-size: 9px; padding-left: 6px;">
-                    + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}Rp{{ number_format(abs((int) $modifier->price_delta), 0, ',', '.') }})@endif
+                    + {{ $modifier->name }}@if ((int) $modifier->price_delta !== 0) ({{ (int) $modifier->price_delta > 0 ? '+' : '-' }}$ {{ number_format(abs((int) $modifier->price_delta), 0, '.', ',') }})@endif
                 </div>
             @endforeach
             @if ($item->note)
                 <div style="font-size: 9px; font-style: italic; padding-left: 6px;">
-                    Catatan: {{ $item->note }}
+                    Nota: {{ $item->note }}
                 </div>
             @endif
             @if($item->discount_total > 0 && ($item->pricing_group_label || $item->pricing_rule_name))
@@ -93,7 +93,7 @@
         $taxRate = $transaction->tax_rate ?? 0;
         $cash = $transaction->cash ?? 0;
         $change = $transaction->change ?? 0;
-        $paymentMethod = strtoupper($transaction->payment_method ?? 'TUNAI');
+        $paymentMethod = ['cash' => 'EFECTIVO', 'bank_transfer' => 'TRANSFERENCIA', 'qris' => 'QRIS', 'midtrans' => 'MIDTRANS', 'xendit' => 'XENDIT', 'split' => 'DIVIDIDO', 'pay_later' => 'CRÉDITO'][strtolower($transaction->payment_method ?? 'cash')] ?? strtoupper($transaction->payment_method);
     @endphp
 
     <div class="section">
@@ -109,25 +109,25 @@
         @endif
         @if($discount > 0)
             <div style="display:flex; justify-content:space-between;">
-                <span>Diskon Manual</span>
+                <span>Descuento manual</span>
                 <span>-{{ $formatPrice($discount) }}</span>
             </div>
         @endif
         @if($voucherDiscount > 0)
             <div style="display:flex; justify-content:space-between;">
-                <span>Voucher</span>
+                <span>Vale</span>
                 <span>-{{ $formatPrice($voucherDiscount) }}</span>
             </div>
         @endif
         @if($loyaltyDiscount > 0)
             <div style="display:flex; justify-content:space-between;">
-                <span>Redeem Poin</span>
+                <span>Puntos canjeados</span>
                 <span>-{{ $formatPrice($loyaltyDiscount) }}</span>
             </div>
         @endif
         @if($shipping > 0)
             <div style="display:flex; justify-content:space-between;">
-                <span>Ongkir</span>
+                <span>Envío</span>
                 <span>{{ $formatPrice($shipping) }}</span>
             </div>
         @endif
@@ -147,12 +147,12 @@
 
     <div class="section">
         <div style="display:flex; justify-content:space-between;">
-            <span>Bayar ({{ $paymentMethod }})</span>
+            <span>Pago ({{ $paymentMethod }})</span>
             <span>{{ $formatPrice($cash) }}</span>
         </div>
         @if($change > 0)
             <div style="display:flex; justify-content:space-between; font-weight:700;">
-                <span>Kembali</span>
+                <span>Cambio</span>
                 <span>{{ $formatPrice($change) }}</span>
             </div>
         @endif
@@ -165,7 +165,7 @@
             <img src="{{ $barcode }}" alt="barcode">
         </div>
         <div style="font-size:10px;">{{ $transaction->invoice }}</div>
-        <div>Terima kasih!</div>
+        <div>¡Gracias por su compra!</div>
     </div>
 </body>
 </html>

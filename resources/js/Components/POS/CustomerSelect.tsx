@@ -114,7 +114,7 @@ export default function CustomerSelect({
                 router.reload({ only: ["customers"] });
             }
         } catch (error) {
-            console.error("Upgrade member error:", error);
+            console.error("Error al mejorar la membresía:", error);
         }
     };
 

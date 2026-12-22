@@ -117,7 +117,7 @@ export default function SettleBillModal({
 
     return (
         <>
-            <Modal open={show} onClose={onClose} title={`Bayar Bill ${bill?.sequence ?? ""}`} size="lg">
+            <Modal open={show} onClose={onClose} title={t("dineIn.payBill", { sequence: bill?.sequence ?? "" })} size="lg">
                 <div className="space-y-4">
                     <div className="rounded-xl bg-slate-50 p-3 text-sm dark:bg-slate-800">
                         <div className="flex justify-between">
@@ -154,7 +154,7 @@ export default function SettleBillModal({
 
                     {customer?.is_loyalty_member && (
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <Field label={`Poin (${customer.loyalty_points ?? 0})`}>
+                            <Field label={`${t("common.labels.points")} (${customer.loyalty_points ?? 0})`}>
                                 <Input
                                     type="number"
                                     min="0"

@@ -51,7 +51,7 @@ class PriceListController extends Controller
 
         PriceList::create($validated);
 
-        return back()->with('success', 'Price list berhasil dibuat.');
+        return back()->with('success', 'Lista de precios se creó correctamente.');
     }
 
     public function update(UpdatePriceListRequest $request, PriceList $priceList)
@@ -61,7 +61,7 @@ class PriceListController extends Controller
 
         $priceList->update($validated);
 
-        return back()->with('success', 'Price list diperbarui.');
+        return back()->with('success', 'Lista de precios se actualizó.');
     }
 
     public function destroy(PriceList $priceList)
@@ -69,7 +69,7 @@ class PriceListController extends Controller
         abort_unless($this->priceListQuery->canUse(request()->user(), $priceList), 404);
         $priceList->delete();
 
-        return back()->with('success', 'Price list dihapus.');
+        return back()->with('success', 'Lista de precios se eliminó.');
     }
 
     public function updateItem(UpdatePriceListItemRequest $request, PriceList $priceList)
@@ -82,7 +82,7 @@ class PriceListController extends Controller
             ['price' => $validated['price']]
         );
 
-        return back()->with('success', 'Harga produk diperbarui.');
+        return back()->with('success', 'Precio del producto se actualizó.');
     }
 
     public function destroyItem(PriceList $priceList, $productId)
@@ -90,6 +90,6 @@ class PriceListController extends Controller
         abort_unless($this->priceListQuery->canUse(request()->user(), $priceList), 404);
         $priceList->items()->where('product_id', $productId)->delete();
 
-        return back()->with('success', 'Item dihapus dari price list.');
+        return back()->with('success', 'Artículo eliminado de la lista de precios.');
     }
 }

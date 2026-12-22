@@ -268,7 +268,7 @@ export default function DineMenu({ table, categories, products, selfOrderEnabled
                                             </p>
                                         )}
                                         <p className="text-xs text-slate-500">
-                                            Rp{formatNumber(priceForLine(item) / item.qty)} × {item.qty}
+                                            ${formatNumber(priceForLine(item) / item.qty)} × {item.qty}
                                         </p>
                                     </div>
                                     <div className="flex items-center gap-2">

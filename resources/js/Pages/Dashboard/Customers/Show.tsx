@@ -98,7 +98,7 @@ export default function Show({
                                 <IconCrown size={14} />
                                 {customer.is_loyalty_member
                                     ? customer.loyalty_tier
-                                    : "non-member"}
+                                    : t("customers.notMember")}
                             </span>
                         </div>
                         {customer.member_code && (
@@ -309,6 +309,13 @@ export default function Show({
                                         {customer.is_loyalty_member
                                             ? customer.loyalty_tier
                                             : t("customers.notMember")}
+                                    </p>
+                                </div>
+                                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">
+                                    <p className="text-xs uppercase tracking-wide text-slate-500">Lista de precios</p>
+                                    <p className="mt-1 font-semibold text-slate-900 dark:text-white">
+                                        {customer.price_list?.name || "Sin lista (Menudeo)"}
+                                        {customer.price_list && !customer.price_list.is_active ? " (inactiva)" : ""}
                                     </p>
                                 </div>
                                 <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 dark:border-slate-700 dark:bg-slate-800">

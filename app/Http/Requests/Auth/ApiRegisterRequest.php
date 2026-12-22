@@ -16,7 +16,7 @@ class ApiRegisterRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (! config('security.auth.public_registration', false)) {
-            throw new HttpResponseException(ApiResponse::forbidden('Pendaftaran publik sedang ditutup.'));
+            throw new HttpResponseException(ApiResponse::forbidden('El registro público está cerrado.'));
         }
     }
 

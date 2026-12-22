@@ -64,7 +64,7 @@ class ModifierService
         foreach ($selectedIds as $id) {
             if (! $allowed->has($id)) {
                 throw ValidationException::withMessages([
-                    'modifier_ids' => "Modifier tidak valid untuk produk {$product->title}.",
+                    'modifier_ids' => "Modificador no válido para el producto {$product->title}.",
                 ]);
             }
         }
@@ -76,13 +76,13 @@ class ModifierService
 
             if ($count < $min) {
                 throw ValidationException::withMessages([
-                    'modifier_ids' => "Pilih minimal {$min} opsi untuk {$group->name}.",
+                    'modifier_ids' => "Elige al menos {$min} opciones para {$group->name}.",
                 ]);
             }
 
             if ($max !== null && $count > $max) {
                 throw ValidationException::withMessages([
-                    'modifier_ids' => "Maksimal {$max} opsi untuk {$group->name}.",
+                    'modifier_ids' => "Máximo {$max} opciones para {$group->name}.",
                 ]);
             }
         }

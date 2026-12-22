@@ -132,7 +132,7 @@ export default function PriceLists({ priceLists }) {
                                         <IconEye size={18} aria-hidden="true" />
                                     </Link>
                                     <IconButton
-                                        label={`Edit ${priceList.name}`}
+                                        label={t('common.a11y.editName', { name: priceList.name })}
                                         variant="ghost"
                                         size="sm"
                                         onClick={() => openEdit(priceList)}

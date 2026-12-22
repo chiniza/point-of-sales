@@ -46,7 +46,7 @@ export default function Form({ mode = "create", segment = null }) {
     };
     return (
         <>
-            <Head title={isEdit ? "Edit Segment Customer" : "Buat Segment Customer"} />
+            <Head title={isEdit ? t("segments.editSegment") : t("segments.createSegment")} />
 
             <div className="w-full">
                 <div className="mb-6">
@@ -57,7 +57,7 @@ export default function Form({ mode = "create", segment = null }) {
                         <IconArrowLeft size={18} />{t("segments.back")}
                     </Link>
                     <PageHeader
-                        title={isEdit ? "Edit Segment Customer" : "Buat Segment Customer"}
+                        title={isEdit ? t("segments.editSegment") : t("segments.createSegment")}
                         description={t("segments.formDescription")}
                     />
                 </div>

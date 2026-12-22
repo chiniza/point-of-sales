@@ -47,7 +47,7 @@ class AppServiceProvider extends ServiceProvider
         $issues = ProductionSecurityBaseline::issues();
 
         if ($issues !== []) {
-            Log::warning('Production security baseline check failed.', [
+            Log::warning('La verificación de seguridad de producción falló.', [
                 'issues' => $issues,
             ]);
         }

@@ -251,7 +251,7 @@ export default function Webhooks({ endpoints = [], deliveries = [], events = [] 
                                             )}
                                             {canUpdate && (
                                                 <IconButton
-                                                    label={`Edit ${endpoint.name}`}
+                                                    label={t("common.a11y.editName", { name: endpoint.name })}
                                                     variant="ghost"
                                                     onClick={() => openEdit(endpoint)}
                                                 >

@@ -1,82 +1,34 @@
-import DashboardLayout from '@/Themes/Modern/Layouts/DashboardLayout';
-import { useTranslation } from 'react-i18next';
-import { Head, useForm } from '@inertiajs/react';
-import Button from '@/Themes/Modern/Components/UI/Button';
-import Card from '@/Themes/Modern/Components/UI/Card';
-import PageHeader from '@/Themes/Modern/Components/UI/PageHeader';
-import { Field, Input } from '@/Themes/Modern/Components/UI/Field';
-import toast from 'react-hot-toast';
-import { IconTarget, IconDeviceFloppy } from '@tabler/icons-react';
-import { formatCurrency } from '@/Utils/format';
+import DashboardLayout from "@/Themes/Modern/Layouts/DashboardLayout";
+import { useTranslation } from "react-i18next";
+import { Head, useForm } from "@inertiajs/react";
+import Button from "@/Themes/Modern/Components/UI/Button";
+import { Input } from "@/Themes/Modern/Components/UI/Field";
+import PageHeader from "@/Themes/Modern/Components/UI/PageHeader";
+import toast from "react-hot-toast";
+import { formatCurrency } from "@/Utils/format";
 
-export default function Target({ settings }) {
+export default function Target({ sellers = [] }) {
     const { t } = useTranslation();
-    const { data, setData, post, processing, errors } = useForm({
-        monthly_sales_target: settings?.monthly_sales_target || '',
-    });
-
-    const submit = (event) => {
-        event.preventDefault();
-
-        post(route('settings.target.update'), {
-            preserveScroll: true,
-            onSuccess: () => toast.success(t('settings.target.saved')),
-            onError: () => toast.error(t('settings.target.saveFailed')),
-        });
-    };
-
-    return (
-        <>
-            <Head title={t('settings.target.title')} />
-
-            <div className="max-w-3xl space-y-6">
-                <PageHeader title={t('settings.target.title')} description={t('settings.target.subtitle')} />
-
-                <Card bodyClassName="p-6">
-                    <form onSubmit={submit} className="space-y-6">
-                        <div className="flex items-start gap-4">
-                            <div className="rounded-xl bg-[var(--m-accent-soft)] p-3">
-                                <IconTarget size={24} className="text-[var(--m-accent)]" aria-hidden="true" />
-                            </div>
-                            <div className="flex-1">
-                                <Field
-                                    label={t('settings.target.monthlyTargetLabel')}
-                                    error={errors.monthly_sales_target}
-                                >
-                                    <Input
-                                        type="number"
-                                        value={data.monthly_sales_target}
-                                        onChange={(event) => setData('monthly_sales_target', event.target.value)}
-                                        placeholder={t('settings.target.placeholder')}
-                                        className="h-12"
-                                    />
-                                </Field>
-                                {Number(data.monthly_sales_target) > 0 && (
-                                    <p className="mt-2 text-sm text-[var(--m-muted)]">
-                                        {t('settings.target.targetColon')}{' '}
-                                        {formatCurrency(data.monthly_sales_target)}
-                                    </p>
-                                )}
-                            </div>
-                        </div>
-
-                        <div className="flex justify-end border-t border-[var(--m-border)] pt-4">
-                            <Button type="submit" loading={processing}>
-                                <IconDeviceFloppy size={18} aria-hidden="true" />
-                                {processing ? t('common.buttons.saving') : t('settings.genericSaveTarget')}
-                            </Button>
-                        </div>
-                    </form>
-                </Card>
-
-                <div className="rounded-xl border border-[var(--m-accent)]/20 bg-[var(--m-accent-soft)]/40 p-4">
-                    <p className="text-sm text-[var(--m-text)]">
-                        <strong>{t('settings.target.tipLabel')}</strong> {t('settings.target.progressHint')}
-                    </p>
-                </div>
-            </div>
-        </>
-    );
+    const form = useForm({ targets: sellers.map((s) => ({ id: s.id, monthly_sales_target: s.target })) });
+    const submit = (e) => { e.preventDefault(); form.post(route("settings.target.update"), {
+        preserveScroll: true,
+        onSuccess: () => toast.success(t("settings.target.saved")),
+        onError: () => toast.error(t("settings.target.saveFailed")),
+    }); };
+    return (<><Head title={t("settings.target.title")} />
+        <div className="space-y-6">
+            <PageHeader title={t("settings.target.title")} description={t("settings.target.subtitle")} />
+            <form onSubmit={submit} className="space-y-3 rounded-xl border bg-white p-6 dark:bg-slate-900">
+                {sellers.map((s, i) => (
+                    <div key={s.id} className="flex flex-wrap items-center gap-3 border-b pb-3">
+                        <span className="w-48 font-medium">{s.name}</span>
+                        <Input type="number" min="0" className="w-40" value={form.data.targets[i]?.monthly_sales_target ?? 0}
+                            onChange={(e) => { const targets = [...form.data.targets]; targets[i] = { id: s.id, monthly_sales_target: e.target.value }; form.setData("targets", targets); }} />
+                        <span className="text-sm text-slate-500">{t("settings.target.currentProgress")}: {formatCurrency(s.sold)} / {formatCurrency(s.target)} ({s.percent}%)</span>
+                    </div>))}
+                <Button type="submit" disabled={form.processing}>{t("settings.genericSaveTarget")}</Button>
+            </form>
+            <p className="text-sm text-slate-500">{t("settings.target.progressHint")}</p>
+        </div></>);
 }
-
 Target.layout = (page) => <DashboardLayout children={page} />;

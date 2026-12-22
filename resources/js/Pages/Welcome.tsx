@@ -166,7 +166,7 @@ export default function Welcome() {
                             </div>
                             <img
                                 src="/media/revamp-pos.png"
-                                alt="Preview POS Dikasir"
+                                alt={t("hero.previewAlt")}
                                 className="w-full"
                                 loading="lazy"
                             />

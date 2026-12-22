@@ -51,7 +51,7 @@ class StockTransferController extends Controller
 
         $transfer = $this->stockTransferService->createDraft($data, $data['items'], $request->user()->id);
 
-        return $this->created($this->stockTransferQuery->transferDetail($transfer), 'Transfer stok berhasil dibuat.');
+        return $this->created($this->stockTransferQuery->transferDetail($transfer), 'Traspaso de existencia se creó correctamente.');
     }
 
     /**
@@ -75,7 +75,7 @@ class StockTransferController extends Controller
 
         $this->stockTransferService->send($stockTransfer, $request->user()->id);
 
-        return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Transfer stok berhasil dikirim.');
+        return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Traspaso de existencia se envió correctamente.');
     }
 
     /**
@@ -88,7 +88,7 @@ class StockTransferController extends Controller
 
         $this->stockTransferService->receive($stockTransfer, $request->user()->id);
 
-        return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Transfer stok berhasil diterima.');
+        return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Traspaso de existencia se recibió correctamente.');
     }
 
     /**
@@ -101,6 +101,6 @@ class StockTransferController extends Controller
 
         $this->stockTransferService->cancel($stockTransfer, $request->user()->id);
 
-        return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Transfer stok dibatalkan.');
+        return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Traspaso de existencia se canceló.');
     }
 }

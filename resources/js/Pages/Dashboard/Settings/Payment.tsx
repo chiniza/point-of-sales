@@ -143,7 +143,7 @@ export default function Payment({
                                 >
                                     {gw.label}
                                     {!isGatewaySelectable(gw.value) &&
-                                        " (nonaktif)"}
+                                        ` (${t("settings.payment.inactiveSuffix")})`}
                                 </option>
                             ))}
                         </Select>
@@ -154,7 +154,7 @@ export default function Payment({
                 <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-6">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-300 flex items-center gap-2">
-                            🏦 Transfer Bank
+                            🏦 {t("settings.payment.bankTransferTitle")}
                         </h3>
                         <Switch
                             checked={data.bank_transfer_enabled}

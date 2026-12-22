@@ -20,27 +20,27 @@ class ThermalPrintService
 
         $lines = [];
         $lines[] = '';
-        $lines[] = $this->center(strtoupper($storeName ?? 'TOKO ANDA'), $maxWidth);
+        $lines[] = $this->center(strtoupper($storeName ?? 'TU TIENDA'), $maxWidth);
         if ($storeAddress) {
             $lines[] = $this->center($storeAddress, $maxWidth);
         }
         if ($storePhone) {
-            $lines[] = $this->center('Telp: '.$storePhone, $maxWidth);
+            $lines[] = $this->center('Tel: '.$storePhone, $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->left('No: '.($transaction->invoice ?? ''), $maxWidth);
-        $lines[] = $this->left('Tgl: '.($transaction->created_at?->format('d/m/Y H:i') ?? ''), $maxWidth);
-        $lines[] = $this->left('Kasir: '.($transaction->cashier?->name ?? '-'), $maxWidth);
-        $lines[] = $this->left('Pelanggan: '.($transaction->customer?->name ?? 'Umum'), $maxWidth);
+        $lines[] = $this->left('Folio: '.($transaction->invoice ?? ''), $maxWidth);
+        $lines[] = $this->left('Fecha: '.($transaction->created_at?->format('d/m/Y H:i') ?? ''), $maxWidth);
+        $lines[] = $this->left('Cajero: '.($transaction->cashier?->name ?? '-'), $maxWidth);
+        $lines[] = $this->left('Cliente: '.($transaction->customer?->name ?? 'Venta a Público'), $maxWidth);
         if ($transaction->order_type instanceof OrderType) {
-            $lines[] = $this->left('Tipe: '.$transaction->order_type->label(), $maxWidth);
+            $lines[] = $this->left('Tipo: '.$transaction->order_type->label(), $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
 
         $transaction->loadMissing(['details.product', 'details.modifiers']);
 
         foreach ($transaction->details as $detail) {
-            $title = mb_substr($detail->product?->title ?? 'Produk', 0, $maxWidth - 10);
+            $title = mb_substr($detail->product?->title ?? 'Producto', 0, $maxWidth - 10);
             $linePrice = number_format((int) $detail->price, 0, '.', ',');
             $lineTotal = "{$detail->qty}x @ ".number_format((int) ($detail->unit_price ?: $detail->price / max(1, $detail->qty)), 0, '.', ',');
             $lines[] = $this->left($title, $maxWidth);
@@ -55,7 +55,7 @@ class ThermalPrintService
             }
 
             if ($detail->note) {
-                $lines[] = $this->left('  Catatan: '.mb_substr($detail->note, 0, $maxWidth - 12), $maxWidth);
+                $lines[] = $this->left('  Nota: '.mb_substr($detail->note, 0, $maxWidth - 12), $maxWidth);
             }
 
             $lines[] = $this->leftRight($lineTotal, $linePrice, $maxWidth);
@@ -65,13 +65,13 @@ class ThermalPrintService
         $subtotal = ($transaction->grand_total ?? 0) + ($transaction->discount ?? 0) - ($transaction->shipping_cost ?? 0) - ($transaction->tax_total ?? 0);
         $lines[] = $this->leftRight('Subtotal', number_format($subtotal, 0, '.', ','), $maxWidth);
         if (($transaction->discount ?? 0) > 0) {
-            $lines[] = $this->leftRight('Diskon', '-'.number_format((int) $transaction->discount, 0, '.', ','), $maxWidth);
+            $lines[] = $this->leftRight('Descuento', '-'.number_format((int) $transaction->discount, 0, '.', ','), $maxWidth);
         }
         if (($transaction->tax_total ?? 0) > 0) {
             $lines[] = $this->leftRight('IVA incluido', number_format((int) $transaction->tax_total, 0, '.', ','), $maxWidth);
         }
         if (($transaction->shipping_cost ?? 0) > 0) {
-            $lines[] = $this->leftRight('Ongkir', number_format((int) $transaction->shipping_cost, 0, '.', ','), $maxWidth);
+            $lines[] = $this->leftRight('Envío', number_format((int) $transaction->shipping_cost, 0, '.', ','), $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
         $lines[] = $this->leftRight('TOTAL', number_format((int) $transaction->grand_total, 0, '.', ','), $maxWidth);
@@ -83,8 +83,8 @@ class ThermalPrintService
         if ($tenders->isNotEmpty()) {
             foreach ($tenders as $tender) {
                 $label = match ($tender->method) {
-                    'cash' => 'Tunai',
-                    'bank_transfer' => 'Transfer Bank',
+                    'cash' => 'Efectivo',
+                    'bank_transfer' => 'Transferencia',
                     'midtrans' => 'Midtrans',
                     'xendit' => 'Xendit',
                     'qris' => 'QRIS',
@@ -92,25 +92,25 @@ class ThermalPrintService
                 };
                 $lines[] = $this->leftRight($label, number_format((int) $tender->amount, 0, '.', ','), $maxWidth);
                 if ($tender->method === 'cash' && $tender->change > 0) {
-                    $lines[] = $this->leftRight('Kembali', number_format((int) $tender->change, 0, '.', ','), $maxWidth);
+                    $lines[] = $this->leftRight('Cambio', number_format((int) $tender->change, 0, '.', ','), $maxWidth);
                 }
             }
         } elseif ($transaction->payment_method === 'cash' && $transaction->cash > 0) {
-            $lines[] = $this->leftRight('Tunai', number_format((int) $transaction->cash, 0, '.', ','), $maxWidth);
+            $lines[] = $this->leftRight('Efectivo', number_format((int) $transaction->cash, 0, '.', ','), $maxWidth);
             if (($transaction->change ?? 0) > 0) {
-                $lines[] = $this->leftRight('Kembali', number_format((int) $transaction->change, 0, '.', ','), $maxWidth);
+                $lines[] = $this->leftRight('Cambio', number_format((int) $transaction->change, 0, '.', ','), $maxWidth);
             }
         }
 
         $lines[] = $this->line($maxWidth);
         if ($transaction->note) {
             foreach (explode("\n", wordwrap($transaction->note, $maxWidth, "\n", true)) as $noteLine) {
-                $lines[] = $this->left('Cat: '.$noteLine, $maxWidth);
+                $lines[] = $this->left('Nota: '.$noteLine, $maxWidth);
             }
         }
-        $lines[] = $this->center('Terima kasih', $maxWidth);
-        $lines[] = $this->center('Barang yang sudah dibeli', $maxWidth);
-        $lines[] = $this->center('tidak dapat ditukar/dikembalikan', $maxWidth);
+        $lines[] = $this->center('Gracias por su compra', $maxWidth);
+        $lines[] = $this->center('Mercancía vendida no se aceptan', $maxWidth);
+        $lines[] = $this->center('cambios ni devoluciones', $maxWidth);
         $lines[] = '';
         $lines[] = '';
 
@@ -134,26 +134,26 @@ class ThermalPrintService
 
         $lines = [];
         $lines[] = '';
-        $lines[] = $this->center(strtoupper($storeName ?? 'TOKO ANDA'), $maxWidth);
+        $lines[] = $this->center(strtoupper($storeName ?? 'TU TIENDA'), $maxWidth);
         if ($storeAddress) {
             $lines[] = $this->center($storeAddress, $maxWidth);
         }
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->center("LAPORAN {$reportType} — SHIFT #{$shift->id}", $maxWidth);
+        $lines[] = $this->center("REPORTE {$reportType} — TURNO #{$shift->id}", $maxWidth);
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->left('Kasir: '.($shift->user?->name ?? '-'), $maxWidth);
-        $lines[] = $this->left('Gudang: '.($shift->warehouse?->name ?? '-'), $maxWidth);
-        $lines[] = $this->left('Buka: '.($shift->opened_at?->format('d/m/Y H:i') ?? '-'), $maxWidth);
+        $lines[] = $this->left('Cajero: '.($shift->user?->name ?? '-'), $maxWidth);
+        $lines[] = $this->left('Almacén: '.($shift->warehouse?->name ?? '-'), $maxWidth);
+        $lines[] = $this->left('Apertura: '.($shift->opened_at?->format('d/m/Y H:i') ?? '-'), $maxWidth);
 
         if ($shift->closed_at) {
-            $lines[] = $this->left('Tutup: '.$shift->closed_at->format('d/m/Y H:i'), $maxWidth);
+            $lines[] = $this->left('Cierre: '.$shift->closed_at->format('d/m/Y H:i'), $maxWidth);
         }
 
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->leftRight('Penjualan Tunai', number_format((int) $shift->cash_sales_total, 0, '.', ','), $maxWidth);
-        $lines[] = $this->leftRight('Penjualan Non Tunai', number_format((int) $shift->non_cash_sales_total, 0, '.', ','), $maxWidth);
-        $lines[] = $this->leftRight('Retur Tunai', '-'.number_format((int) $shift->cash_refund_total, 0, '.', ','), $maxWidth);
-        $lines[] = $this->leftRight('Retur Non Tunai', '-'.number_format((int) $shift->non_cash_refund_total, 0, '.', ','), $maxWidth);
+        $lines[] = $this->leftRight('Ventas en efectivo', number_format((int) $shift->cash_sales_total, 0, '.', ','), $maxWidth);
+        $lines[] = $this->leftRight('Ventas no efectivo', number_format((int) $shift->non_cash_sales_total, 0, '.', ','), $maxWidth);
+        $lines[] = $this->leftRight('Devoluciones efectivo', '-'.number_format((int) $shift->cash_refund_total, 0, '.', ','), $maxWidth);
+        $lines[] = $this->leftRight('Devoluciones no efectivo', '-'.number_format((int) $shift->non_cash_refund_total, 0, '.', ','), $maxWidth);
 
         if ($shift->relationLoaded('cashMovements')) {
             $movements = $shift->cashMovements;
@@ -162,7 +162,7 @@ class ThermalPrintService
         }
 
         foreach ($movements as $movement) {
-            $label = $movement->type === ShiftCashMovement::TYPE_IN ? 'Kas Masuk' : 'Kas Keluar';
+            $label = $movement->type === ShiftCashMovement::TYPE_IN ? 'Entrada de efectivo' : 'Salida de efectivo';
             $lines[] = $this->leftRight($label, number_format((int) $movement->amount, 0, '.', ','), $maxWidth);
             if ($movement->note) {
                 $lines[] = $this->left('  ('.mb_substr($movement->note, 0, $maxWidth - 3).')', $maxWidth);
@@ -170,31 +170,31 @@ class ThermalPrintService
         }
 
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->leftRight('Total Transaksi', (string) $shift->transactions_count, $maxWidth);
-        $lines[] = $this->leftRight('Total Retur', (string) $shift->sales_returns_count, $maxWidth);
+        $lines[] = $this->leftRight('Total transacciones', (string) $shift->transactions_count, $maxWidth);
+        $lines[] = $this->leftRight('Total devoluciones', (string) $shift->sales_returns_count, $maxWidth);
         $lines[] = $this->line($maxWidth);
-        $lines[] = $this->leftRight('MODAL AWAL', number_format((int) $shift->opening_cash, 0, '.', ','), $maxWidth);
-        $lines[] = $this->leftRight('EXPECTED CASH', number_format((int) $shift->expected_cash, 0, '.', ','), $maxWidth);
+        $lines[] = $this->leftRight('FONDO INICIAL', number_format((int) $shift->opening_cash, 0, '.', ','), $maxWidth);
+        $lines[] = $this->leftRight('EFECTIVO ESPERADO', number_format((int) $shift->expected_cash, 0, '.', ','), $maxWidth);
 
         if ($shift->actual_cash !== null) {
-            $lines[] = $this->leftRight('KAS FISIK', number_format((int) $shift->actual_cash, 0, '.', ','), $maxWidth);
+            $lines[] = $this->leftRight('EFECTIVO FÍSICO', number_format((int) $shift->actual_cash, 0, '.', ','), $maxWidth);
             $diffLabel = ($shift->cash_difference ?? 0) === 0
-                ? 'SELISIH (BALANCE)'
-                : 'SELISIH';
+                ? 'DIFERENCIA (CUADRA)'
+                : 'DIFERENCIA';
             $lines[] = $this->leftRight($diffLabel, number_format((int) $shift->cash_difference, 0, '.', ','), $maxWidth);
         }
 
         $lines[] = $this->line($maxWidth);
 
         if ($shift->close_notes) {
-            $lines[] = $this->left('Catatan: '.mb_substr($shift->close_notes, 0, $maxWidth - 9), $maxWidth);
+            $lines[] = $this->left('Nota: '.mb_substr($shift->close_notes, 0, $maxWidth - 9), $maxWidth);
         }
 
         $lines[] = $this->center($isX
-            ? 'Laporan sementara — shift masih berjalan'
-            : 'Laporan akhir penutupan shift',
+            ? 'Reporte parcial — turno en curso'
+            : 'Reporte final de cierre de turno',
             $maxWidth);
-        $lines[] = $this->center('Dicetak '.now()->format('d/m/Y H:i'), $maxWidth);
+        $lines[] = $this->center('Impreso '.now()->format('d/m/Y H:i'), $maxWidth);
         $lines[] = '';
         $lines[] = '';
 

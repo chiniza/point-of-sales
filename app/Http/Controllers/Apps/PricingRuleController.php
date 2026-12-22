@@ -60,7 +60,7 @@ class PricingRuleController extends Controller
 
         return redirect()
             ->route('pricing-rules.index')
-            ->with('success', 'Rule promo berhasil dibuat.');
+            ->with('success', 'Regla de promoción se creó correctamente.');
     }
 
     public function edit(PricingRule $pricingRule, PricingRuleQuery $query)
@@ -82,7 +82,7 @@ class PricingRuleController extends Controller
 
         return redirect()
             ->route('pricing-rules.index')
-            ->with('success', 'Rule promo berhasil diperbarui.');
+            ->with('success', 'Regla de promoción se actualizó correctamente.');
     }
 
     public function destroy(PricingRule $pricingRule, DeletePricingRuleAction $action)
@@ -91,7 +91,7 @@ class PricingRuleController extends Controller
 
         $action->execute($pricingRule);
 
-        return back()->with('success', 'Rule promo berhasil dihapus.');
+        return back()->with('success', 'Regla de promoción se eliminó correctamente.');
     }
 
     public function preview(SavePricingRuleRequest $request, PricingRuleQuery $query)

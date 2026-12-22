@@ -20,7 +20,7 @@ class StoreCustomerSegmentMemberRequest extends FormRequest
             return;
         }
 
-        abort_if($segment->type !== CustomerSegment::TYPE_MANUAL, 422, 'Segment otomatis tidak dapat diubah manual.');
+        abort_if($segment->type !== CustomerSegment::TYPE_MANUAL, 422, 'Un segmento automático no se puede modificar manualmente.');
     }
 
     public function rules(): array

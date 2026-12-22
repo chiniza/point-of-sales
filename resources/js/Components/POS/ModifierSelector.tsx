@@ -9,7 +9,7 @@ import Label from "@/Components/UI/Label";
 import { formatNumber } from "@/Utils/format";
 const formatDelta = (value) => {
     const amount = formatNumber(Math.abs(Number(value) || 0));
-    return `${Number(value) >= 0 ? "+" : "-"}Rp${amount}`;
+    return `${Number(value) >= 0 ? "+" : "-"}$${amount}`;
 };
 
 export default function ModifierSelector({

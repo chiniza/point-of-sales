@@ -58,7 +58,7 @@ class CashierShiftController extends Controller
             : $this->outletAccessService->salesWarehousesFor($request->user())->first();
 
         if (! $this->outletAccessService->canSellAtWarehouse($request->user(), $warehouse)) {
-            return $this->forbidden('Outlet tidak dapat digunakan oleh pengguna ini.');
+            return $this->forbidden('Esta sucursal no puede ser usada por este usuario.');
         }
 
         $shift = $this->cashierShiftService->openShift(
@@ -73,7 +73,7 @@ class CashierShiftController extends Controller
             event: 'cashier_shift.opened',
             module: 'cashier_shifts',
             auditable: $shift,
-            description: 'Shift kasir dibuka.',
+            description: 'Turno de caja se abrió.',
             after: $this->cashierShiftQuery->auditPayload($shift),
             meta: [
                 'cashier_id' => $shift->user_id,
@@ -81,7 +81,7 @@ class CashierShiftController extends Controller
             ],
         );
 
-        return $this->created($this->cashierShiftQuery->transform($shift->load('warehouse')), 'Shift kasir berhasil dibuka.');
+        return $this->created($this->cashierShiftQuery->transform($shift->load('warehouse')), 'Turno de caja se abrió correctamente.');
     }
 
     /**
@@ -122,7 +122,7 @@ class CashierShiftController extends Controller
             event: $forceClose ? 'cashier_shift.force_closed' : 'cashier_shift.closed',
             module: 'cashier_shifts',
             auditable: $closedShift,
-            description: $forceClose ? 'Shift kasir ditutup paksa.' : 'Shift kasir ditutup.',
+            description: $forceClose ? 'Turno de caja cerrado forzadamente.' : 'Turno de caja se cerró.',
             before: $before,
             after: $this->cashierShiftQuery->auditPayload($closedShift),
             meta: [
@@ -131,7 +131,7 @@ class CashierShiftController extends Controller
             ],
         );
 
-        return $this->ok($this->cashierShiftQuery->transform($closedShift), 'Shift kasir berhasil ditutup.');
+        return $this->ok($this->cashierShiftQuery->transform($closedShift), 'Turno de caja se cerró correctamente.');
     }
 
     /**
@@ -157,7 +157,7 @@ class CashierShiftController extends Controller
             note: $validated['note'] ?? null,
         );
 
-        return $this->created(null, 'Pergerakan kas berhasil dicatat.');
+        return $this->created(null, 'Movimiento de caja se registró correctamente.');
     }
 
     /**

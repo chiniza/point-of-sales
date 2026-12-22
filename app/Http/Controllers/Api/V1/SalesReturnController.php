@@ -64,7 +64,7 @@ class SalesReturnController extends Controller
         $transaction = $this->salesReturnQuery->resolveAccessibleTransaction($request->user(), $transaction->id);
 
         if (! $this->salesReturnQuery->transactionHasReturnableItems($transaction)) {
-            return $this->error('Seluruh item transaksi ini sudah habis diretur.', 422);
+            return $this->error('Todos los artículos de esta transacción ya se devolvieron por completo.', 422);
         }
 
         return $this->ok($this->salesReturnQuery->transformTransactionForEditor($transaction));
@@ -81,7 +81,7 @@ class SalesReturnController extends Controller
             $request->user(),
         );
 
-        return $this->created($this->salesReturnQuery->transformSalesReturn($salesReturn), 'Draft retur penjualan berhasil dibuat.');
+        return $this->created($this->salesReturnQuery->transformSalesReturn($salesReturn), 'Borrador de devolución de venta se creó correctamente.');
     }
 
     public function updateReturn(UpdateSalesReturnRequest $request, SalesReturn $salesReturn): JsonResponse
@@ -95,7 +95,7 @@ class SalesReturnController extends Controller
             $request->user(),
         );
 
-        return $this->ok($this->salesReturnQuery->transformSalesReturn($salesReturn), 'Draft retur penjualan berhasil diperbarui.');
+        return $this->ok($this->salesReturnQuery->transformSalesReturn($salesReturn), 'Borrador de devolución de venta se actualizó correctamente.');
     }
 
     public function completeReturn(Request $request, SalesReturn $salesReturn): JsonResponse
@@ -105,6 +105,6 @@ class SalesReturnController extends Controller
         $salesReturn = $this->salesReturnQuery->resolveAccessibleSalesReturn($request->user(), $salesReturn->id);
         $salesReturn = $this->completeSalesReturnAction->execute($salesReturn, $request->user());
 
-        return $this->ok($this->salesReturnQuery->transformSalesReturn($salesReturn), 'Retur penjualan berhasil diselesaikan.');
+        return $this->ok($this->salesReturnQuery->transformSalesReturn($salesReturn), 'Devolución de venta se completó correctamente.');
     }
 }

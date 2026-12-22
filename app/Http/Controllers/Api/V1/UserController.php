@@ -76,7 +76,7 @@ class UserController extends Controller
             event: 'user.created',
             module: 'users',
             auditable: $user,
-            description: 'Pengguna baru dibuat.',
+            description: 'Usuario nuevo se creó.',
             after: $this->userQuery->userPayload($user, $this->auditLogService->roleNames($validated['selectedRoles']), $avatarPath !== null),
         );
 
@@ -142,7 +142,7 @@ class UserController extends Controller
             event: 'user.updated',
             module: 'users',
             auditable: $user,
-            description: 'Data pengguna diperbarui.',
+            description: 'Datos del usuario se actualizaron.',
             before: $before,
             after: $after,
         );
@@ -152,7 +152,7 @@ class UserController extends Controller
                 event: 'user.role_changed',
                 module: 'users',
                 auditable: $user,
-                description: 'Role pengguna diperbarui.',
+                description: 'Rol del usuario se actualizó.',
                 before: ['roles' => array_values($beforeRoles)],
                 after: ['roles' => array_values($afterRoles)],
             );

@@ -99,7 +99,7 @@ export default function ForgotPassword({ status, botGuard }) {
                                         <>
                                             <IconLoader2 size={18} className="animate-spin" />{t("auth.forgotPassword.submitting")}</>
                                     ) : (
-                                        "Kirim Link Reset"
+                                        t("auth.forgotPassword.submit")
                                     )}
                                 </Button>
                             </div>

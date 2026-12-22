@@ -39,13 +39,13 @@ class TransactionTenderService
             }
 
             throw ValidationException::withMessages([
-                'tenders' => 'Metode pembayaran wajib diisi.',
+                'tenders' => 'El método de pago debe completarse.',
             ]);
         }
 
         if (count($input) > 2) {
             throw ValidationException::withMessages([
-                'tenders' => 'Maksimal dua metode pembayaran diperbolehkan.',
+                'tenders' => 'Se permiten máximo dos métodos de pago.',
             ]);
         }
 
@@ -58,7 +58,7 @@ class TransactionTenderService
 
             if (! in_array($method, self::METHODS, true)) {
                 throw ValidationException::withMessages([
-                    "tenders.{$index}.method" => 'Metode pembayaran tidak valid.',
+                    "tenders.{$index}.method" => 'Método de pago no es válido.',
                 ]);
             }
 
@@ -74,7 +74,7 @@ class TransactionTenderService
 
             if ($amount < 1) {
                 throw ValidationException::withMessages([
-                    "tenders.{$index}.amount" => 'Nominal pembayaran harus lebih besar dari nol.',
+                    "tenders.{$index}.amount" => 'El monto del pago debe ser mayor que cero.',
                 ]);
             }
 
@@ -88,14 +88,14 @@ class TransactionTenderService
 
                 if ($cashReceived < $amount) {
                     throw ValidationException::withMessages([
-                        "tenders.{$index}.cash_received" => 'Uang tunai kurang dari nominal tender.',
+                        "tenders.{$index}.cash_received" => 'El efectivo es menor que el monto del pago.',
                     ]);
                 }
 
                 $change = $cashReceived - $amount;
             } elseif (isset($tender['cash_received']) && (int) $tender['cash_received'] > 0) {
                 throw ValidationException::withMessages([
-                    "tenders.{$index}.cash_received" => 'Uang diterima hanya berlaku untuk pembayaran tunai.',
+                    "tenders.{$index}.cash_received" => 'El monto recibido solo aplica para pagos en efectivo.',
                 ]);
             }
 
@@ -110,7 +110,7 @@ class TransactionTenderService
 
                 if (! $account) {
                     throw ValidationException::withMessages([
-                        "tenders.{$index}.bank_account_id" => 'Rekening tujuan transfer wajib dipilih.',
+                        "tenders.{$index}.bank_account_id" => 'La cuenta de destino de la transferencia debe seleccionarse.',
                     ]);
                 }
 
@@ -132,13 +132,13 @@ class TransactionTenderService
 
         if ($gatewayCount > 1) {
             throw ValidationException::withMessages([
-                'tenders' => 'Hanya satu pembayaran gateway yang diperbolehkan per transaksi.',
+                'tenders' => 'Solo se permite un pago por pasarela por transacción.',
             ]);
         }
 
         if ($bankTransferCount > 1) {
             throw ValidationException::withMessages([
-                'tenders' => 'Hanya satu transfer bank yang diperbolehkan per transaksi.',
+                'tenders' => 'Solo se permite una transferencia bancaria por transacción.',
             ]);
         }
 
@@ -146,7 +146,7 @@ class TransactionTenderService
 
         if ($total !== $grandTotal) {
             throw ValidationException::withMessages([
-                'tenders' => 'Jumlah pembayaran harus sama dengan total transaksi.',
+                'tenders' => 'El monto del pago debe ser igual al total de la transacción.',
             ]);
         }
 
@@ -158,7 +158,7 @@ class TransactionTenderService
 
                 if (! $gateway || ! $this->setting($outlet)->isGatewayReady($gateway)) {
                     throw ValidationException::withMessages([
-                        'tenders' => 'Gateway pembayaran belum dikonfigurasi.',
+                        'tenders' => 'La pasarela de pago aún no está configurada.',
                     ]);
                 }
             }

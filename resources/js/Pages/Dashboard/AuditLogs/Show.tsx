@@ -62,12 +62,12 @@ export default function Show({ auditLog }) {
     const { t } = useTranslation();
     return (
         <>
-            <Head title={`Audit Log ${auditLog.id}`} />
+            <Head title={t("auditLogs.titleWithId", { id: auditLog.id })} />
 
             <div className="space-y-6">
                 <PageHeader
                     title={t("auditLogs.detailTitle")}
-                    description={`Event ${auditLog.event} pada modul ${auditLog.module}.`}
+                    description={t("auditLogs.eventInModule", { event: auditLog.event, module: auditLog.module })}
                     actions={
                         <Link
                             href={route("audit-logs.index")}

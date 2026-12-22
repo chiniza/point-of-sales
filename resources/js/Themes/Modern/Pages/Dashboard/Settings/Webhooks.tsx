@@ -222,7 +222,7 @@ export default function Webhooks({ endpoints = [], deliveries = [], events = [] 
                                                 </IconButton>
                                             )}
                                             {canUpdate && (
-                                                <IconButton label={`Edit ${endpoint.name}`} variant="ghost" onClick={() => openEdit(endpoint)}>
+                                                <IconButton label={t('common.a11y.editName', { name: endpoint.name })} variant="ghost" onClick={() => openEdit(endpoint)}>
                                                     <IconPencil size={18} aria-hidden="true" />
                                                 </IconButton>
                                             )}

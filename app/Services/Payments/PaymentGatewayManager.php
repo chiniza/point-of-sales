@@ -19,7 +19,7 @@ class PaymentGatewayManager
         return match ($gateway) {
             PaymentSetting::GATEWAY_MIDTRANS => $this->midtransGateway->createCharge($transaction, $setting->midtransConfig(), $amount, $orderId),
             PaymentSetting::GATEWAY_XENDIT => $this->xenditGateway->createInvoice($transaction, $setting->xenditConfig(), $amount, $orderId),
-            default => throw new PaymentGatewayException("Gateway {$gateway} belum didukung."),
+            default => throw new PaymentGatewayException("La pasarela {$gateway} aún no es compatible."),
         };
     }
 
@@ -37,7 +37,7 @@ class PaymentGatewayManager
             return $this->xenditGateway->createQrisInvoice($transaction, $setting->xenditConfig(), $amount, $orderId);
         }
 
-        throw new PaymentGatewayException('Tidak ada gateway aktif untuk QRIS. Aktifkan Midtrans atau Xendit di pengaturan pembayaran.');
+        throw new PaymentGatewayException('No hay una pasarela activa para QRIS. Activa Midtrans o Xendit en la configuración de pagos.');
     }
 
     /**

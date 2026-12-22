@@ -68,7 +68,7 @@ class NewPasswordController extends Controller
                     event: 'auth.password_changed',
                     module: 'auth',
                     auditable: $user,
-                    description: 'Password akun direset melalui email.',
+                    description: 'Contraseña de la cuenta restablecida por correo.',
                     meta: [
                         'severity' => 'high',
                         'route' => $request->route()?->getName(),

@@ -44,7 +44,7 @@ class CashierShiftService
 
         if (! $shift) {
             throw ValidationException::withMessages([
-                'shift' => 'Shift kasir belum dibuka.',
+                'shift' => 'El turno de caja aún no se ha abierto.',
             ]);
         }
 
@@ -60,7 +60,7 @@ class CashierShiftService
 
         if ($existing) {
             throw ValidationException::withMessages([
-                'opening_cash' => 'Kasir ini masih memiliki shift aktif.',
+                'opening_cash' => 'Este cajero todavía tiene un turno activo.',
             ]);
         }
 
@@ -235,19 +235,19 @@ class CashierShiftService
     {
         if (! $shift->isOpen()) {
             throw ValidationException::withMessages([
-                'shift' => 'Shift sudah ditutup, tidak dapat mencatat pergerakan kas.',
+                'shift' => 'El turno ya está cerrado; no se pueden registrar movimientos de caja.',
             ]);
         }
 
         if ($amount <= 0) {
             throw ValidationException::withMessages([
-                'amount' => 'Nominal harus lebih besar dari nol.',
+                'amount' => 'El monto debe ser mayor que cero.',
             ]);
         }
 
         if (! in_array($type, [ShiftCashMovement::TYPE_IN, ShiftCashMovement::TYPE_OUT], true)) {
             throw ValidationException::withMessages([
-                'type' => 'Tipe pergerakan kas tidak valid.',
+                'type' => 'Tipo de movimiento de caja no es válido.',
             ]);
         }
 
@@ -269,7 +269,7 @@ class CashierShiftService
     ): CashierShift {
         if (! $shift->isOpen()) {
             throw ValidationException::withMessages([
-                'shift' => 'Shift yang sudah ditutup tidak dapat diubah.',
+                'shift' => 'Un turno ya cerrado no se puede modificar.',
             ]);
         }
 
@@ -278,7 +278,7 @@ class CashierShiftService
 
             if (! $lockedShift->isOpen()) {
                 throw ValidationException::withMessages([
-                    'shift' => 'Shift yang sudah ditutup tidak dapat diubah.',
+                    'shift' => 'Un turno ya cerrado no se puede modificar.',
                 ]);
             }
 

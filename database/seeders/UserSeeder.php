@@ -10,10 +10,18 @@ use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 
+/**
+ * DORMIDO (TMHC/MX): datos de demostración del restaurante indonesio
+ * original (Cafeatrya). No forma parte de DatabaseSeeder y NO debe
+ * correrse en producción ni en la tienda real; solo lo invoca
+ * DemoSeeder de forma explícita y optativa. Los textos de ejemplo
+ * que queden en indonesio/inglés son datos demo dormidos, no textos
+ * de la interfaz.
+ */
 class UserSeeder extends Seeder
 {
     /**
-     * Run the database seeds.
+     * Ejecuta la siembra de la base de datos (usuarios demo).
      */
     public function run(): void
     {
@@ -47,7 +55,7 @@ class UserSeeder extends Seeder
         $manager = User::updateOrCreate(
             ['email' => 'manager@gmail.com'],
             [
-                'name' => 'Manager Bogor',
+                'name' => 'Gerente Bogor',
                 'password' => Hash::make('password'),
             ]
         );
@@ -71,7 +79,7 @@ class UserSeeder extends Seeder
         $transactionsPermission = Permission::where('name', 'transactions-access')->first();
 
         $staff = [
-            ['email' => 'cashier@gmail.com', 'name' => 'Kasir Tajurhalang', 'outlet' => 'TJH'],
+            ['email' => 'cashier@gmail.com', 'name' => 'Cajero Tajurhalang', 'outlet' => 'TJH'],
             ['email' => 'barista@gmail.com', 'name' => 'Barista Cibinong', 'outlet' => 'CBN'],
             ['email' => 'barista2@gmail.com', 'name' => 'Barista Bogor Tengah', 'outlet' => 'BGT'],
         ];

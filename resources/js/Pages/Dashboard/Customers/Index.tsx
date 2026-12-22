@@ -61,10 +61,13 @@ function CustomerCard({ customer, canUpdate, canDelete, onDelete }) {
                             <span className="inline-flex rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-semibold text-primary-700 dark:bg-primary-950/40 dark:text-primary-300">
                                 {customer.is_loyalty_member
                                     ? customer.loyalty_tier
-                                    : "non-member"}
+                                    : t("customers.notMember")}
                             </span>
                             <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
                                 {customer.loyalty_points || 0} poin
+                            </span>
+                            <span className="inline-flex rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                                {customer.price_list?.name || "Menudeo"}
                             </span>
                         </div>
                     </div>
@@ -243,6 +246,7 @@ export default function Index({ customers }) {
                                     <Table.Th className="w-10">{t("common.labels.no")}</Table.Th>
                                     <Table.Th>{t("customers.title")}</Table.Th>
                                     <Table.Th>{t("customers.loyalty")}</Table.Th>
+                                    <Table.Th>Lista de precios</Table.Th>
                                     <Table.Th>{t("customers.phoneTable")}</Table.Th>
                                     <Table.Th>{t("customers.address")}</Table.Th>
                                     <Table.Th></Table.Th>
@@ -292,7 +296,7 @@ export default function Index({ customers }) {
                                                 <span className="text-xs font-semibold text-primary-600 dark:text-primary-300">
                                                     {customer.is_loyalty_member
                                                         ? customer.loyalty_tier
-                                                        : "non-member"}
+                                                        : t("customers.notMember")}
                                                 </span>
                                                 <span className="text-xs text-slate-500 dark:text-slate-400">
                                                     {customer.loyalty_points ||
@@ -300,6 +304,11 @@ export default function Index({ customers }) {
                                                     poin
                                                 </span>
                                             </div>
+                                        </Table.Td>
+                                        <Table.Td>
+                                            <span className="text-sm text-slate-600 dark:text-slate-400">
+                                                {customer.price_list?.name || "Menudeo"}
+                                            </span>
                                         </Table.Td>
                                         <Table.Td>
                                             <span className="text-sm text-slate-600 dark:text-slate-400">
@@ -319,7 +328,7 @@ export default function Index({ customers }) {
                                                             "customers.edit",
                                                             customer.id
                                                         )}
-                                                        aria-label={`Edit ${customer.name}`}
+                                                        aria-label={t("common.a11y.editName", { name: customer.name })}
                                                         className={buttonStyles({
                                                             size: "sm",
                                                             iconOnly: true,

@@ -31,9 +31,9 @@ class CustomerSegmentController extends Controller
 
         return $this->paginated($segments, [
             'rule_types' => [
-                ['value' => CustomerSegment::RULE_SPENDING, 'label' => 'Total belanja'],
-                ['value' => CustomerSegment::RULE_PURCHASE_FREQUENCY, 'label' => 'Frekuensi pembelian'],
-                ['value' => CustomerSegment::RULE_RECEIVABLE_BEHAVIOR, 'label' => 'Perilaku piutang'],
+                ['value' => CustomerSegment::RULE_SPENDING, 'label' => 'Total de compras'],
+                ['value' => CustomerSegment::RULE_PURCHASE_FREQUENCY, 'label' => 'Frecuencia de compra'],
+                ['value' => CustomerSegment::RULE_RECEIVABLE_BEHAVIOR, 'label' => 'Comportamiento de cuentas por cobrar'],
             ],
         ]);
     }
@@ -111,7 +111,7 @@ class CustomerSegmentController extends Controller
      */
     public function removeMember(CustomerSegment $customerSegment, Customer $customer): JsonResponse
     {
-        abort_if($customerSegment->type !== CustomerSegment::TYPE_MANUAL, 422, 'Segment otomatis tidak dapat diubah manual.');
+        abort_if($customerSegment->type !== CustomerSegment::TYPE_MANUAL, 422, 'Un segmento automático no se puede modificar manualmente.');
 
         $manualIds = $customer->segmentMemberships()
             ->where('source', 'manual')

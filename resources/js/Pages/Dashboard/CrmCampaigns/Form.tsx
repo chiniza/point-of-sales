@@ -45,7 +45,7 @@ export default function Form({ mode = "create", campaign = null, audienceOptions
 
     return (
         <>
-            <Head title={isEdit ? "Edit CRM Campaign" : "Buat CRM Campaign"} />
+            <Head title={isEdit ? t("campaigns.editCrmCampaign") : t("campaigns.createCrmCampaign")} />
             <div className="w-full">
                 <div className="mb-6">
                     <Link
@@ -57,7 +57,7 @@ export default function Form({ mode = "create", campaign = null, audienceOptions
                     >
                         <IconArrowLeft size={18} />{t("campaigns.back")}</Link>
                     <PageHeader
-                        title={isEdit ? "Edit CRM Campaign" : "Buat CRM Campaign"}
+                        title={isEdit ? t("campaigns.editCrmCampaign") : t("campaigns.createCrmCampaign")}
                         description={t("campaigns.formDescription")}
                     />
                 </div>

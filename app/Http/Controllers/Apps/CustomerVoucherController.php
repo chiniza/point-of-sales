@@ -62,13 +62,13 @@ class CustomerVoucherController extends Controller
             event: 'customer_voucher.created',
             module: 'customer_vouchers',
             auditable: $voucher,
-            description: 'Voucher customer dibuat.',
+            description: 'Cupón del cliente se creó.',
             after: $this->customerVoucherQuery->auditPayload($voucher->fresh('customer'))
         );
 
         return redirect()
             ->route('customer-vouchers.index')
-            ->with('success', 'Voucher customer berhasil dibuat.');
+            ->with('success', 'Cupón del cliente se creó correctamente.');
     }
 
     public function edit(CustomerVoucher $customerVoucher)
@@ -95,14 +95,14 @@ class CustomerVoucherController extends Controller
             event: 'customer_voucher.updated',
             module: 'customer_vouchers',
             auditable: $customerVoucher,
-            description: 'Voucher customer diperbarui.',
+            description: 'Cupón del cliente se actualizó.',
             before: $before,
             after: $this->customerVoucherQuery->auditPayload($customerVoucher->fresh('customer'))
         );
 
         return redirect()
             ->route('customer-vouchers.index')
-            ->with('success', 'Voucher customer berhasil diperbarui.');
+            ->with('success', 'Cupón del cliente se actualizó correctamente.');
     }
 
     public function destroy(CustomerVoucher $customerVoucher)
@@ -116,10 +116,10 @@ class CustomerVoucherController extends Controller
             event: 'customer_voucher.deleted',
             module: 'customer_vouchers',
             auditable: $customerVoucher,
-            description: 'Voucher customer dihapus.',
+            description: 'Cupón del cliente se eliminó.',
             before: $before
         );
 
-        return back()->with('success', 'Voucher customer berhasil dihapus.');
+        return back()->with('success', 'Cupón del cliente se eliminó correctamente.');
     }
 }

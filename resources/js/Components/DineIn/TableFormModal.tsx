@@ -52,7 +52,7 @@ export default function TableFormModal({
                     </Select>
                 </Field>
                 <div className="grid grid-cols-2 gap-4">
-                    <Field label="Kapasitas (org)" error={errors.capacity}>
+                    <Field label={t("dineIn.capacityPeople")} error={errors.capacity}>
                         <Input
                             type="number"
                             min="1"

@@ -48,7 +48,7 @@ class AuthenticatedSessionController extends Controller
             event: 'auth.login_succeeded',
             module: 'auth',
             auditable: $user,
-            description: 'Login berhasil.',
+            description: 'Inicio de sesión correcto.',
             meta: [
                 'severity' => 'info',
                 'route' => $request->route()?->getName(),
@@ -87,7 +87,7 @@ class AuthenticatedSessionController extends Controller
             event: 'auth.logout',
             module: 'auth',
             auditable: $request->user(),
-            description: 'Logout berhasil.',
+            description: 'Cierre de sesión correcto.',
             meta: [
                 'severity' => 'info',
                 'route' => $request->route()?->getName(),
