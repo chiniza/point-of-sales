@@ -4,6 +4,9 @@ namespace App\Imports;
 
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductWarehouse;
+use App\Models\Warehouse;
+use Illuminate\Support\Facades\DB;
 use Maatwebsite\Excel\Concerns\ToModel;
 use Maatwebsite\Excel\Concerns\WithChunkReading;
 use Maatwebsite\Excel\Concerns\WithHeadingRow;
@@ -46,27 +49,46 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
         $objetoImp = trim((string) ($this->val($row, 'objeto_impuesto_sat', 'sat_objeto_imp') ?? ''));
 
         try {
-            Product::updateOrCreate(
-            ['barcode' => $barcode],
-            [
-                'sku' => $this->val($row, 'sku') ?? $barcode,
-                'title' => $this->val($row, 'nombre', 'nama') ?? '',
-                'description' => $this->val($row, 'descripcion', 'deskripsi') ?? '',
-                'category_id' => $category->id,
-                'buy_price' => (int) ($this->val($row, 'precio_compra', 'harga_beli') ?? 0),
-                'sell_price' => (int) ($this->val($row, 'precio_venta', 'harga_jual') ?? 0),
-                'stock' => (int) ($this->val($row, 'existencia', 'stok') ?? 0),
-                'min_stock' => (int) ($this->val($row, 'existencia_minima', 'min_stok') ?? 0),
-                'max_stock' => (int) ($this->val($row, 'existencia_maxima', 'max_stok') ?? 0),
-                'tax_type' => $this->val($row, 'tipo_iva', 'tipe_pajak') ?? 'inclusive',
-                'tax_rate' => (float) ($this->val($row, 'tasa_iva', 'tarif_pajak') ?? 16.00),
-                // Sin clave en el archivo queda la genérica; el aviso de
-                // facturación impide timbrar así con PAC real.
-                'sat_clave_prod_serv' => $claveSat !== '' && strlen($claveSat) <= 8 ? str_pad($claveSat, 8, '0', STR_PAD_LEFT) : '01010101',
-                'sat_clave_unidad' => preg_match('/^[A-Z0-9]{2,3}$/', $claveUnidad) ? $claveUnidad : 'H87',
-                'sat_objeto_imp' => in_array($objetoImp, ['01', '02', '03', '04'], true) ? $objetoImp : '02',
-                ]
-            );
+            DB::transaction(function () use ($row, $barcode, $category, $claveSat, $claveUnidad, $objetoImp) {
+                $product = Product::updateOrCreate(
+                    ['barcode' => $barcode],
+                    [
+                        'sku' => $this->val($row, 'sku') ?? $barcode,
+                        'title' => $this->val($row, 'nombre', 'nama') ?? '',
+                        'description' => $this->val($row, 'descripcion', 'deskripsi') ?? '',
+                        'category_id' => $category->id,
+                        'buy_price' => (int) ($this->val($row, 'precio_compra', 'harga_beli') ?? 0),
+                        'sell_price' => (int) ($this->val($row, 'precio_venta', 'harga_jual') ?? 0),
+                        'stock' => (int) ($this->val($row, 'existencia', 'stok') ?? 0),
+                        'min_stock' => (int) ($this->val($row, 'existencia_minima', 'min_stok') ?? 0),
+                        'max_stock' => (int) ($this->val($row, 'existencia_maxima', 'max_stok') ?? 0),
+                        'tax_type' => $this->val($row, 'tipo_iva', 'tipe_pajak') ?? 'inclusive',
+                        'tax_rate' => (float) ($this->val($row, 'tasa_iva', 'tarif_pajak') ?? 16.00),
+                        // Sin clave en el archivo queda la genérica; el aviso de
+                        // facturación impide timbrar así con PAC real.
+                        'sat_clave_prod_serv' => $claveSat !== '' && strlen($claveSat) <= 8 ? str_pad($claveSat, 8, '0', STR_PAD_LEFT) : '01010101',
+                        'sat_clave_unidad' => preg_match('/^[A-Z0-9]{2,3}$/', $claveUnidad) ? $claveUnidad : 'H87',
+                        'sat_objeto_imp' => in_array($objetoImp, ['01', '02', '03', '04'], true) ? $objetoImp : '02',
+                    ]
+                );
+
+                // Stock operativo: la existencia del archivo va al almacén
+                // principal (product_warehouse); products.stock es solo el
+                // agregado = suma de todos los almacenes. Sin esto el POS,
+                // que lee el pivot, veía 0 aunque el CSV trajera existencia.
+                $warehouse = Warehouse::active()->where('type', 'main')
+                    ->orderBy('sort_order')->orderBy('code')->first()
+                    ?? Warehouse::active()->orderBy('sort_order')->orderBy('code')->first();
+                if ($warehouse) {
+                    ProductWarehouse::where('product_id', $product->id)
+                        ->where('warehouse_id', $warehouse->id)->lockForUpdate()->first();
+                    ProductWarehouse::updateOrCreate(
+                        ['product_id' => $product->id, 'warehouse_id' => $warehouse->id],
+                        ['stock' => (int) ($this->val($row, 'existencia', 'stok') ?? 0)]
+                    );
+                    $product->update(['stock' => (int) ProductWarehouse::where('product_id', $product->id)->sum('stock')]);
+                }
+            });
         } catch (\Throwable $e) {
             // Una fila mala no tumba el lote: se registra y se sigue.
             $this->rowCount--;
