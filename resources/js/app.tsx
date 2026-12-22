@@ -15,7 +15,7 @@ const pages = import.meta.glob(['./Pages/**/*.tsx', './Themes/Modern/Pages/**/*.
 function resolveLocale(page) {
     const locale = page?.props?.seo?.locale ?? page?.props?.locale?.current ?? 'es';
 
-    return ['es', 'id', 'en'].includes(locale) ? locale : 'es';
+    return ['es', 'en'].includes(locale) ? locale : 'es';
 }
 
 function applyLocale(page) {

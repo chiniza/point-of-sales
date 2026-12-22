@@ -54,7 +54,7 @@ class SetupController extends Controller
             // disimpan di session — teruskan ke user agar SetLocale konsisten
             // setelah login (bukan default `id`).
             $locale = $request->session()->get('locale');
-            if (in_array($locale, ['es', 'id', 'en'], true)) {
+            if (in_array($locale, ['es', 'en'], true)) {
                 $user->update(['locale' => $locale]);
             }
 
@@ -173,7 +173,7 @@ class SetupController extends Controller
      */
     public function setLocale(Request $request)
     {
-        $locale = $request->validate(['locale' => 'required|string|in:es,id,en'])['locale'];
+        $locale = $request->validate(['locale' => 'required|string|in:es,en'])['locale'];
 
         $request->session()->put('locale', $locale);
 

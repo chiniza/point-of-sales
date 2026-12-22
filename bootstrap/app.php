@@ -37,6 +37,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware) {
+        // Detrás de Traefik (Dokploy) el TLS termina en el proxy y a nginx
+        // llega HTTP con X-Forwarded-Proto: https. Sin confiar en ese proxy,
+        // Laravel genera assets/Ziggy en http:// y el navegador los bloquea
+        // por mixed content en la página https (setup/login en blanco).
+        // Solo se confía en rangos privados/loopback (red Docker); se puede
+        // ajustar con TRUSTED_PROXIES (lista CIDR separada por comas o '*').
+        $trustedProxies = env('TRUSTED_PROXIES', '127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16');
+        $middleware->trustProxies(at: $trustedProxies === '*'
+            ? '*'
+            : array_values(array_filter(array_map('trim', explode(',', $trustedProxies)))));
+
         $middleware->web(append: [
             SetLocale::class,
             SecureHeaders::class,

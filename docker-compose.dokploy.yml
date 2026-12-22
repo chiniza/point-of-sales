@@ -13,7 +13,8 @@
 # solo en instalación nueva, los seeders mínimos.
 #
 # Pagos indonesios APAGADOS por defecto: Midtrans/Xendit/QRIS nacen
-# deshabilitados en BD (payment_settings) y sin llaves aquí; WhatsApp sin# servicio ni URL. El POS cobra efectivo/tarjeta/transferencia sin ellos.
+# deshabilitados en BD (payment_settings) y sin llaves aquí; WhatsApp sin
+# servicio ni URL. El POS cobra efectivo/tarjeta/transferencia sin ellos.
 
 services:
   app:
@@ -25,8 +26,8 @@ services:
       - "${APP_PORT:-8080}:80"
     environment:
       APP_NAME: "Tienda Médica Health Care"
-      APP_ENV: "${APP_ENV:-production}"
-      APP_DEBUG: "${APP_DEBUG:-false}"
+      APP_ENV: production
+      APP_DEBUG: "false"
       APP_KEY: "${APP_KEY:-CAMBIAR_GENERAR_UNA}"
       APP_URL: "${APP_URL:-http://localhost:8080}"
       APP_TIMEZONE: America/Monterrey
@@ -35,9 +36,13 @@ services:
       APP_FAKER_LOCALE: es_MX
       LOG_CHANNEL: stderr
       LOG_LEVEL: warning
-      # Sin dominio/HTTPS todavía: cookie no-secure o no podrás iniciar sesión.
-      # Al poner dominio con HTTPS, cambia a "true".
-      SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-false}"
+      # Con dominio HTTPS (pos/dev.pos) debe ser "true". Solo pon "false"
+      # si sirves por IP:puerto en HTTP plano, o no podrás iniciar sesión.
+      SESSION_SECURE_COOKIE: "${SESSION_SECURE_COOKIE:-true}"
+      # Proxies de confianza (Traefik en red Docker): sin esto Laravel
+      # genera assets http:// tras el TLS del proxy y el navegador los
+      # bloquea por mixed content (pantalla en blanco).
+      TRUSTED_PROXIES: "${TRUSTED_PROXIES:-127.0.0.1,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16}"
       AUTH_PUBLIC_REGISTRATION: "false"
       DB_CONNECTION: mysql
       DB_HOST: mysql
