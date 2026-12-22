@@ -222,10 +222,11 @@ export default function Dashboard({
                     />
                     <UIStatCard
                         title={t("dashboard.monthlyTarget")}
+                        value={formatCurrency(currentMonthSales)}
                         icon={IconTarget}
                         gradient="from-indigo-500 to-indigo-700"
                         progress={{ current: currentMonthSales, target: monthlyTarget }}
-                        subtitle={monthlyTarget > 0 ? `${formatCurrency(currentMonthSales)} / ${formatCurrency(monthlyTarget)} · ${t("dashboard.targetSalesHint")}` : `${formatCurrency(currentMonthSales)} · ${t("dashboard.noTarget")} · ${t("dashboard.targetSalesHint")}`}
+                        subtitle={monthlyTarget > 0 ? `${formatCurrency(currentMonthSales)} / ${formatCurrency(monthlyTarget)} (${Math.min(100, Math.round((currentMonthSales / monthlyTarget) * 100))}%) · ${t("dashboard.targetSalesHint")}` : `${t("dashboard.noTarget")} · ${t("dashboard.targetSalesHint")}`}
                     />
                     <UIStatCard
                         title={t("dashboard.todayTransactions")}

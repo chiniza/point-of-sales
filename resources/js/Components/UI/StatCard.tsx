@@ -72,17 +72,19 @@ export default function StatCard({
                         <span className="text-sm font-medium opacity-90">{title}</span>
                     </div>
 
-                    {percentage !== null ? (
+                    {progress ? (
                         <>
-                            <p className="text-2xl font-bold">{percentage.toFixed(0)}%</p>
-                            <div className="mt-3 w-full h-2 bg-white/30 rounded-full overflow-hidden">
-                                <div
-                                    className={cn('h-full rounded-full transition-all duration-500', isAchieved ? 'bg-success-400' : 'bg-white')}
-                                    style={{ width: `${percentage}%` }}
-                                />
-                            </div>
+                            <p className="text-3xl font-bold">{value}</p>
                             {subtitle ? (
-                                <p className="mt-2 text-xs opacity-80">{subtitle}</p>
+                                <p className="mt-2 text-sm opacity-80">{subtitle}</p>
+                            ) : null}
+                            {percentage !== null ? (
+                                <div className="mt-3 w-full h-2 bg-white/30 rounded-full overflow-hidden">
+                                    <div
+                                        className={cn('h-full rounded-full transition-all duration-500', isAchieved ? 'bg-success-400' : 'bg-white')}
+                                        style={{ width: `${percentage}%` }}
+                                    />
+                                </div>
                             ) : null}
                         </>
                     ) : (
