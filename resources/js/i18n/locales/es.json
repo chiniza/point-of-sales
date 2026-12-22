@@ -377,32 +377,7 @@
                 "Transacciones rápidas",
                 "Reportes en tiempo real",
                 "Varios usuarios"
-            ],
-            "demoTitle": "Cuentas demo",
-            "demoDescription": "Prueba Dikasir con los datos demo de Cafeatrya. Contraseña de todas las cuentas: password. Haz clic en una cuenta para llenar el formulario.",
-            "demoAccounts": [
-                {
-                    "email": "arya@gmail.com",
-                    "label": "Superadministrador · todas las sucursales"
-                },
-                {
-                    "email": "manager@gmail.com",
-                    "label": "Gerente · TJH + CBN"
-                },
-                {
-                    "email": "cashier@gmail.com",
-                    "label": "Cajero · TJH"
-                },
-                {
-                    "email": "barista@gmail.com",
-                    "label": "Cajero · CBN"
-                },
-                {
-                    "email": "barista2@gmail.com",
-                    "label": "Cajero · BGT"
-                }
-            ],
-            "demoResetNote": "Los datos demo se restablecen automáticamente todos los días a las 00:00 WIB (UTC+7)."
+            ]
         },
         "register": {
             "title": "Registrarse",
