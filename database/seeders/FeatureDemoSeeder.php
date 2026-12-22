@@ -257,7 +257,7 @@ class FeatureDemoSeeder extends Seeder
 
     private function seedUnits(Collection $products): void
     {
-        $pcs = Unit::where('code', 'PCS')->first() ?? Unit::create(['code' => 'PCS', 'name' => 'Piezas', 'symbol' => 'pza']);
+        $pcs = Unit::where('code', 'PCS')->first() ?? Unit::create(['code' => 'PCS', 'name' => 'Pieza', 'symbol' => 'pza']);
         $box = Unit::where('code', 'BOX')->first() ?? Unit::create(['code' => 'BOX', 'name' => 'Caja', 'symbol' => 'caja']);
         $karton = Unit::where('code', 'KARTON')->first() ?? Unit::create(['code' => 'KARTON', 'name' => 'Cartón', 'symbol' => 'ctn']);
         $liter = Unit::where('code', 'LITER')->first() ?? Unit::create(['code' => 'LITER', 'name' => 'Litro', 'symbol' => 'l']);
