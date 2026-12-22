@@ -44,6 +44,9 @@ class Product extends Model
         'max_stock',
         'is_composite',
         'track_stock',
+        'sat_clave_prod_serv',
+        'sat_clave_unidad',
+        'sat_objeto_imp',
     ];
 
     public function category()

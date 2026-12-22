@@ -106,6 +106,12 @@ class CustomerController extends Controller
             'district_name' => $district?->name,
             'village_id' => $request->village_id,
             'village_name' => $village?->name,
+            'rfc' => $request->input('rfc') ? strtoupper($request->input('rfc')) : null,
+            'razon_social' => $request->input('razon_social'),
+            'regimen_fiscal' => $request->input('regimen_fiscal'),
+            'uso_cfdi' => $request->input('uso_cfdi'),
+            'codigo_postal_fiscal' => $request->input('codigo_postal_fiscal'),
+            'email_facturacion' => $request->input('email_facturacion'),
         ]);
 
         $this->auditLogService->log(
@@ -153,6 +159,12 @@ class CustomerController extends Controller
                 'district_name' => $district?->name,
                 'village_id' => $villageCode,
                 'village_name' => $village?->name,
+            'rfc' => $request->input('rfc') ? strtoupper($request->input('rfc')) : null,
+            'razon_social' => $request->input('razon_social'),
+            'regimen_fiscal' => $request->input('regimen_fiscal'),
+            'uso_cfdi' => $request->input('uso_cfdi'),
+            'codigo_postal_fiscal' => $request->input('codigo_postal_fiscal'),
+            'email_facturacion' => $request->input('email_facturacion'),
             ]);
 
             return response()->json([

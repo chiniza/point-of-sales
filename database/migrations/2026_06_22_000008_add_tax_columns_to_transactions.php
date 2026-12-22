@@ -9,7 +9,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('transactions', function (Blueprint $table) {
-            $table->decimal('tax_rate', 5, 2)->nullable()->default(11.00);
+            $table->decimal('tax_rate', 5, 2)->nullable()->default(16.00); // TMHC/MX: IVA 16%
             $table->bigInteger('tax_total')->default(0);
             $table->string('customer_npwp', 20)->nullable();
         });

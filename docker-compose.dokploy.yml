@@ -1,0 +1,112 @@
+# Dikasir TMHC — listo para pegar en Dokploy (Compose) SIN dominio.
+# Acceso por IP:puerto, ej. http://82.25.84.84:8080  (cambia APP_PORT si choca)
+#
+# ANTES de desplegar, en Dokploy > Environment define como mínimo:
+#   APP_KEY       -> genera con:  echo "base64:$(openssl rand -base64 32)"
+#   APP_URL       -> http://TU_IP:8080   (el puerto que publiques)
+#   DB_PASSWORD   -> contraseña fuerte para MySQL (y MYSQL_ROOT_PASSWORD)
+# Los valores CAMBIAR_* de abajo son placeholders, NO secretos reales.
+# Si no defines las variables, se usan esos placeholders (solo para prueba).
+#
+# Primera vez: al abrir APP_URL redirige a /setup para crear el admin y la
+# tienda (no hay usuarios por defecto). El entrypoint corre migraciones y,
+# solo en instalación nueva, los seeders mínimos.
+#
+# Pagos indonesios APAGADOS por defecto: Midtrans/Xendit/QRIS nacen
+# deshabilitados en BD (payment_settings) y sin llaves aquí; WhatsApp sin
+# servicio ni URL. El POS cobra efectivo/tarjeta/transferencia sin ellos.
+
+services:
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-8080}:80"
+    environment:
+      APP_NAME: "Tienda Médica Health Care"
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_KEY: "${APP_KEY:-CAMBIAR_GENERAR_UNA}"
+      APP_URL: "${APP_URL:-http://localhost:8080}"
+      APP_TIMEZONE: America/Monterrey
+      APP_LOCALE: es
+      APP_FALLBACK_LOCALE: es
+      APP_FAKER_LOCALE: es_MX
+      LOG_CHANNEL: stderr
+      LOG_LEVEL: warning
+      # Sin dominio/HTTPS todavía: cookie no-secure o no podrás iniciar sesión.
+      # Al poner dominio con HTTPS, cambia a "true".
+      SESSION_SECURE_COOKIE: "false"
+      AUTH_PUBLIC_REGISTRATION: "false"
+      DB_CONNECTION: mysql
+      DB_HOST: mysql
+      DB_PORT: "3306"
+      DB_DATABASE: "${DB_DATABASE:-dikasir_tmhc}"
+      DB_USERNAME: "${DB_USERNAME:-dikasir}"
+      DB_PASSWORD: "${DB_PASSWORD:-CAMBIAR_PASSWORD_MYSQL}"
+      SESSION_DRIVER: database
+      CACHE_STORE: database
+      QUEUE_CONNECTION: database
+      FILESYSTEM_DISK: local
+      MAIL_MAILER: log
+      # SSR de Inertia apagado: la imagen no trae runtime Node.
+      INERTIA_SSR_ENABLED: "false"
+      # --- Pagos indonesios / WhatsApp: apagados (vacío = desactivado) ---
+      MIDTRANS_SERVER_KEY: ""
+      MIDTRANS_IS_PRODUCTION: "false"
+      XENDIT_SECRET_KEY: ""
+      XENDIT_CALLBACK_TOKEN: ""
+      XENDIT_IS_PRODUCTION: "false"
+      WA_SERVICE_URL: ""
+      WA_SERVICE_TOKEN: ""
+      # Facturación CFDI: llenar RFC emisor; PAC queda simulado hasta contratar
+      CFDI_EMISOR_RFC: "${CFDI_EMISOR_RFC:-}"
+      CFDI_EMISOR_NOMBRE: "${CFDI_EMISOR_NOMBRE:-Tienda Médica Health Care}"
+      CFDI_EMISOR_REGIMEN: "${CFDI_EMISOR_REGIMEN:-601}"
+      CFDI_LUGAR_EXPEDICION: "${CFDI_LUGAR_EXPEDICION:-64620}"
+      CFDI_PAC_DRIVER: "${CFDI_PAC_DRIVER:-simulado}"
+      CFDI_PAC_SANDBOX: "${CFDI_PAC_SANDBOX:-true}"
+      FACTURAPI_API_KEY: "${FACTURAPI_API_KEY:-}"
+      FINKOK_USERNAME: "${FINKOK_USERNAME:-}"
+      FINKOK_PASSWORD: "${FINKOK_PASSWORD:-}"
+      TI_SIN_PROBLEMAS_API_KEY: "${TI_SIN_PROBLEMAS_API_KEY:-}"
+      TI_SIN_PROBLEMAS_API_SECRET: "${TI_SIN_PROBLEMAS_API_SECRET:-}"
+    volumes:
+      - app-storage:/var/www/html/storage
+    depends_on:
+      mysql:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1/up"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    command: >-
+      --character-set-server=utf8mb4
+      --collation-server=utf8mb4_unicode_ci
+      --default-time-zone=-06:00
+    environment:
+      MYSQL_DATABASE: "${DB_DATABASE:-dikasir_tmhc}"
+      MYSQL_USER: "${DB_USERNAME:-dikasir}"
+      MYSQL_PASSWORD: "${DB_PASSWORD:-CAMBIAR_PASSWORD_MYSQL}"
+      MYSQL_ROOT_PASSWORD: "${MYSQL_ROOT_PASSWORD:-CAMBIAR_PASSWORD_ROOT_MYSQL}"
+    volumes:
+      - mysql-data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 10s
+      timeout: 5s
+      start_period: 30s
+      retries: 10
+    # Sin puerto publicado: MySQL solo es accesible desde la red interna.
+
+volumes:
+  app-storage:
+  mysql-data:

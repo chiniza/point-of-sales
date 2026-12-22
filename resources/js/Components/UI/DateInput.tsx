@@ -55,7 +55,7 @@ export default function DateInput({
     ...props
 }: DateInputProps) {
     const { t, i18n } = useTranslation();
-    const dateLocale = i18n.language === 'en' ? 'en-GB' : 'id-ID';
+    const dateLocale = i18n.language === 'en' ? 'en-GB' : i18n.language === 'id' ? 'id-ID' : 'es-MX';
     const isControlled = value !== undefined;
     const [internalValue, setInternalValue] = useState(defaultValue ?? '');
     const currentValue = String(isControlled ? (value ?? '') : internalValue);

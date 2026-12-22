@@ -8,7 +8,7 @@ export default function LanguageSwitcher() {
     const { t } = useTranslation();
     const { locale } = usePage().props;
     const { post, processing } = useForm({
-        locale: locale?.current || "id",
+        locale: locale?.current || "es",
     });
 
     const handleChange = (e) => {
@@ -21,6 +21,7 @@ export default function LanguageSwitcher() {
     };
 
     const languages = [
+        { code: "es", name: "Español", flag: "🇲🇽" },
         { code: "id", name: "Indonesia", flag: "🇮🇩" },
         { code: "en", name: "English", flag: "🇬🇧" },
     ];

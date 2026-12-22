@@ -18,7 +18,7 @@ export default function MobileDrawer({ open, onClose }: { open: boolean; onClose
     const activeMode = useTheme()?.mode ?? appearance.mode;
     const { auth, locale } = usePage().props as unknown as { auth?: AuthShape; locale?: { current?: string } };
     const switchLanguage = () => {
-        router.post(route('language.switch'), { locale: locale?.current === 'en' ? 'id' : 'en' }, {
+        router.post(route('language.switch'), { locale: locale?.current === 'es' ? 'en' : locale?.current === 'en' ? 'id' : 'es' }, {
             preserveScroll: true,
             onSuccess: () => window.location.reload(),
         });
@@ -72,7 +72,7 @@ export default function MobileDrawer({ open, onClose }: { open: boolean; onClose
                             <div className="flex items-center justify-between gap-2 border-b border-[var(--m-border)] p-4">
                                 <OutletMenu auth={auth} mobile />
                                 <Button variant="ghost" onClick={switchLanguage} className="sm:hidden">
-                                    {t('common.changeLanguage')} ({locale?.current?.toUpperCase() ?? 'ID'})
+                                    {t('common.changeLanguage')} ({locale?.current?.toUpperCase() ?? 'ES'})
                                 </Button>
                             </div>
                             <div className="min-h-0 flex-1">

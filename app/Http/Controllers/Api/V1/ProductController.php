@@ -63,8 +63,8 @@ class ProductController extends Controller
             'stock' => $validated['stock'] ?? 0,
             'min_stock' => $validated['min_stock'] ?? 0,
             'max_stock' => $validated['max_stock'] ?? 0,
-            'tax_type' => $validated['tax_type'] ?? 'exclusive',
-            'tax_rate' => $validated['tax_rate'] ?? 0,
+            'tax_type' => $validated['tax_type'] ?? 'inclusive',
+            'tax_rate' => $validated['tax_rate'] ?? 16.00,
             'is_composite' => $validated['is_composite'] ?? false,
         ]);
 

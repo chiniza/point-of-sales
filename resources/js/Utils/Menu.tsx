@@ -111,6 +111,12 @@ export default function Menu() {
                     permissions: checkPermission(["sales-returns-access"]),
                 },
                 {
+                    title: "Facturación CFDI",
+                    href: route("cfdi.index"),
+                    icon: <IconFileInvoice size={20} strokeWidth={1.5} />,
+                    permissions: checkPermission(["cfdi-access"]),
+                },
+                {
                     title: t("sidebar.items.receivables"),
                     href: route("receivables.index"),
                     icon: <IconFileInvoice size={20} strokeWidth={1.5} />,

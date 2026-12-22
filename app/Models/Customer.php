@@ -49,6 +49,8 @@ class Customer extends Model
         'district_name',
         'village_id',
         'village_name',
+        'rfc', 'razon_social', 'regimen_fiscal', 'uso_cfdi',
+        'codigo_postal_fiscal', 'email_facturacion',
     ];
 
     protected $casts = [
@@ -59,6 +61,11 @@ class Customer extends Model
         'loyalty_member_since' => 'datetime',
         'last_purchase_at' => 'datetime',
     ];
+
+    public function cfdiInvoices()
+    {
+        return $this->hasMany(CfdiInvoice::class);
+    }
 
     public function salesReturns()
     {

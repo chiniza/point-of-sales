@@ -171,7 +171,7 @@ class PricingService
     {
         return match ($rule->kind) {
             PricingRule::KIND_QTY_BREAK => 'Grosir '.$this->standardDiscountLabel($rule),
-            PricingRule::KIND_BUNDLE_PRICE => 'Bundle Rp '.number_format((float) $rule->discount_value, 0, ',', '.'),
+            PricingRule::KIND_BUNDLE_PRICE => 'Bundle $'.number_format((float) $rule->discount_value, 0, ',', '.'),
             PricingRule::KIND_BUY_X_GET_Y => 'Buy X Get Y',
             default => $this->standardDiscountLabel($rule),
         };
@@ -670,8 +670,8 @@ class PricingService
     {
         return match ($rule->discount_type) {
             PricingRule::TYPE_PERCENTAGE => rtrim(rtrim(number_format((float) $rule->discount_value, 2, '.', ''), '0'), '.').'% OFF',
-            PricingRule::TYPE_FIXED_AMOUNT => 'Hemat Rp '.number_format((float) $rule->discount_value, 0, ',', '.'),
-            PricingRule::TYPE_FIXED_PRICE => 'Harga Rp '.number_format((float) $rule->discount_value, 0, ',', '.'),
+            PricingRule::TYPE_FIXED_AMOUNT => 'Hemat $'.number_format((float) $rule->discount_value, 0, ',', '.'),
+            PricingRule::TYPE_FIXED_PRICE => 'Harga $'.number_format((float) $rule->discount_value, 0, ',', '.'),
             default => $rule->name,
         };
     }

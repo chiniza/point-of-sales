@@ -13,9 +13,9 @@ const appName = 'Dikasir';
 const pages = import.meta.glob(['./Pages/**/*.tsx', './Themes/Modern/Pages/**/*.tsx']);
 
 function resolveLocale(page) {
-    const locale = page?.props?.seo?.locale ?? page?.props?.locale?.current ?? 'id';
+    const locale = page?.props?.seo?.locale ?? page?.props?.locale?.current ?? 'es';
 
-    return ['id', 'en'].includes(locale) ? locale : 'id';
+    return ['es', 'id', 'en'].includes(locale) ? locale : 'es';
 }
 
 function applyLocale(page) {

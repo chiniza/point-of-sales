@@ -84,8 +84,9 @@ class SharedProps
     {
         return [
             'current' => app()->getLocale(),
-            'available' => ['id', 'en'],
+            'available' => ['es', 'id', 'en'],
             'names' => [
+                'es' => 'Español',
                 'id' => 'Indonesia',
                 'en' => 'English',
             ],

@@ -16,7 +16,7 @@ use Maatwebsite\Excel\Concerns\WithMapping;
  * accounting software can import directly. Each row is one debit or credit
  * leg; the "Jenis" column separates sales from purchase entries.
  *
- * Sales: debit Kas/Bank (or Piutang for pay-later), credit Penjualan and PPN.
+ * Sales: debit Kas/Bank (or Piutang for pay-later), credit Penjualan and IVA.
  * Purchases: debit Persediaan, credit Utang Dagang and Kas (payments).
  */
 class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, WithMapping
@@ -125,7 +125,7 @@ class JournalExport implements FromCollection, ShouldAutoSize, WithHeadings, Wit
                 'date' => $date,
                 'ref' => $ref,
                 'jenis' => 'Penjualan',
-                'deskripsi' => 'PPN Keluaran — '.$ref,
+                'deskripsi' => 'IVA trasladado — '.$ref,
                 'debit' => 0,
                 'kredit' => (int) $transaction->tax_total,
             ];

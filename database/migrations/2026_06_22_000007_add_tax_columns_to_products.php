@@ -9,8 +9,8 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('products', function (Blueprint $table) {
-            $table->string('tax_type', 20)->default('exclusive');
-            $table->decimal('tax_rate', 5, 2)->default(11.00);
+            $table->string('tax_type', 20)->default('inclusive'); // TMHC/MX: precios con IVA incluido
+            $table->decimal('tax_rate', 5, 2)->default(16.00); // TMHC/MX: IVA 16% (0% configurable por producto)
         });
     }
 

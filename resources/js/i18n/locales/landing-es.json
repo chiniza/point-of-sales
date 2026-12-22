@@ -1,0 +1,929 @@
+{
+    "meta": {
+        "title": "Dikasir — Punto de venta de código abierto para pequeños negocios",
+        "description": "Dikasir — punto de venta (POS) de código abierto para pequeños negocios. Varios almacenes, IVA, lealtad y CRM, puerta de enlace de WhatsApp, modo sin conexión. Gratis, GNU AGPL-3.0."
+    },
+    "nav": {
+        "features": "Funciones",
+        "docs": "Documentación",
+        "roadmap": "Hoja de ruta",
+        "contribute": "Contribuir",
+        "star": "Estrella",
+        "login": "Iniciar sesión",
+        "getSource": "Obtener código",
+        "themeToDark": "Modo oscuro",
+        "themeToLight": "Modo claro",
+        "language": "Cambiar idioma"
+    },
+    "footer": {
+        "tagline": "Punto de venta de código abierto para pequeños negocios: varios almacenes, IVA, modo sin conexión y una API. Autoalojado, tus datos siguen siendo tuyos.",
+        "github": "Ver en GitHub",
+        "columnProduct": "Producto",
+        "columnResources": "Recursos",
+        "columnCommunity": "Comunidad",
+        "linkFeatures": "Funciones",
+        "linkWorkflow": "Cómo funciona",
+        "linkScreens": "Capturas de la aplicación",
+        "linkInstall": "Instalación",
+        "linkDocs": "Documentación",
+        "linkRoadmap": "Hoja de ruta",
+        "linkContribute": "Contribuir",
+        "linkLicense": "Licencia AGPL-3.0",
+        "linkGithub": "GitHub",
+        "linkBugs": "Reportar un error",
+        "linkPrs": "Pull requests",
+        "linkReleases": "Últimas versiones",
+        "copyright": "© {{year}} Dikasir — Creado por <a>Arya Dwi Putra</a>",
+        "meta": "AGPL-3.0 · Autoalojado · Laravel + React"
+    },
+    "hero": {
+        "badge": "Código abierto · AGPL-3.0",
+        "title": "El punto de venta moderno",
+        "titleAccent": "Gratis y de código abierto",
+        "desc": "Dikasir es un punto de venta completo para tiendas, tienditas y negocios en crecimiento: existencia en varios almacenes, IVA, lealtad y CRM, puerta de enlace de WhatsApp y modo sin conexión. Autoalojado, así que los datos son 100% tuyos.",
+        "ctaStar": "Dar estrella en GitHub",
+        "ctaDemo": "Probar la demo"
+    },
+    "stats": {
+        "stars": "Estrellas en GitHub",
+        "features": "Funciones",
+        "license": "Código abierto",
+        "modules": "Módulos integrados"
+    },
+    "screenshots": {
+        "title": "Velo en acción",
+        "desc": "De la caja diaria a los reportes de gestión: una aplicación que se mantiene rápida y ordenada.",
+        "gallery": "Ver la galería completa (33 capturas)",
+        "dashboard": "Panel",
+        "checkout": "Cobro en punto de venta",
+        "opname": "Inventario físico",
+        "receivables": "Cuentas por cobrar",
+        "report": "Reporte de ventas"
+    },
+    "features": {
+        "title": "Todo lo que necesita una tienda real",
+        "desc": "Más de 44 módulos integrados: de las ventas diarias a análisis más profundos, creados para cómo trabajan realmente los pequeños negocios.",
+        "cta": "Explorar todas las funciones",
+        "pos": {
+            "title": "Cobro rápido y sencillo",
+            "desc": "Encuentra productos por código de barras o teclado, escanea con la cámara (PWA), pon carritos en espera y retómalos, y cobra en segundos."
+        },
+        "payment": {
+            "title": "Varios métodos de pago",
+            "desc": "Efectivo, transferencia bancaria, QRIS (Midtrans), Xendit o pagar después a crédito: todo desde una sola caja."
+        },
+        "warehouse": {
+            "title": "Varios almacenes",
+            "desc": "Existencia separada por almacén o sucursal, traspasos, inventario físico y control de lotes/caducidad (FEFO)."
+        },
+        "tax": {
+            "title": "Impuestos e IVA",
+            "desc": "Compatibilidad con IVA del 16% (incluido o no incluido), RFC de clientes y reportes fiscales claros."
+        },
+        "reports": {
+            "title": "Reportes y análisis",
+            "desc": "Reportes de ventas, utilidad y margen, desempeño de cajeros, horas pico y clientes recurrentes."
+        },
+        "receivables": {
+            "title": "Cuentas por cobrar y por pagar",
+            "desc": "Da seguimiento al crédito de clientes y facturas de proveedores con análisis de antigüedad y pagos parciales."
+        },
+        "crm": {
+            "title": "CRM y lealtad",
+            "desc": "Niveles de membresía, puntos de lealtad, cupones, segmentos automáticos de clientes y campañas de marketing."
+        },
+        "whatsapp": {
+            "title": "Puerta de enlace de WhatsApp",
+            "desc": "Envía tickets, recordatorios de crédito y promociones por WhatsApp cuando el servicio Node y un dispositivo estén conectados."
+        },
+        "rbac": {
+            "title": "Roles y registro de auditoría",
+            "desc": "Acceso por rol (administrador/cajero), aprobaciones de descuentos y registro de antes/después de cada cambio."
+        },
+        "offline": {
+            "title": "Modo sin conexión",
+            "desc": "Los cobros preparados se encolan localmente y se sincronizan automáticamente cuando vuelve la conexión."
+        },
+        "dinein": {
+            "title": "Menú QR para comedor",
+            "desc": "Los comensales escanean el QR de una mesa, ven el menú, hacen una orden y siguen su estatus hasta que el personal la procesa."
+        },
+        "api": {
+            "title": "API e integraciones",
+            "desc": "API autenticada para datos maestros, punto de venta, cobro, turnos, transacciones y sincronización sin conexión."
+        }
+    },
+    "workflow": {
+        "title": "Cómo funciona Dikasir",
+        "desc": "Un solo flujo de la configuración a los reportes: revisa si coincide con tu forma de operar antes de comprometerte.",
+        "resultLabel": "Resultado",
+        "setup": {
+            "title": "Configura una vez",
+            "desc": "El asistente /setup crea la cuenta de administrador, el perfil de la tienda, las categorías y el almacén principal.",
+            "result": "Sistema listo para usar"
+        },
+        "stock": {
+            "title": "Carga productos y existencia",
+            "desc": "Productos con código de barras/SKU e IVA, proveedores, y luego órdenes de compra y recepción de mercancía en el almacén.",
+            "result": "Existencia por almacén cargada"
+        },
+        "sell": {
+            "title": "Abre un turno y vende",
+            "desc": "El cajero abre un turno con un monto inicial en efectivo, escanea códigos de barras o con la cámara, los descuentos necesitan aprobación, pago en efectivo o QRIS.",
+            "result": "Transacciones registradas"
+        },
+        "lock": {
+            "title": "La existencia y el efectivo quedan registrados",
+            "desc": "La existencia del almacén baja y el total global se mantiene sincronizado, los tickets se imprimen o salen por WhatsApp, el crédito entra a antigüedad.",
+            "result": "Cifras de existencia y efectivo válidas"
+        },
+        "report": {
+            "title": "Cierra el turno y lee los reportes",
+            "desc": "Conteo de efectivo con diferencias, ventas, utilidad, desempeño de cajeros, CRM y sugerencias automáticas de reorden.",
+            "result": "Base para las decisiones de mañana"
+        },
+        "fitsTitle": "Es adecuado si",
+        "fits": [
+            "Vendes existencia física: una tiendita, tienda o minimercado.",
+            "Necesitas existencia separada por sucursal o almacén.",
+            "Cobras IVA o necesitas facturas y reportes fiscales.",
+            "Quieres ser dueño de los datos y puedes autoalojar PHP + MySQL."
+        ],
+        "doesNotFitTitle": "No es adecuado si",
+        "doesNotFit": [
+            "Quieres un SaaS listo sin servidor que administrar.",
+            "Necesitas integraciones completas de marketplaces o contabilidad.",
+            "Tienes un negocio de servicios sin existencia ni caja.",
+            "Necesitas pago en línea para comedor: hoy solo se paga en caja."
+        ],
+        "detailPrefix": "¿Necesitas detalles técnicos?",
+        "detailDocs": "Lee la documentación",
+        "detailOr": "o",
+        "detailFeatures": "explora todas las funciones"
+    },
+    "tech": {
+        "title": "Una pila tecnológica moderna",
+        "desc": "Construido con tecnología probada, rápida y fácil de extender"
+    },
+    "install": {
+        "title": "Instalado en minutos",
+        "desc": "Clona, instala y abre el asistente de configuración para crear la cuenta de administrador, el perfil de la tienda, las categorías y el almacén principal.",
+        "docs": "Leer la documentación completa"
+    },
+    "demo": {
+        "title": "¿Quieres probarlo?",
+        "desc": "Para probar la aplicación, haz una instalación local y termina el asistente de configuración. El sembrador principal no crea cuentas demo ni datos de ejemplo.",
+        "cta": "Iniciar configuración"
+    },
+    "faq": {
+        "title": "Preguntas frecuentes",
+        "free": {
+            "q": "¿Dikasir es realmente gratis?",
+            "a": "Sí. Dikasir se publica bajo GNU AGPL-3.0, así que puedes usarlo, modificarlo y distribuirlo libremente. El alojamiento, el hardware, las comisiones de pasarelas de pago y los servicios de terceros siguen siendo tu responsabilidad."
+        },
+        "branches": {
+            "q": "¿Puede operar un negocio con varias sucursales?",
+            "a": "Sí. Dikasir admite varios almacenes con existencia separada por almacén o sucursal, traspasos entre ellos y reportes por almacén."
+        },
+        "offline": {
+            "q": "¿Qué pasa si se cae internet?",
+            "a": "Los cobros preparados se encolan localmente y se sincronizan automáticamente cuando vuelve la conexión. Agregar productos nuevos al carrito sin conexión aún tiene límites porque el carrito vive en el servidor."
+        },
+        "install": {
+            "q": "¿Qué se necesita para instalarlo?",
+            "a": "PHP 8.3+, MySQL/MariaDB, Composer, Node.js 18+ y npm. Para la puerta de enlace de WhatsApp, ten listos Chrome/Chromium y un servicio Node separado. La guía de inicio lo cubre todo."
+        },
+        "contribute": {
+            "q": "¿Cómo contribuyo?",
+            "a": "Haz un fork del repositorio, crea una rama desde development (feature/nombre) y abre un pull request contra development. Asegúrate de que php artisan test pase antes de enviarlo."
+        }
+    },
+    "cta": {
+        "title": "¿Listo para operar tu negocio con Dikasir?",
+        "desc": "Gratis para usar y modificar bajo AGPL-3.0, con tus datos en tu propia infraestructura.",
+        "star": "Dar estrella en GitHub",
+        "demo": "Probar la demo"
+    },
+    "pages": {
+        "features": {
+            "badge": "Funciones",
+            "title": "Un conjunto completo de funciones para negocios reales",
+            "desc": "Funciones integradas del cobro diario al análisis avanzado: gratis y de código abierto bajo la licencia AGPL-3.0.",
+            "ctaTitle": "¿Necesitas una función que no está aquí?",
+            "ctaDesc": "Como es código abierto, las funciones nuevas pueden venir de cualquiera, incluido tú.",
+            "ctaButton": "Sugerir una función en GitHub",
+            "modules": [
+                {
+                    "key": "pos",
+                    "title": "Punto de venta y transacciones",
+                    "desc": "El corazón de Dikasir: una caja rápida, flexible y confiable todos los días.",
+                    "items": [
+                        "Búsqueda de productos por código de barras o palabra clave",
+                        "Escaneo de códigos de barras con la cámara (PWA)",
+                        "Carrito con varios artículos, con espera y reanudación",
+                        "Cobro con varios métodos: efectivo, transferencia, Midtrans, Xendit, pagar después",
+                        "Productos en varias unidades (pza., caja, kg, cartón) con conversión de existencia",
+                        "Motor de promociones: descuentos, precios por cantidad, paquetes, compra X llévate Y",
+                        "Flujo de aprobación de descuentos",
+                        "Impresión térmica de tickets 58/80 mm (WebUSB)",
+                        "Cobro sin conexión: las transacciones preparadas se encolan y sincronizan cuando vuelve internet"
+                    ]
+                },
+                {
+                    "key": "inventory",
+                    "title": "Inventario y varios almacenes",
+                    "desc": "Control total de la existencia en cada almacén y sucursal.",
+                    "items": [
+                        "Productos, categorías y códigos de barras",
+                        "Existencia separada por almacén/sucursal",
+                        "Traspasos de existencia entre almacenes (borrador → enviar → recibir)",
+                        "Inventario físico por almacén",
+                        "Historial completo de movimientos de existencia",
+                        "Control de lotes y fechas de caducidad (FEFO)",
+                        "Productos compuestos / kits",
+                        "Punto de reorden + sugerencias automáticas de órdenes de compra",
+                        "Notificaciones de existencia baja"
+                    ]
+                },
+                {
+                    "key": "purchasing",
+                    "title": "Compras y proveedores",
+                    "desc": "Una cadena de compras ordenada de la orden de compra a las cuentas por pagar a proveedores.",
+                    "items": [
+                        "Órdenes de compra (borrador → pedido → parcial → completado)",
+                        "Recepción de mercancía con captura de lotes",
+                        "Devoluciones a proveedores",
+                        "Registros de proveedores",
+                        "Cuentas por pagar a proveedores con análisis de antigüedad"
+                    ]
+                },
+                {
+                    "key": "finance",
+                    "title": "Finanzas y cuentas por cobrar",
+                    "desc": "Flujo de efectivo bajo control: cuentas por cobrar, por pagar e impuestos en un solo lugar.",
+                    "items": [
+                        "Cuentas por cobrar de clientes con pagos parciales",
+                        "Análisis de antigüedad + notas de cobranza",
+                        "Cuentas por pagar a proveedores y pagos",
+                        "IVA del 16% (incluido/no incluido) y datos de RFC",
+                        "Portal del cliente: los clientes ven facturas y pagan en línea"
+                    ]
+                },
+                {
+                    "key": "crm",
+                    "title": "CRM y lealtad",
+                    "desc": "Haz crecer el negocio con clientes que regresan.",
+                    "items": [
+                        "Administración de clientes con regiones",
+                        "Niveles de membresía (regular, plata, oro, platino)",
+                        "Puntos de lealtad (acumular y canjear)",
+                        "Cupones para clientes",
+                        "Segmentación automática (manual y por reglas)",
+                        "Automatización de campañas: recordatorios y promociones",
+                        "Puerta de enlace de WhatsApp: tickets, recordatorios y promociones automáticas"
+                    ]
+                },
+                {
+                    "key": "reports",
+                    "title": "Reportes y análisis",
+                    "desc": "Decisiones de negocio basadas en datos, no en corazonadas.",
+                    "items": [
+                        "Reportes de ventas con filtros y resúmenes",
+                        "Reportes de análisis de utilidad y margen",
+                        "Análisis avanzado: horas pico, desempeño de cajeros, clientes recurrentes",
+                        "Facturas en PDF, tickets (80/58 mm), etiquetas de envío",
+                        "Cuentas por cobrar y por pagar en PDF",
+                        "Exportación a Excel (productos, clientes, transacciones)"
+                    ]
+                },
+                {
+                    "key": "admin",
+                    "title": "Administración y seguridad",
+                    "desc": "Quién puede acceder a qué y quién cambió qué: siempre claro.",
+                    "items": [
+                        "RBAC completo: usuarios, roles, permisos",
+                        "Registro de auditoría con instantáneas de antes/después",
+                        "Autenticación reforzada para acciones sensibles",
+                        "Importación de productos y clientes desde Excel",
+                        "Versionado centralizado de la aplicación (APP_VERSION)",
+                        "Administración de turnos de caja"
+                    ]
+                },
+                {
+                    "key": "payments",
+                    "title": "Pagos y configuración",
+                    "desc": "Acepta el método de pago que usen tus clientes.",
+                    "items": [
+                        "Pasarelas de pago: Midtrans y Xendit",
+                        "Cuentas bancarias para transferencias manuales",
+                        "Varias listas de precios por grupo de clientes",
+                        "Metas de ventas y perfil de la tienda",
+                        "Configuración de impresora e impuestos",
+                        "Varios idiomas: indonesio, inglés y español"
+                    ]
+                },
+                {
+                    "key": "dinein",
+                    "title": "QR para comedor y pedido autónomo",
+                    "desc": "Los clientes abren el menú desde el QR de una mesa, hacen una orden y siguen su estatus.",
+                    "items": [
+                        "Áreas de mesas y planos",
+                        "Código QR único por mesa",
+                        "Menú público y carrito del cliente",
+                        "Estatus de la orden con consulta periódica",
+                        "El personal puede aceptar o rechazar órdenes",
+                        "Los pagos actualmente pasan por caja"
+                    ]
+                },
+                {
+                    "key": "api",
+                    "title": "API e integraciones",
+                    "desc": "Endpoints autenticados para integraciones de aplicaciones, dispositivos y sincronización del punto de venta.",
+                    "items": [
+                        "Tokens de autenticación basados en Sanctum",
+                        "Datos maestros de productos, clientes, categorías, almacenes y proveedores",
+                        "Carrito, turno, cobro, transacciones y sincronización sin conexión",
+                        "Protección por capacidades según los permisos del usuario",
+                        "Documentación de la API disponible mediante Scramble"
+                    ]
+                }
+            ],
+            "moreItems": "+{{count}} más"
+        },
+        "docs": {
+            "badge": "Documentación",
+            "title": "Documentación completa",
+            "desc": "Cada guía vive en el repositorio de GitHub: siempre actualizada y evolucionando con el código.",
+            "ctaTitle": "¿Algo no queda claro en la documentación?",
+            "ctaDesc": "La documentación también es de código abierto: corrígela y abre un PR, o pregunta en GitHub Discussions.",
+            "ctaGithub": "Ver toda la documentación en GitHub",
+            "ctaDiscuss": "Preguntar en Discussions",
+            "categories": [
+                {
+                    "title": "Primeros pasos",
+                    "docs": [
+                        {
+                            "file": "getting-started.md",
+                            "title": "Primeros pasos",
+                            "desc": "Una guía completa de configuración, desde cero hasta iniciar sesión y abrir el panel."
+                        },
+                        {
+                            "file": "configuration.md",
+                            "title": "Configuración",
+                            "desc": "Entorno, pasarelas de pago, impuestos, impresoras térmicas y WhatsApp."
+                        },
+                        {
+                            "file": "architecture-overview.md",
+                            "title": "Arquitectura",
+                            "desc": "Estructura del código, capa de servicios, middleware y el servicio Node."
+                        },
+                        {
+                            "file": "feature-index.md",
+                            "title": "Índice de funciones",
+                            "desc": "Cada función, su documentación y estatus de implementación."
+                        },
+                        {
+                            "file": "CHANGELOG.md",
+                            "title": "Registro de cambios",
+                            "desc": "Historial de versiones hasta la más reciente."
+                        }
+                    ]
+                },
+                {
+                    "title": "Punto de venta y transacciones",
+                    "docs": [
+                        {
+                            "file": "features/pos-transactions.md",
+                            "title": "Transacciones del punto de venta",
+                            "desc": "Flujo del carrito, cobro, espera/reanudación y pago múltiple."
+                        },
+                        {
+                            "file": "features/cashier-shifts.md",
+                            "title": "Turnos de caja",
+                            "desc": "Apertura/cierre de turnos y conciliación de efectivo por turno."
+                        },
+                        {
+                            "file": "features/sales-returns.md",
+                            "title": "Devoluciones de venta",
+                            "desc": "Devolución de artículos de transacciones completadas."
+                        },
+                        {
+                            "file": "features/mobile-pos.md",
+                            "title": "Punto de venta móvil (PWA)",
+                            "desc": "Opera la caja desde un teléfono: instalable y lista sin conexión."
+                        },
+                        {
+                            "file": "features/offline-mode.md",
+                            "title": "Modo sin conexión",
+                            "desc": "Límites, cola de transacciones y sincronización sin conexión."
+                        },
+                        {
+                            "file": "features/thermal-printer.md",
+                            "title": "Impresora térmica",
+                            "desc": "Imprime tickets de 58/80 mm por WebUSB."
+                        },
+                        {
+                            "file": "features/dine-in.md",
+                            "title": "Menú QR para comedor",
+                            "desc": "Menú QR, pedido autónomo, plano y estatus de la orden."
+                        },
+                        {
+                            "file": "features/api-integration.md",
+                            "title": "API e integraciones",
+                            "desc": "Autenticación, endpoints del punto de venta, datos maestros y documentación de la API."
+                        },
+                        {
+                            "file": "features/webhooks.md",
+                            "title": "API de eventos webhook",
+                            "desc": "Eventos de transacciones y existencia firmados con HMAC hacia otros sistemas."
+                        }
+                    ]
+                },
+                {
+                    "title": "Inventario y almacén",
+                    "docs": [
+                        {
+                            "file": "features/inventory-stock.md",
+                            "title": "Inventario y existencia",
+                            "desc": "Productos, categorías, inventario físico y movimientos de existencia."
+                        },
+                        {
+                            "file": "features/multi-warehouse.md",
+                            "title": "Varios almacenes",
+                            "desc": "Existencia por almacén y traspasos entre almacenes."
+                        },
+                        {
+                            "file": "features/unit-conversion.md",
+                            "title": "Varias unidades",
+                            "desc": "Conversión de unidades de producto (pza., caja, kg, cartón)."
+                        }
+                    ]
+                },
+                {
+                    "title": "Compras y finanzas",
+                    "docs": [
+                        {
+                            "file": "features/purchasing-chain.md",
+                            "title": "Cadena de compras",
+                            "desc": "Órdenes de compra, recepción de mercancía y devoluciones a proveedores."
+                        },
+                        {
+                            "file": "features/payables-suppliers.md",
+                            "title": "Proveedores y cuentas por pagar",
+                            "desc": "Administrar proveedores y lo que debes."
+                        },
+                        {
+                            "file": "features/receivables.md",
+                            "title": "Cuentas por cobrar",
+                            "desc": "Cuentas por cobrar de clientes y pagos parciales."
+                        },
+                        {
+                            "file": "features/tax-management.md",
+                            "title": "Administración de impuestos",
+                            "desc": "IVA, RFC y números de registro empresarial."
+                        },
+                        {
+                            "file": "features/customer-portal.md",
+                            "title": "Portal del cliente",
+                            "desc": "Portal de autoservicio: facturas, pago en línea, cupones, puntos e historial de órdenes."
+                        }
+                    ]
+                },
+                {
+                    "title": "CRM y lealtad",
+                    "docs": [
+                        {
+                            "file": "features/crm-segments.md",
+                            "title": "Segmentos y campañas",
+                            "desc": "Segmentación automática y campañas de marketing."
+                        },
+                        {
+                            "file": "features/member-management.md",
+                            "title": "Administración de miembros",
+                            "desc": "Niveles de membresía y puntos de lealtad."
+                        },
+                        {
+                            "file": "features/promotions-loyalty.md",
+                            "title": "Promociones y lealtad",
+                            "desc": "Reglas de precios, cupones y programas de lealtad."
+                        }
+                    ]
+                },
+                {
+                    "title": "Administración y herramientas",
+                    "docs": [
+                        {
+                            "file": "features/rbac-users-roles.md",
+                            "title": "RBAC",
+                            "desc": "Usuarios, roles y permisos."
+                        },
+                        {
+                            "file": "features/audit-logs.md",
+                            "title": "Registro de auditoría",
+                            "desc": "Registros de cambios antes/después."
+                        },
+                        {
+                            "file": "features/settings-payments.md",
+                            "title": "Configuración de pagos",
+                            "desc": "Midtrans, Xendit y cuentas bancarias."
+                        },
+                        {
+                            "file": "features/import-export.md",
+                            "title": "Importar/exportar",
+                            "desc": "Productos y clientes por Excel."
+                        },
+                        {
+                            "file": "features/reports-documents.md",
+                            "title": "Reportes y documentos",
+                            "desc": "Reportes y documentos en PDF."
+                        },
+                        {
+                            "file": "features/whatsapp-gateway.md",
+                            "title": "Puerta de enlace de WhatsApp",
+                            "desc": "Integración whatsapp-web.js."
+                        },
+                        {
+                            "file": "features/discount-approval.md",
+                            "title": "Aprobación de descuentos",
+                            "desc": "Aprobaciones de descuentos, permisos y registros de auditoría."
+                        },
+                        {
+                            "file": "features/app-versioning.md",
+                            "title": "Versionado de la aplicación",
+                            "desc": "APP_VERSION, la interfaz y la política de versiones."
+                        }
+                    ]
+                }
+            ]
+        },
+        "roadmap": {
+            "badge": "Hoja de ruta",
+            "title": "El camino de Dikasir",
+            "desc": "De una caja sencilla a un ecosistema completo de punto de venta, y sigue creciendo con la comunidad.",
+            "directionsTitle": "Hacia dónde vamos",
+            "directionsDesc": "Las prioridades se forman con la comunidad: a partir de comentarios de usuarios y colaboradores.",
+            "directions": [
+                {
+                    "title": "Una experiencia móvil más profunda",
+                    "desc": "Mejoras sin conexión: manejo de conflictos, cola de reintentos, observabilidad y mayor compatibilidad con datos maestros."
+                },
+                {
+                    "title": "Integraciones del ecosistema",
+                    "desc": "Más pasarelas de pago y paqueterías, conectores contables e integraciones de comercio electrónico."
+                },
+                {
+                    "title": "Ecosistema para desarrolladores",
+                    "desc": "Ampliar la documentación existente de la API, temas/plugins y herramientas que faciliten contribuir."
+                }
+            ],
+            "ctaTitle": "La hoja de ruta la forma la comunidad",
+            "ctaDesc": "¿Tienes una idea de función? ¿Encontraste un error? ¿Quieres tomar una de las direcciones anteriores? Todo empieza en GitHub.",
+            "ctaIssue": "Abrir un issue / idea",
+            "ctaContribute": "Empezar a contribuir",
+            "releases": [
+                {
+                    "tag": "Versión mayor",
+                    "items": [
+                        "Observabilidad sin conexión y cola de reintentos (Fase A v3.3)",
+                        "Datos maestros sin conexión + carrito local completo (Fase B)",
+                        "Envíos por paquetería y exportación del diario contable (Fase C)",
+                        "Mecanismo de plugins + tema + sandbox de API (Fase D)"
+                    ]
+                },
+                {
+                    "tag": "Versión mayor",
+                    "items": [
+                        "Tema moderno en todas las páginas (91 entradas en el registro)",
+                        "Pago dividido sin conexión, cambio de artículos en devoluciones, escáner con cámara",
+                        "API de eventos webhook, portal del cliente, registro de auditoría y CSP obligatoria",
+                        "Asistente de configuración de una/varias sucursales y datos de regiones"
+                    ]
+                },
+                {
+                    "items": [
+                        "Panel de cuentas demo en la pantalla de inicio de sesión con llenado en un clic",
+                        "Restablecimiento nocturno de la demo a medianoche WIB",
+                        "Instancia demo reforzada para producción"
+                    ]
+                },
+                {
+                    "tag": "Versión de correcciones",
+                    "items": [
+                        "Datos demo de la cafetería y restaurante Cafeatrya",
+                        "Fotos locales del menú y créditos en el repositorio",
+                        "Impresión de tickets y facturas restaurada"
+                    ]
+                },
+                {
+                    "tag": "Versión mayor",
+                    "items": [
+                        "Sistema de pantalla de cocina y estaciones",
+                        "Sesiones y cuentas de comedor en varias rondas",
+                        "Modificadores del menú y notas por artículo",
+                        "Marca Dikasir, sitio bilingüe y API v1"
+                    ]
+                },
+                {
+                    "tag": "Seguridad",
+                    "items": [
+                        "Los tokens de la API ahora sí vencen",
+                        "Capacidad pos-access requerida para endpoints del punto de venta",
+                        "Límites de velocidad del portal y verificación de webhooks",
+                        "Encabezados HSTS y una base de CSP"
+                    ]
+                },
+                {
+                    "tag": "Refactorización",
+                    "items": [
+                        "El cobro de la API reutiliza el mismo CheckoutService",
+                        "DTO CheckoutContext para web y API"
+                    ]
+                },
+                {
+                    "tag": "Base",
+                    "items": [
+                        "CI ejecuta pruebas en cada push",
+                        "Pruebas de CheckoutService para casos límite",
+                        "Se extrajeron ~250 líneas de lógica de cobro",
+                        "Índice compuesto de transacciones por sucursal"
+                    ]
+                },
+                {
+                    "tag": "Varias sucursales",
+                    "items": [
+                        "La sucursal como límite de seguridad y operación",
+                        "Configuración por sucursal con respaldo global",
+                        "Selector de sucursal y bloqueo de turno por sucursal",
+                        "CLI de auditoría de sucursales como puerta de versión"
+                    ]
+                },
+                {
+                    "tag": "Pagos divididos",
+                    "items": [
+                        "Hasta dos métodos de pago por transacción",
+                        "Seguimiento de pagos, webhooks y tickets",
+                        "Resumen de efectivo del turno por método de pago"
+                    ]
+                },
+                {
+                    "tag": "Demo y siembra",
+                    "items": [
+                        "seed:demo en un comando",
+                        "Cuentas demo verificadas desde el inicio"
+                    ]
+                },
+                {
+                    "tag": "Cobro más rápido",
+                    "items": [
+                        "Montos rápidos en efectivo y botón de pago exacto",
+                        "Selección de cliente más responsiva",
+                        "Detalle de la orden y controles de efectivo reordenados"
+                    ]
+                },
+                {
+                    "tag": "Estabilización de la configuración",
+                    "items": [
+                        "Reutilizar el almacén sembrado por el asistente de configuración",
+                        "Correcciones de envío del formulario del asistente de configuración"
+                    ]
+                },
+                {
+                    "tag": "Mantenimiento",
+                    "items": [
+                        "Estabilización del asistente de configuración y del flujo de primer uso"
+                    ]
+                },
+                {
+                    "tag": "Mantenimiento",
+                    "items": [
+                        "Correcciones de comportamiento del recorrido y su repetición"
+                    ]
+                },
+                {
+                    "tag": "Mantenimiento",
+                    "items": [
+                        "Correcciones de cobro a público en general y de documentación"
+                    ]
+                },
+                {
+                    "tag": "Impresión",
+                    "items": [
+                        "Impresión automática y ESC/POS por WebUSB"
+                    ]
+                },
+                {
+                    "tag": "Operación de caja",
+                    "items": [
+                        "Movimientos de efectivo del turno, reportes X/Z y tipos de orden"
+                    ]
+                },
+                {
+                    "tag": "Sin conexión y QRIS",
+                    "items": [
+                        "Sincronización de transacciones sin conexión y QRIS dinámico"
+                    ]
+                },
+                {
+                    "tag": "Lista de configuración",
+                    "items": [
+                        "Repetición del recorrido y lista de configuración de la aplicación"
+                    ]
+                },
+                {
+                    "tag": "Recorrido guiado",
+                    "items": [
+                        "Recorrido guiado para usuarios nuevos"
+                    ]
+                },
+                {
+                    "tag": "Incorporación",
+                    "items": [
+                        "Asistente de configuración de primera instalación",
+                        "Comando unificado de desarrollo local"
+                    ]
+                },
+                {
+                    "tag": "QR para comedor",
+                    "items": [
+                        "Menú QR y pedido autónomo del cliente",
+                        "Planos de áreas y mesas",
+                        "Estatus público de la orden y flujo de aceptación/rechazo del personal"
+                    ]
+                },
+                {
+                    "tag": "Mantenimiento",
+                    "items": [
+                        "Versión de mantenimiento y pulido",
+                        "Pipeline CI/CD (compilación + despliegue automático)",
+                        "Nueva página de aterrizaje y sitio público",
+                        "Correcciones del portal del cliente y la factura en PDF"
+                    ]
+                },
+                {
+                    "tag": "Refuerzo del punto de venta",
+                    "items": [
+                        "Correcciones de manejo del carrito y turnos",
+                        "Respaldo de existencia por almacén",
+                        "Documentación completa por módulo"
+                    ]
+                },
+                {
+                    "tag": "Actualización de la pila",
+                    "items": [
+                        "Actualización de Laravel 12 → 13",
+                        "Inertia v3 + React 19",
+                        "Varios idiomas (indonesio, inglés y español)"
+                    ]
+                },
+                {
+                    "tag": "Comunicación",
+                    "items": [
+                        "Puerta de enlace de WhatsApp mediante whatsapp-web.js",
+                        "Versionado centralizado de la aplicación (APP_VERSION)",
+                        "Notificaciones de existencia baja y antigüedad"
+                    ]
+                },
+                {
+                    "tag": "Renovación mayor",
+                    "items": [
+                        "Rediseño moderno y responsivo de la interfaz",
+                        "33 capturas que documentan cada módulo",
+                        "Base de arquitectura de capa de servicios"
+                    ]
+                }
+            ],
+            "now": "Versión más cercana",
+            "next": "Siguiente",
+            "updatedLabel": "Última actualización",
+            "all": "Todos",
+            "shipped": "Publicado",
+            "shippedTitle": "Publicado",
+            "shippedDesc": "Todas las versiones disponibles hoy, de la más nueva a la más antigua.",
+            "changelog": "Registro de cambios completo",
+            "more": "+{{count}} más",
+            "less": "Mostrar menos",
+            "stats": [
+                {
+                    "value": "{{count}}",
+                    "label": "versiones"
+                },
+                {
+                    "value": "44+",
+                    "label": "funciones"
+                },
+                {
+                    "value": "Versiones nuevas",
+                    "label": "cada mes"
+                }
+            ],
+            "laneNow": {
+                "label": "Candidata a versión",
+                "desc": "Siguiente candidata a versión: direcciones aún no cerradas en v3.3.",
+                "items": [
+                    {
+                        "title": "Integración de comercio electrónico",
+                        "desc": "Sincroniza órdenes de marketplaces al punto de venta: una sola existencia en todos los canales.",
+                        "tag": "Integración"
+                    },
+                    {
+                        "title": "Resolución de conflictos sin conexión",
+                        "desc": "Resolución accionable de conflictos de sincronización desde la cola.",
+                        "tag": "Móvil"
+                    },
+                    {
+                        "title": "Expansión de plugins de terceros",
+                        "desc": "Registro público de plugins + documentación de API más profunda.",
+                        "tag": "Desarrolladores"
+                    }
+                ]
+            },
+            "laneNext": {
+                "label": "Siguiente",
+                "desc": "Publicado: las tres direcciones de v3.3 completas (Fase A–D).",
+                "items": [
+                    {
+                        "title": "Observabilidad sin conexión y cola de reintentos",
+                        "desc": "Publicado: tarjetas de cola, reintento por registro y visibilidad de sincronización.",
+                        "tag": "Móvil"
+                    },
+                    {
+                        "title": "Datos maestros sin conexión + carrito local",
+                        "desc": "Publicado: carrito completo sin conexión + caché de datos maestros de 24 h.",
+                        "tag": "Punto de venta"
+                    },
+                    {
+                        "title": "Paquetería, diario contable, plugin",
+                        "desc": "Publicado: costo de envío + paquetería, exportación del diario a Excel, plugin + tema.",
+                        "tag": "Integración"
+                    }
+                ]
+            },
+            "laneLater": {
+                "label": "Planeado",
+                "desc": "Las tres publicadas.",
+                "items": [
+                    {
+                        "title": "Costo por modificador",
+                        "desc": "Publicado: costo de ingrediente del modificador registrado: reportes de utilidad precisos.",
+                        "tag": "Reportes"
+                    },
+                    {
+                        "title": "Portal del cliente ampliado",
+                        "desc": "Publicado: cupones, puntos e historial de órdenes en un solo portal.",
+                        "tag": "CRM"
+                    },
+                    {
+                        "title": "Webhooks de eventos de la API",
+                        "desc": "Publicado: eventos de transacciones y existencia firmados con HMAC para integraciones de terceros.",
+                        "tag": "API"
+                    }
+                ]
+            },
+            "latest": "Última versión"
+        },
+        "contribute": {
+            "badge": "Contribuir",
+            "title": "Ayuda a crecer a Dikasir",
+            "desc": "El código abierto vive de sus colaboradores: reportes de errores, correcciones de código, documentación o solo ideas. ¡Todos son bienvenidos!",
+            "gitTitle": "Flujo de trabajo con Git",
+            "tableBranch": "Rama",
+            "tablePurpose": "Propósito",
+            "gitRows": [
+                {
+                    "desc": "Producción. Solo desde fusiones de versiones"
+                },
+                {
+                    "desc": "Integración. Cada rama de función se fusiona aquí"
+                },
+                {
+                    "desc": "Trabajo en funciones nuevas. Rama desde development, PR a development"
+                },
+                {
+                    "desc": "Corrección urgente. Rama desde main, PR a main + development"
+                },
+                {
+                    "desc": "Candidata a versión. Desde development, fusión a main + etiqueta"
+                }
+            ],
+            "devTitle": "Configuración del entorno de desarrollo",
+            "setupCommands": "git clone https://github.com/aryadwiputra/point-of-sales\ncd point-of-sales\ncp .env.example .env\ncomposer install && npm install\nphp artisan key:generate\nphp artisan migrate --seed\nphp artisan storage:link\n\n# Ejecutar en 2 terminales\nnpm run dev\nphp artisan serve",
+            "setupNote": "Los datos de ejemplo (productos, transacciones, usuarios) se incluyen con <c>migrate --seed</c>. Cuentas predeterminadas: <c>arya@gmail.com</c> (administrador) y <c>cashier@gmail.com</c> (cajero), contraseña: <c>password</c>.",
+            "testTitle": "Pruebas",
+            "testDesc": "Las pruebas automatizadas se ejecutan en SQLite en memoria: no se necesita MySQL para ejecutarlas.",
+            "pintDesc": "Formato automático de PHP según los estándares de Laravel.",
+            "testTip": "💡 Al escribir pruebas de productos, define <c>tax_rate=0</c> para que el IVA no cambie el total general.",
+            "prTitle": "Lista de verificación del pull request",
+            "checklist": [
+                "Ejecuta php artisan test: asegúrate de que todo pase",
+                "Ejecuta vendor/bin/pint para formatear el código",
+                "Escribe una descripción clara del PR (qué y por qué)",
+                "Referencia el issue en el que trabajaste (fixes #123)",
+                "Incluye capturas de antes/después para cambios de interfaz"
+            ],
+            "ctaTitle": "¿Listo para contribuir?",
+            "ctaDesc": "Empieza con un issue etiquetado como \"good first issue\", o lee la guía completa en CONTRIBUTING.md.",
+            "ctaGood": "Buscar un buen primer issue",
+            "ctaRead": "Leer CONTRIBUTING.md"
+        }
+    }
+}

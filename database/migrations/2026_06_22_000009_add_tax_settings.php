@@ -9,7 +9,7 @@ return new class extends Migration
     {
         Setting::set('store_npwp', '', 'NPWP Toko');
         Setting::set('store_nib', '', 'NIB Toko');
-        Setting::set('tax_default_rate', '11.00', 'Default tarif PPN (%)');
+        Setting::set('tax_default_rate', '16.00', 'Tasa de IVA por defecto (%)'); // TMHC/MX: IVA 16%
     }
 
     public function down(): void

@@ -1,10 +1,15 @@
 import i18n from "@/i18n";
 
+// TMHC/MX: moneda MXN. Todo el sistema guarda montos como enteros
+// (bigInteger en BD: buy_price/sell_price, totales, tax_total), es decir
+// pesos enteros sin centavos; por eso 0 decimales. Si algún día se
+// necesitan centavos hay que migrar los montos, no solo este formato.
 const currencyFormatterOptions: Intl.NumberFormatOptions = {
     style: "currency",
-    currency: "IDR",
+    currency: "MXN",
     currencyDisplay: "narrowSymbol",
     minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
 };
 
 const numberFormatters = new Map<string, Intl.NumberFormat>();
@@ -23,7 +28,7 @@ const dateComponentKeys = [
 ];
 
 function activeLocale() {
-    return i18n.language === "en" ? "en-GB" : "id-ID";
+    return i18n.language === "en" ? "en-GB" : "es-MX";
 }
 
 function numberFormatter(options: Intl.NumberFormatOptions = {}) {

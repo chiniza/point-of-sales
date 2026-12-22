@@ -71,8 +71,9 @@ class ProductTaxTest extends TestCase
         $this->post(route('products.store'), $payload);
 
         $product = Product::latest('id')->first();
-        $this->assertEquals('exclusive', $product->tax_type);
-        $this->assertEquals(11.00, $product->tax_rate);
+        // TMHC/MX: default IVA 16% incluido en el precio.
+        $this->assertEquals('inclusive', $product->tax_type);
+        $this->assertEquals(16.00, $product->tax_rate);
     }
 
     public function test_update_persists_tax_type_and_rate(): void

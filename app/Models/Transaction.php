@@ -84,6 +84,16 @@ class Transaction extends Model
         'order_type' => OrderType::class,
     ];
 
+    public function cfdiInvoice()
+    {
+        return $this->hasOne(CfdiInvoice::class);
+    }
+
+    public function cfdiGlobalInvoices()
+    {
+        return $this->belongsToMany(CfdiInvoice::class, 'cfdi_global_tickets');
+    }
+
     public function details()
     {
         return $this->hasMany(TransactionDetail::class);

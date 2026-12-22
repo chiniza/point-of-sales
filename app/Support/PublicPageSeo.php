@@ -14,7 +14,7 @@ class PublicPageSeo
      *     ogLocale: string,
      *     ogLocaleAlternate: string,
      *     canonical: string,
-     *     alternates: array{id: string, en: string, 'x-default': string},
+     *     alternates: array{es: string, id: string, en: string, 'x-default': string},
      *     image: string,
      *     imageWidth: int,
      *     imageHeight: int,
@@ -24,7 +24,7 @@ class PublicPageSeo
      */
     public static function for(string $page): array
     {
-        $locale = in_array(app()->getLocale(), ['id', 'en'], true) ? app()->getLocale() : 'id';
+        $locale = in_array(app()->getLocale(), ['es', 'id', 'en'], true) ? app()->getLocale() : 'es';
         $path = match ($page) {
             'home' => '/',
             'features' => '/fitur',
@@ -35,18 +35,19 @@ class PublicPageSeo
 
         $site = rtrim(url('/'), '/');
         $base = $path === '/' ? $site.'/' : $site.$path;
-        $canonical = $locale === 'en' ? $base.'?lang=en' : $base;
+        $canonical = $locale === 'es' ? $base : $base.'?lang='.$locale;
         $translationKey = "seo.pages.{$page}";
 
         return [
             'title' => __("{$translationKey}.title"),
             'description' => __("{$translationKey}.description"),
             'locale' => $locale,
-            'ogLocale' => $locale === 'en' ? 'en_US' : 'id_ID',
-            'ogLocaleAlternate' => $locale === 'en' ? 'id_ID' : 'en_US',
+            'ogLocale' => match ($locale) { 'en' => 'en_US', 'id' => 'id_ID', default => 'es_MX' },
+            'ogLocaleAlternate' => $locale === 'en' ? 'es_MX' : 'en_US',
             'canonical' => $canonical,
             'alternates' => [
-                'id' => $base,
+                'es' => $base,
+                'id' => $base.'?lang=id',
                 'en' => $base.'?lang=en',
                 'x-default' => $base,
             ],
@@ -97,7 +98,7 @@ class PublicPageSeo
                     'offers' => [
                         '@type' => 'Offer',
                         'price' => '0',
-                        'priceCurrency' => 'IDR',
+                        'priceCurrency' => 'MXN',
                     ],
                 ],
             ],

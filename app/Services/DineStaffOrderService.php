@@ -108,7 +108,7 @@ class DineStaffOrderService
                     'qty' => (int) $cart->qty,
                     'price' => $unitPrice,
                     'unit_cost' => $unitCost,
-                    'tax_type' => $product->tax_type ?? 'exclusive',
+                    'tax_type' => $product->tax_type ?? 'inclusive',
                     'tax_rate' => $product->tax_rate ?? 0,
                     'note' => $cart->note,
                 ]);

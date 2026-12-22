@@ -26,7 +26,7 @@ export default function AccountMenu({ auth, onOpenAppearance, onStartTour, tourA
     const { locale } = usePage().props as unknown as { locale?: { current?: string } };
     const user = auth?.user;
     const switchLanguage = () => {
-        router.post(route('language.switch'), { locale: locale?.current === 'en' ? 'id' : 'en' }, {
+        router.post(route('language.switch'), { locale: locale?.current === 'es' ? 'en' : locale?.current === 'en' ? 'id' : 'es' }, {
             preserveScroll: true,
             onSuccess: () => window.location.reload(),
         });
@@ -54,7 +54,7 @@ export default function AccountMenu({ auth, onOpenAppearance, onStartTour, tourA
                     <Menu.Item><Link href={route('profile.edit')} className="flex min-h-11 items-center gap-3 rounded-xl px-3 py-2 text-sm text-[var(--m-text)] hover:bg-[var(--m-surface-muted)]"><IconUser size={18} aria-hidden="true" />{t('common.profile')}</Link></Menu.Item>
                     <Menu.Item><Button variant="ghost" fullWidth onClick={onOpenAppearance} className={itemClass}><IconPalette size={18} aria-hidden="true" />{t('appearance.open')}</Button></Menu.Item>
                     {onToggleTheme && <Menu.Item><Button variant="ghost" fullWidth onClick={onToggleTheme} className={itemClass}>{darkMode ? <IconSun size={18} aria-hidden="true" /> : <IconMoon size={18} aria-hidden="true" />}{darkMode ? t('common.lightMode') : t('common.darkMode')}</Button></Menu.Item>}
-                    <Menu.Item><Button variant="ghost" fullWidth onClick={switchLanguage} className={itemClass}><IconLanguage size={18} aria-hidden="true" /><span className="flex-1">{t('common.changeLanguage')}</span><span className="text-xs text-[var(--m-muted)]">{(locale?.current ?? 'id').toUpperCase()}</span></Button></Menu.Item>
+                    <Menu.Item><Button variant="ghost" fullWidth onClick={switchLanguage} className={itemClass}><IconLanguage size={18} aria-hidden="true" /><span className="flex-1">{t('common.changeLanguage')}</span><span className="text-xs text-[var(--m-muted)]">{(locale?.current ?? 'es').toUpperCase()}</span></Button></Menu.Item>
                     <Menu.Item disabled={tourActive}><Button variant="ghost" fullWidth onClick={onStartTour} disabled={tourActive} className={itemClass}><IconQuestionMark size={18} aria-hidden="true" />{t('tour.button')}</Button></Menu.Item>
                     <div className="my-1 h-px bg-[var(--m-border)]" />
                     <Menu.Item><Button variant="ghost" fullWidth onClick={() => router.post(route('logout'))} className="!h-auto min-h-11 justify-start gap-3 px-3 py-2 font-normal text-[var(--m-danger)]"><IconLogout size={18} aria-hidden="true" />{t('common.logout')}</Button></Menu.Item>

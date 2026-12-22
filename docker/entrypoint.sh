@@ -1,0 +1,57 @@
+#!/bin/sh
+# Arranque Dikasir TMHC: espera MySQL, migra, siembra lo mínimo la primera
+# vez, enlaza storage y cachea config/vistas. Idempotente en cada reinicio.
+set -e
+cd /var/www/html
+
+if [ -z "$APP_KEY" ] || [ "$APP_KEY" = "CAMBIAR_GENERAR_UNA" ]; then
+    echo "ERROR: falta APP_KEY. Genera una y ponla en el entorno de Dokploy:" >&2
+    echo '  echo "base64:$(openssl rand -base64 32)"' >&2
+    echo "No la cambies después: cifra sesiones y secretos guardados." >&2
+    exit 1
+fi
+
+# Estructura de storage (el volumen puede venir vacío la primera vez).
+mkdir -p storage/app/public storage/framework/cache storage/framework/sessions \
+    storage/framework/views storage/logs bootstrap/cache
+chown -R www-data:www-data storage bootstrap/cache
+
+echo "Esperando MySQL en ${DB_HOST:-mysql}:${DB_PORT:-3306}..."
+php -r '
+$deadline = time() + 120;
+while (true) {
+    try {
+        new PDO(
+            "mysql:host=".getenv("DB_HOST").";port=".(getenv("DB_PORT") ?: 3306),
+            getenv("DB_USERNAME"), getenv("DB_PASSWORD"),
+            [PDO::ATTR_TIMEOUT => 3]
+        );
+        break;
+    } catch (Throwable $e) {
+        if (time() > $deadline) { fwrite(STDERR, "MySQL no respondió: ".$e->getMessage()."\n"); exit(1); }
+        sleep(2);
+    }
+}
+echo "MySQL listo.\n";'
+
+php artisan package:discover --ansi
+php artisan migrate --force --no-interaction
+
+# Seeders mínimos (DatabaseSeeder: permisos, roles, payment settings con
+# Midtrans/Xendit APAGADOS, dine-in, regiones) solo en instalación nueva:
+# si ya hay settings, no se re-siembra en cada arranque.
+SETTINGS=$(php artisan tinker --execute="echo \App\Models\Setting::count();" 2>/dev/null | tail -n 1 | tr -dc '0-9')
+if [ "${SETTINGS:-0}" = "0" ]; then
+    echo "Instalación nueva: corriendo seeders mínimos..."
+    php artisan db:seed --force --no-interaction
+fi
+
+php artisan storage:link --force || true
+# OJO: no route:cache — hay rutas con closures en routes/web.php y fallaría.
+php artisan config:cache
+php artisan view:cache
+php artisan event:cache || true
+chown -R www-data:www-data storage bootstrap/cache
+
+echo "Listo. Primera vez: abre APP_URL y el asistente /setup crea el admin."
+exec "$@"

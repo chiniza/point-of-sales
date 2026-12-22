@@ -77,6 +77,11 @@ class PermissionSeeder extends Seeder
         $create('transactions-access');
         $create('transactions-confirm-payment');
 
+        // facturación CFDI México
+        $create('cfdi-access');
+        $create('cfdi-create');
+        $create('cfdi-cancel');
+
         // mobile POS API access (Sanctum ability for /api/v1/pos/*)
         $create('pos-access');
 

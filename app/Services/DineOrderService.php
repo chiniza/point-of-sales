@@ -67,7 +67,7 @@ class DineOrderService
                 $item->update([
                     'dine_bill_id' => $bill->id,
                     'unit_cost' => $unitCost,
-                    'tax_type' => $product->tax_type ?? 'exclusive',
+                    'tax_type' => $product->tax_type ?? 'inclusive',
                     'tax_rate' => $product->tax_rate ?? 0,
                 ]);
 

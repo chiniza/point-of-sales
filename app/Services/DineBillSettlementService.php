@@ -283,7 +283,7 @@ class DineBillSettlementService
 
         foreach ($items as $item) {
             $lineTotal = (int) $item->price * (int) $item->qty;
-            $type = $item->tax_type ?? 'exclusive';
+            $type = $item->tax_type ?? 'inclusive';
             $itemRate = (float) ($item->tax_rate ?? 0);
             $result = $this->taxService->calculateLineItem($lineTotal, $type, $itemRate);
 

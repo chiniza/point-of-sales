@@ -9,10 +9,10 @@ class TaxService
 {
     public function getDefaultRate(?Outlet $outlet = null): float
     {
-        return (float) Setting::getForOutlet('tax_default_rate', $outlet, '11.00');
+        return (float) Setting::getForOutlet('tax_default_rate', $outlet, '16.00');
     }
 
-    public function calculateLineItem(int $lineTotal, string $taxType = 'exclusive', float $taxRate = 0): array
+    public function calculateLineItem(int $lineTotal, string $taxType = 'inclusive', float $taxRate = 0): array
     {
         if ($taxRate <= 0) {
             return [
@@ -47,7 +47,7 @@ class TaxService
 
         foreach ($items as $item) {
             $lineTotal = (int) ($item['line_total'] ?? $item['price'] ?? 0);
-            $itemTaxType = $item['tax_type'] ?? 'exclusive';
+            $itemTaxType = $item['tax_type'] ?? 'inclusive';
             $itemTaxRate = (float) ($item['tax_rate'] ?? $defaultRate);
 
             $taxResult = $this->calculateLineItem($lineTotal, $itemTaxType, $itemTaxRate);

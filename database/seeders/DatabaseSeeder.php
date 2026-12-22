@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
             RoleSeeder::class,
             PaymentSettingSeeder::class,
             DineInSettingsSeeder::class,
-            RegionSeeder::class,
+            // TMHC/MX: RegionSeeder (regiones de Indonesia) desactivado.
         ]);
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();

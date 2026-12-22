@@ -222,7 +222,7 @@ class LoyaltyService
             $lineTotal = (int) ($item['line_total'] ?? 0);
             if ($pid && $lineTotal > 0) {
                 $rate = (float) ($productTaxes[$pid] ?? $defaultTaxRate);
-                $type = $productTaxTypes[$pid] ?? 'exclusive';
+                $type = $productTaxTypes[$pid] ?? 'inclusive';
                 $taxResult = $taxService->calculateLineItem($lineTotal, $type, $rate);
                 $taxTotal += $taxResult['tax_amount'];
                 if ($rate > 0) {

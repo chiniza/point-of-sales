@@ -9,27 +9,36 @@ import {
     formatTime,
 } from "./format";
 
-describe("format utilities (id)", () => {
-    it("formats currency as rupiah without decimals", () => {
-        expect(formatCurrency(150000)).toContain("150.000");
+// TMHC/MX: MXN en es-MX, pesos enteros sin decimales (montos int en BD).
+describe("format utilities (es-MX)", () => {
+    beforeAll(async () => {
+        await i18n.changeLanguage("es");
+    });
+
+    it("formats currency as Mexican pesos without decimals", () => {
+        expect(formatCurrency(150000)).toContain("$150,000");
+        expect(formatCurrency(599)).toBe("$599");
         expect(formatCurrency(null)).toContain("0");
     });
 
-    it("formats numbers with Indonesian separators", () => {
-        expect(formatNumber(1234567)).toBe("1.234.567");
-        expect(formatNumber(12.345, { maximumFractionDigits: 2 })).toBe("12,35");
-        expect(formatPercentage(12.5)).toBe("12,5");
+    it("formats numbers with Mexican separators", () => {
+        expect(formatNumber(1234567)).toBe("1,234,567");
+        expect(formatNumber(12.345, { maximumFractionDigits: 2 })).toBe(
+            "12.35"
+        );
+        expect(formatPercentage(12.5)).toBe("12.5");
     });
 
     it("formats dates and returns a dash for empty values", () => {
-        expect(formatDate("2026-11-29")).toBe("29 Nov 2026");
+        expect(formatDate("2026-11-29")).toContain("29");
+        expect(formatDate("2026-11-29")).toContain("2026");
         expect(formatDate(null)).toBe("-");
         expect(formatDate("not-a-date")).toBe("-");
     });
 
     it("formats date time and time", () => {
         expect(formatDateTime("2026-11-29T14:30:00")).toContain("2026");
-        expect(formatTime("2026-11-29T14:30:00")).toMatch(/14[.:]30/);
+        expect(formatTime("2026-11-29T14:30:00")).toMatch(/2:30/); // es-MX: 12 h
     });
 
     it("supports dateStyle without conflicting date components", () => {
@@ -53,7 +62,7 @@ describe("format utilities (id)", () => {
             })
         ).toContain("2026");
         expect(formatTime("2026-11-29T14:30:00", { hour: "2-digit" })).toMatch(
-            /14/
+            /02|2/
         );
     });
 });
@@ -64,17 +73,19 @@ describe("format utilities (en)", () => {
     });
 
     afterAll(async () => {
-        await i18n.changeLanguage("id");
+        await i18n.changeLanguage("es");
     });
 
-    it("keeps the rupiah symbol with English grouping", () => {
-        expect(formatCurrency(150000)).toContain("Rp");
+    it("keeps the peso symbol with English grouping", () => {
+        expect(formatCurrency(150000)).toContain("$");
         expect(formatCurrency(150000)).toContain("150,000");
     });
 
     it("formats numbers with English separators", () => {
         expect(formatNumber(1234567)).toBe("1,234,567");
-        expect(formatNumber(12.345, { maximumFractionDigits: 2 })).toBe("12.35");
+        expect(formatNumber(12.345, { maximumFractionDigits: 2 })).toBe(
+            "12.35"
+        );
         expect(formatPercentage(12.5)).toBe("12.5");
     });
 

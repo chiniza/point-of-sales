@@ -32,8 +32,8 @@ class ProductsExport implements FromCollection, ShouldAutoSize, WithHeadings, Wi
             (int) $product->stock,
             (int) ($product->min_stock ?? 0),
             (int) ($product->max_stock ?? 0),
-            $product->tax_type ?? 'exclusive',
-            (float) ($product->tax_rate ?? 11.00),
+            $product->tax_type ?? 'inclusive',
+            (float) ($product->tax_rate ?? 16.00),
         ];
     }
 }

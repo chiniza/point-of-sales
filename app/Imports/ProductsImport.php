@@ -37,8 +37,8 @@ class ProductsImport implements ToModel, WithBatchInserts, WithChunkReading, Wit
                 'stock' => (int) ($row['stok'] ?? 0),
                 'min_stock' => (int) ($row['min_stok'] ?? 0),
                 'max_stock' => (int) ($row['max_stok'] ?? 0),
-                'tax_type' => $row['tipe_pajak'] ?? 'exclusive',
-                'tax_rate' => (float) ($row['tarif_pajak'] ?? 11.00),
+                'tax_type' => $row['tipe_pajak'] ?? 'inclusive',
+                'tax_rate' => (float) ($row['tarif_pajak'] ?? 16.00),
             ]
         );
     }

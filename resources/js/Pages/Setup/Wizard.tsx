@@ -269,7 +269,7 @@ export default function Wizard({ businessTypes }) {
                     </div>
 
                     <div className="flex justify-center gap-1 mb-4">
-                        {["id", "en"].map((locale) => (
+                        {["es", "id", "en"].map((locale) => (
                             <Button
                                 key={locale}
                                 type="button"
@@ -282,7 +282,7 @@ export default function Wizard({ businessTypes }) {
                                         : "text-slate-500 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800"
                                 }`}
                             >
-                                {locale === "id" ? "Indonesia" : "English"}
+                                {locale === "es" ? "Español" : locale === "id" ? "Indonesia" : "English"}
                             </Button>
                         ))}
                     </div>

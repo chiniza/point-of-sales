@@ -65,7 +65,7 @@ const DIRECTION_ICONS = [IconSparkles, IconBulb, IconRocket];
 const RAIL_X = "left-[7px] -translate-x-1/2";
 
 function formatDate(value, lang) {
-    const locale = lang === "en" ? "en-US" : "id-ID";
+    const locale = lang === "en" ? "en-US" : lang === "id" ? "id-ID" : "es-MX";
     if (/^\d{4}$/.test(value)) return value;
     const [year, month, day] = value.split("-").map(Number);
     const options: Intl.DateTimeFormatOptions = day
@@ -78,7 +78,7 @@ function formatDate(value, lang) {
 
 function formatLongDate(value, lang) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value, lang);
-    const locale = lang === "en" ? "en-US" : "id-ID";
+    const locale = lang === "en" ? "en-US" : lang === "id" ? "id-ID" : "es-MX";
     const [year, month, day] = value.split("-").map(Number);
     return new Intl.DateTimeFormat(locale, {
         day: "numeric",

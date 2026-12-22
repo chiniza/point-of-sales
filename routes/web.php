@@ -10,6 +10,7 @@ use App\Http\Controllers\Apps\AuditLogController;
 use App\Http\Controllers\Apps\BankAccountController;
 use App\Http\Controllers\Apps\CashierShiftController;
 use App\Http\Controllers\Apps\CategoryController;
+use App\Http\Controllers\Apps\CfdiInvoiceController;
 use App\Http\Controllers\Apps\CrmCampaignController;
 use App\Http\Controllers\Apps\CrmReminderController;
 use App\Http\Controllers\Apps\CustomerController;
@@ -53,6 +54,7 @@ use App\Http\Controllers\Apps\TransactionController;
 use App\Http\Controllers\Apps\UnitController;
 use App\Http\Controllers\Apps\WarehouseController;
 use App\Http\Controllers\Apps\WebhookEndpointController;
+use App\Http\Controllers\Public\AutofacturaController;
 use App\Http\Controllers\Public\DineMenuController;
 use App\Http\Controllers\Public\DineOrderController;
 use App\Http\Controllers\Public\PublicPortalController;
@@ -136,6 +138,10 @@ Route::get('/portal/customers/{token}', [PublicPortalController::class, 'showCus
 Route::post('/portal/receivables/{receivable}/pay', [PublicPortalController::class, 'payReceivable'])
     ->middleware('throttle:5,1')
     ->name('portal.receivable.pay');
+
+// Autofactura pública (el cliente factura su ticket con folio + total)
+Route::get('/autofactura', [AutofacturaController::class, 'show'])->middleware('throttle:20,1')->name('autofactura.show');
+Route::post('/autofactura', [AutofacturaController::class, 'store'])->middleware('throttle:10,1')->name('autofactura.store');
 
 // Language switch
 Route::post('/language/switch', [LanguageController::class, 'switch'])->name('language.switch');
@@ -306,6 +312,16 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/transactions/{invoice}/print', [TransactionController::class, 'print'])->middleware('permission:transactions-access')->name('transactions.print');
     Route::post('/transactions/{invoice}/print/network', [TransactionController::class, 'printNetwork'])->middleware('permission:transactions-access')->name('transactions.print.network');
     Route::get('/transactions/history', [TransactionController::class, 'history'])->middleware('permission:transactions-access')->name('transactions.history');
+
+    // Facturación CFDI 4.0 México (PAC pendiente: quedan pendiente_timbrar)
+    Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware('permission:cfdi-access')->name('cfdi.index');
+    Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware('permission:cfdi-create')->name('cfdi.store');
+    Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware('permission:cfdi-create')->name('cfdi.global');
+    Route::post('/cfdi/{cfdiInvoice}/cancel', [CfdiInvoiceController::class, 'cancel'])->middleware('permission:cfdi-cancel')->name('cfdi.cancel');
+    Route::post('/cfdi/{cfdiInvoice}/payment', [CfdiInvoiceController::class, 'payment'])->middleware('permission:cfdi-create')->name('cfdi.payment');
+    Route::post('/cfdi/{cfdiInvoice}/retry-stamp', [CfdiInvoiceController::class, 'retryStamp'])->middleware('permission:cfdi-create')->name('cfdi.retry-stamp');
+    Route::get('/cfdi/{cfdiInvoice}/xml', [CfdiInvoiceController::class, 'downloadXml'])->middleware('permission:cfdi-access')->name('cfdi.xml');
+    Route::get('/cfdi/{cfdiInvoice}/pdf', [CfdiInvoiceController::class, 'downloadPdf'])->middleware('permission:cfdi-access')->name('cfdi.pdf');
     Route::post('/transactions/{transaction}/share-campaign', [CrmCampaignController::class, 'shareTransaction'])->middleware('permission:crm-campaigns-create')->name('transactions.share-campaign');
     Route::get('/transactions/history/{transaction}/sales-return/create', [SalesReturnController::class, 'create'])->middleware('permission:sales-returns-create')->name('sales-returns.create');
     Route::post('/transactions/history/{transaction}/sales-return', [SalesReturnController::class, 'store'])->middleware('permission:sales-returns-create')->name('sales-returns.store');

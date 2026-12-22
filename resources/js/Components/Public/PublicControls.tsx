@@ -5,6 +5,7 @@ import { IconCheck, IconLanguage, IconMoon, IconSun } from "@tabler/icons-react"
 import { useTheme } from "@/Context/ThemeSwitcherContext";
 
 const LANGUAGES = [
+    { code: "es", label: "Español", short: "ES" },
     { code: "id", label: "Indonesia", short: "ID" },
     { code: "en", label: "English", short: "EN" },
 ];
@@ -16,7 +17,7 @@ function applyLanguage(code) {
     if (typeof window === "undefined") return;
 
     const url = new URL(window.location.href);
-    if (code === "id") {
+    if (code === "es") {
         url.searchParams.delete("lang");
     } else {
         url.searchParams.set("lang", code);
@@ -51,7 +52,7 @@ export function ThemeToggle() {
 
 export function LanguageMenu() {
     const { t, i18n } = useTranslation("landing");
-    const currentCode = (i18n.language || "id").split("-")[0];
+    const currentCode = (i18n.language || "es").split("-")[0];
     const current = LANGUAGES.find((lang) => lang.code === currentCode) || LANGUAGES[0];
 
     return (
