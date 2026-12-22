@@ -262,7 +262,7 @@ export default function Outlets({ outlets = [] }) {
                                             <IconPencil size={17} aria-hidden="true" />
                                         </IconButton>
                                     )}
-                                    {canDeleteOutlet && outlet.code !== 'PUSAT' && (
+                                    {canDeleteOutlet && outlet.code !== 'PRINCIPAL' && (
                                         <IconButton
                                             label={t('common.a11y.deleteName', { name: outlet.name })}
                                             variant="ghost"
@@ -406,7 +406,7 @@ export default function Outlets({ outlets = [] }) {
                             />
                             <Switch
                                 checked={outletForm.is_sales_enabled}
-                                disabled={outletForm.code === 'PUSAT'}
+                                disabled={outletForm.code === 'PRINCIPAL'}
                                 onChange={(event) => updateOutletField('is_sales_enabled', event.target.checked)}
                                 label={t('settings.outlets.servesSales')}
                             />

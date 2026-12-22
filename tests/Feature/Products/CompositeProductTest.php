@@ -24,7 +24,7 @@ class CompositeProductTest extends TestCase
 
     protected User $admin;
 
-    protected Warehouse $pusat;
+    protected Warehouse $principal;
 
     protected Category $category;
 
@@ -36,9 +36,9 @@ class CompositeProductTest extends TestCase
         $this->admin = User::where('email', 'arya@gmail.com')->first();
         $this->admin->markEmailAsVerified();
 
-        $this->pusat = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principal = Warehouse::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -66,7 +66,7 @@ class CompositeProductTest extends TestCase
             'tax_rate' => 0,
         ]);
 
-        $this->pusat->products()->attach($product->id, ['stock' => $stock]);
+        $this->principal->products()->attach($product->id, ['stock' => $stock]);
 
         return $product;
     }
@@ -256,7 +256,7 @@ class CompositeProductTest extends TestCase
             'opening_cash' => 100000,
             'expected_cash' => 100000,
             'status' => 'open',
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
         ]);
 
         $componentA = $this->createComponent('Komponen A', 60000, 25);
@@ -302,8 +302,8 @@ class CompositeProductTest extends TestCase
         // Component stock decremented (global + warehouse pivot)
         $this->assertSame(23, $componentA->fresh()->stock);
         $this->assertSame(24, $componentB->fresh()->stock);
-        $this->assertSame(23, (int) $componentA->fresh()->warehouses()->where('warehouse_id', $this->pusat->id)->first()->pivot->stock);
-        $this->assertSame(24, (int) $componentB->fresh()->warehouses()->where('warehouse_id', $this->pusat->id)->first()->pivot->stock);
+        $this->assertSame(23, (int) $componentA->fresh()->warehouses()->where('warehouse_id', $this->principal->id)->first()->pivot->stock);
+        $this->assertSame(24, (int) $componentB->fresh()->warehouses()->where('warehouse_id', $this->principal->id)->first()->pivot->stock);
 
         // Composite itself has no stock of its own
         $this->assertSame(0, $composite->fresh()->stock);

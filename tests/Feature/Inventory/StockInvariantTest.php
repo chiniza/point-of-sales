@@ -30,7 +30,7 @@ class StockInvariantTest extends TestCase
 
     protected User $cashier;
 
-    protected Warehouse $pusat;
+    protected Warehouse $principal;
 
     protected Warehouse $branch;
 
@@ -44,9 +44,9 @@ class StockInvariantTest extends TestCase
         $this->cashier = User::where('email', 'cashier@gmail.com')->first();
         $this->cashier->markEmailAsVerified();
 
-        $this->pusat = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principal = Warehouse::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -66,7 +66,7 @@ class StockInvariantTest extends TestCase
             'description' => 'desc',
         ]);
 
-        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
     }
 
     private static int $seq = 0;
@@ -88,7 +88,7 @@ class StockInvariantTest extends TestCase
             'tax_rate' => 0,
         ]);
 
-        $product->warehouses()->attach($this->pusat->id, ['stock' => $stock]);
+        $product->warehouses()->attach($this->principal->id, ['stock' => $stock]);
 
         return $product;
     }
@@ -134,7 +134,7 @@ class StockInvariantTest extends TestCase
 
         Cart::create([
             'cashier_id' => $this->cashier->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'product_id' => $product->id,
             'qty' => 2,
             'price' => 24000,
@@ -156,7 +156,7 @@ class StockInvariantTest extends TestCase
 
         $transfer = app(StockTransferService::class)->createDraft(
             data: [
-                'source_warehouse_id' => $this->pusat->id,
+                'source_warehouse_id' => $this->principal->id,
                 'destination_warehouse_id' => $this->branch->id,
             ],
             items: [[
@@ -178,13 +178,13 @@ class StockInvariantTest extends TestCase
     {
         $admin = User::where('email', 'arya@gmail.com')->first();
         $admin->markEmailAsVerified();
-        app(CashierShiftService::class)->openShift($admin, $admin, 0, null, $this->pusat->id);
+        app(CashierShiftService::class)->openShift($admin, $admin, 0, null, $this->principal->id);
 
         $product = $this->createProduct(10);
 
         $transaction = Transaction::create([
             'cashier_id' => $admin->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'invoice' => 'TRX-'.Str::upper(Str::random(8)),
             'cash' => 2000,
             'change' => 0,
@@ -205,7 +205,7 @@ class StockInvariantTest extends TestCase
         $salesReturn = SalesReturn::create([
             'code' => 'SR-INV-'.Str::upper(Str::random(6)),
             'transaction_id' => $transaction->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'cashier_id' => $admin->id,
             'status' => 'draft',
             'return_type' => 'refund_cash',
@@ -271,7 +271,7 @@ class StockInvariantTest extends TestCase
 
         $transaction = Transaction::create([
             'cashier_id' => $this->cashier->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'invoice' => 'TRX-'.Str::upper(Str::random(8)),
             'cash' => 24000,
             'change' => 0,
@@ -292,7 +292,7 @@ class StockInvariantTest extends TestCase
         $salesReturn = SalesReturn::create([
             'code' => 'SR-AUDIT-'.Str::upper(Str::random(6)),
             'transaction_id' => $transaction->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'cashier_id' => $this->cashier->id,
             'status' => 'completed',
             'return_type' => 'refund_cash',

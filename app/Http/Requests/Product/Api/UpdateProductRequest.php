@@ -26,6 +26,8 @@ class UpdateProductRequest extends FormRequest
             'sku' => ['nullable', 'string', 'max:255', Rule::unique('products', 'sku')->ignore($product->id)],
             'category_id' => ['sometimes', 'integer', 'exists:categories,id'],
             'supplier_id' => ['sometimes', 'nullable', 'integer', 'exists:suppliers,id'],
+            'brand_id' => ['sometimes', 'nullable', 'integer', 'exists:brands,id'],
+            'brand_name' => ['sometimes', 'nullable', 'string', 'max:255'],
             'buy_price' => ['sometimes', 'numeric', 'min:0'],
             'sell_price' => ['sometimes', 'numeric', 'min:0'],
             'stock' => ['nullable', 'integer', 'min:0'],

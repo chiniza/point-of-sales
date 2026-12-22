@@ -18,14 +18,14 @@ return new class extends Migration
         });
 
         DB::table('units')->insert([
-            ['code' => 'PCS', 'name' => 'Pieces', 'symbol' => 'pcs', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'BOX', 'name' => 'Box', 'symbol' => 'box', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'KARTON', 'name' => 'Karton', 'symbol' => 'karton', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'KG', 'name' => 'Kilogram', 'symbol' => 'kg', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'LITER', 'name' => 'Liter', 'symbol' => 'ltr', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'METER', 'name' => 'Meter', 'symbol' => 'm', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'PAK', 'name' => 'Pak', 'symbol' => 'pak', 'created_at' => now(), 'updated_at' => now()],
-            ['code' => 'DUS', 'name' => 'Dus', 'symbol' => 'dus', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'PCS', 'name' => 'Pieza', 'symbol' => 'pza', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'BOX', 'name' => 'Caja', 'symbol' => 'caja', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'KARTON', 'name' => 'Cartón', 'symbol' => 'ctn', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'KG', 'name' => 'Kilogramo', 'symbol' => 'kg', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'LITER', 'name' => 'Litro', 'symbol' => 'l', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'METER', 'name' => 'Metro', 'symbol' => 'm', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'PAK', 'name' => 'Paquete', 'symbol' => 'paq', 'created_at' => now(), 'updated_at' => now()],
+            ['code' => 'DUS', 'name' => 'Caja chica', 'symbol' => 'caja chica', 'created_at' => now(), 'updated_at' => now()],
         ]);
     }
 

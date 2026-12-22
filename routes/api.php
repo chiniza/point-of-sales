@@ -30,6 +30,7 @@ use App\Http\Controllers\Api\V1\Pos\SyncController as PosSyncController;
 use App\Http\Controllers\Api\V1\Pos\TransactionController as PosTransactionController;
 use App\Http\Controllers\Api\V1\PriceListController as V1PriceListController;
 use App\Http\Controllers\Api\V1\PricingRuleController as V1PricingRuleController;
+use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfitReportController as V1ProfitReportController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController as V1PurchaseOrderController;
@@ -100,6 +101,19 @@ Route::prefix('v1')->group(function () {
                 'show' => 'api.products.show',
                 'update' => 'api.products.update',
                 'destroy' => 'api.products.destroy',
+            ]);
+
+        Route::apiResource('brands', BrandController::class)
+            ->except(['show'])
+            ->middlewareFor('index', 'abilities:products-access')
+            ->middlewareFor('store', 'abilities:products-create')
+            ->middlewareFor('update', 'abilities:products-edit')
+            ->middlewareFor('destroy', 'abilities:products-delete')
+            ->names([
+                'index' => 'api.brands.index',
+                'store' => 'api.brands.store',
+                'update' => 'api.brands.update',
+                'destroy' => 'api.brands.destroy',
             ]);
 
         Route::apiResource('customers', CustomerController::class)

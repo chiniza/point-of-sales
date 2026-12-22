@@ -62,20 +62,20 @@ export default function usePosCheckout({
 
     const paymentOptions = useMemo(() => {
         const options = Array.isArray(paymentGateways)
-            ? paymentGateways.filter(
-                  (gateway) =>
-                      gateway?.value && gateway.value.toLowerCase() !== "cash"
-              )
+            ? paymentGateways.filter((gateway) => gateway?.value)
             : [];
 
-        return [
-            {
-                value: "cash",
-                label: t("transactions.paymentMethods.cash"),
-                description: t("transactions.cashDescription"),
-            },
-            ...options,
-        ];
+        // Sin configuración (offline/legado) se ofrece efectivo; con
+        // configuración se respeta qué métodos están activos.
+        return options.length
+            ? options
+            : [
+                  {
+                      value: "cash",
+                      label: t("transactions.paymentMethods.cash"),
+                      description: t("transactions.cashDescription"),
+                  },
+              ];
     }, [paymentGateways, t]);
 
     const isCashPayment = !payLater && !splitMode && paymentMethod === "cash";

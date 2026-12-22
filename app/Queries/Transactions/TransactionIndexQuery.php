@@ -141,8 +141,9 @@ class TransactionIndexQuery
         }
 
         $defaultGateway = $paymentSetting?->default_gateway ?? 'cash';
-        if (! in_array($defaultGateway, ['cash', 'card', 'bank_transfer', 'mercado_pago'], true)) {
-            $defaultGateway = 'cash';
+        $enabledValues = array_column($paymentSetting?->enabledGateways($outlet) ?? [], 'value');
+        if (! in_array($defaultGateway, $enabledValues, true)) {
+            $defaultGateway = $enabledValues[0] ?? 'cash';
         }
 
         $bankAccounts = BankAccount::active()->forOutlet($outlet)->ordered()->get();

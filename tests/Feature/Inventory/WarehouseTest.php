@@ -20,7 +20,7 @@ class WarehouseTest extends TestCase
 
     protected User $admin;
 
-    protected Outlet $pusatOutlet;
+    protected Outlet $principalOutlet;
 
     protected function setUp(): void
     {
@@ -33,17 +33,17 @@ class WarehouseTest extends TestCase
         $this->withSession($this->recentlyConfirmedSession());
 
         // Seed default outlet + warehouse
-        $this->pusatOutlet = Outlet::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principalOutlet = Outlet::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'is_active' => true,
             'is_sales_enabled' => false,
         ]);
 
-        $pusat = Warehouse::create([
-            'outlet_id' => $this->pusatOutlet->id,
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $principal = Warehouse::create([
+            'outlet_id' => $this->principalOutlet->id,
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -61,7 +61,7 @@ class WarehouseTest extends TestCase
             'sell_price' => 10000,
             'stock' => 100,
         ]);
-        $pusat->products()->attach($product->id, ['stock' => 100]);
+        $principal->products()->attach($product->id, ['stock' => 100]);
     }
 
     public function test_index_warehouses_requires_warehouses_access_permission()
@@ -80,7 +80,7 @@ class WarehouseTest extends TestCase
 
     public function test_unified_settings_page_exposes_warehouse_type_and_details(): void
     {
-        $warehouse = Warehouse::where('code', 'PUSAT')->firstOrFail();
+        $warehouse = Warehouse::where('code', 'PRINCIPAL')->firstOrFail();
         $warehouse->update([
             'address' => 'Jl. Gudang No. 1',
             'phone' => '021-123456',
@@ -91,7 +91,7 @@ class WarehouseTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page
                 ->component('Dashboard/Settings/Outlets/Index')
-                ->where('outlets.0.code', 'PUSAT')
+                ->where('outlets.0.code', 'PRINCIPAL')
                 ->where('outlets.0.warehouses.0.type', 'main')
                 ->where('outlets.0.warehouses.0.address', 'Jl. Gudang No. 1')
                 ->where('outlets.0.warehouses.0.phone', '021-123456')
@@ -112,7 +112,7 @@ class WarehouseTest extends TestCase
     {
         $response = $this->from(route('settings.warehouses.index'))
             ->post(route('settings.warehouses.store'), [
-                'outlet_id' => $this->pusatOutlet->id,
+                'outlet_id' => $this->principalOutlet->id,
                 'code' => 'CABANG-A',
                 'name' => 'Cabang A',
                 'type' => 'branch',
@@ -125,7 +125,7 @@ class WarehouseTest extends TestCase
         $response->assertSessionHas('success');
         $this->assertDatabaseHas('warehouses', [
             'code' => 'CABANG-A',
-            'outlet_id' => $this->pusatOutlet->id,
+            'outlet_id' => $this->principalOutlet->id,
         ]);
     }
 
@@ -241,12 +241,12 @@ class WarehouseTest extends TestCase
 
     public function test_default_warehouse_is_created_after_seed()
     {
-        $this->assertDatabaseHas('warehouses', ['code' => 'PUSAT', 'type' => 'main']);
+        $this->assertDatabaseHas('warehouses', ['code' => 'PRINCIPAL', 'type' => 'main']);
     }
 
     public function test_product_has_stock_total_helper()
     {
-        $warehouse = Warehouse::where('code', 'PUSAT')->first();
+        $warehouse = Warehouse::where('code', 'PRINCIPAL')->first();
         $product = Product::first();
         $product->warehouses()->syncWithPivotValues([$warehouse->id], ['stock' => 50]);
 

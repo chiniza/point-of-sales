@@ -32,8 +32,8 @@ class ReorderPointTest extends TestCase
         ]);
 
         $this->warehouse = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -112,7 +112,7 @@ class ReorderPointTest extends TestCase
         ]);
 
         $product = $this->createProduct(['min_stock' => 50, 'max_stock' => 200, 'stock' => 0]);
-        // override pivot stock: low in PUSAT, healthy in CABANG
+        // override pivot stock: low in PRINCIPAL, healthy in CABANG
         $product->warehouses()->sync([
             $this->warehouse->id => ['stock' => 40],
             $otherWarehouse->id => ['stock' => 300],

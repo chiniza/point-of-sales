@@ -35,7 +35,7 @@ class CashMovementTest extends TestCase
         $this->cashier->markEmailAsVerified();
 
         $this->warehouse = Warehouse::create([
-            'code' => 'PUSAT',
+            'code' => 'PRINCIPAL',
             'name' => 'Gudang Utama',
             'type' => 'main',
             'is_active' => true,

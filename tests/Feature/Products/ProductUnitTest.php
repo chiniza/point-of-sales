@@ -25,7 +25,7 @@ class ProductUnitTest extends TestCase
 
     protected User $cashier;
 
-    protected Warehouse $pusat;
+    protected Warehouse $principal;
 
     protected Category $category;
 
@@ -39,9 +39,9 @@ class ProductUnitTest extends TestCase
         $this->cashier = User::where('email', 'cashier@gmail.com')->first();
         $this->cashier->markEmailAsVerified();
 
-        $this->pusat = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principal = Warehouse::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -69,7 +69,7 @@ class ProductUnitTest extends TestCase
             'tax_rate' => 0,
         ], $overrides));
 
-        $this->pusat->products()->attach($product->id, ['stock' => $product->stock]);
+        $this->principal->products()->attach($product->id, ['stock' => $product->stock]);
 
         return $product;
     }
@@ -193,7 +193,7 @@ class ProductUnitTest extends TestCase
         $this->seed([PermissionSeeder::class]);
         $this->actingAs($this->cashier);
 
-        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
 
         $this->post(route('transactions.addToCart'), [
             'product_id' => $product->id,
@@ -234,7 +234,7 @@ class ProductUnitTest extends TestCase
 
         $this->actingAs($this->cashier);
 
-        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
 
         $this->from(route('transactions.index'))
             ->post(route('transactions.addToCart'), [
@@ -254,7 +254,7 @@ class ProductUnitTest extends TestCase
 
         $this->actingAs($this->cashier);
 
-        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
 
         $this->post(route('transactions.addToCart'), [
             'product_id' => $product->id,

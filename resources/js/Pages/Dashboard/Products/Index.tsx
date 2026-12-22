@@ -155,6 +155,11 @@ function ProductCard({
                                 SKU: {product.sku}
                             </p>
                         )}
+                        {product.brand?.name && (
+                            <p className="text-xs text-slate-500 mt-1">
+                                Marca: {product.brand.name}
+                            </p>
+                        )}
                         {product.supplier?.name && (
                             <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-1">
                                 Proveedor: {product.supplier.name}
@@ -472,6 +477,9 @@ export default function Index({ products }) {
                                                 <span className="px-2 py-0.5 text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 rounded">
                                                     {product.category?.name}
                                                 </span>
+                                                {product.brand?.name && (
+                                                    <p className="text-xs text-slate-500 mt-1">Marca: {product.brand.name}</p>
+                                                )}
                                                 {product.supplier?.name && (
                                                     <p className="text-xs text-slate-500 mt-1">Proveedor: {product.supplier.name}</p>
                                                 )}

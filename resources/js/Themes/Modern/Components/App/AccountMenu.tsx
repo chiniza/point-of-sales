@@ -26,7 +26,7 @@ export default function AccountMenu({ auth, onOpenAppearance, onStartTour, tourA
     const { locale } = usePage().props as unknown as { locale?: { current?: string } };
     const user = auth?.user;
     const switchLanguage = () => {
-        router.post(route('language.switch'), { locale: locale?.current === 'es' ? 'en' : locale?.current === 'en' ? 'id' : 'es' }, {
+        router.post(route('language.switch'), { locale: locale?.current === 'es' ? 'en' : 'es' }, {
             preserveScroll: true,
             onSuccess: () => window.location.reload(),
         });

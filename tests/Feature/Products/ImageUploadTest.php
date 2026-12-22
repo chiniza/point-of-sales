@@ -33,7 +33,7 @@ class ImageUploadTest extends TestCase
     public function test_product_photo_over_2mb_is_stored_as_webp(): void
     {
         $category = Category::create(['name' => 'Cat', 'description' => 'x']);
-        Warehouse::create(['code' => 'PUSAT', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
+        Warehouse::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
 
         // Foto de celular: grande en pixeles y >2 MB de peso reportado.
         $photo = UploadedFile::fake()->image('foto.jpg', 3000, 2000)->size(4096);

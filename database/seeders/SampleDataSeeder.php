@@ -40,7 +40,7 @@ class SampleDataSeeder extends Seeder
 
     public function run(): void
     {
-        $warehouses = Warehouse::whereIn('code', ['PUSAT', 'WH-TJH', 'WH-CBN', 'WH-BGT'])
+        $warehouses = Warehouse::whereIn('code', ['PRINCIPAL', 'WH-TJH', 'WH-CBN', 'WH-BGT'])
             ->get()
             ->keyBy('code');
 
@@ -269,7 +269,7 @@ class SampleDataSeeder extends Seeder
      */
     private function seedWarehouseStock($products, $warehouses): void
     {
-        $pusat = $warehouses->get('PUSAT');
+        $principal = $warehouses->get('PRINCIPAL');
 
         foreach ($products as $product) {
             $branchStock = [];
@@ -282,7 +282,7 @@ class SampleDataSeeder extends Seeder
             }
 
             ProductWarehouse::updateOrCreate(
-                ['product_id' => $product->id, 'warehouse_id' => $pusat->id],
+                ['product_id' => $product->id, 'warehouse_id' => $principal->id],
                 ['stock' => (int) $product->stock]
             );
 

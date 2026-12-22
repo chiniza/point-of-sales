@@ -335,8 +335,8 @@ class TransactionFlowTest extends TestCase
     {
         $cashier = $this->createCashier();
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
         ]);

@@ -23,12 +23,12 @@ class OutletSettingsTest extends TestCase
     {
         $outlet = Outlet::create(['code' => 'MAL', 'name' => 'Malabar']);
 
-        Setting::set('store_name', 'Cafe Pusat');
+        Setting::set('store_name', 'Cafe Principal');
         Setting::setForOutlet('store_name', 'Cafe Malabar', $outlet);
 
         $this->assertSame('Cafe Malabar', Setting::getForOutlet('store_name', $outlet));
-        $this->assertSame('Cafe Pusat', Setting::get('store_name'));
-        $this->assertSame('Cafe Pusat', Setting::getForOutlet('store_name', null));
+        $this->assertSame('Cafe Principal', Setting::get('store_name'));
+        $this->assertSame('Cafe Principal', Setting::getForOutlet('store_name', null));
     }
 
     public function test_settings_page_uses_assigned_outlets_default_profile(): void
@@ -38,7 +38,7 @@ class OutletSettingsTest extends TestCase
         $user->markEmailAsVerified();
         $user->givePermissionTo(Permission::firstOrCreate(['name' => 'dashboard-access', 'guard_name' => 'web']));
         $user->outlets()->attach($outlet->id, ['is_default' => true]);
-        Setting::set('store_name', 'Cafe Pusat');
+        Setting::set('store_name', 'Cafe Principal');
         Setting::setForOutlet('store_name', 'Cafe Malabar', $outlet);
 
         $this->actingAs($user)
@@ -59,7 +59,7 @@ class OutletSettingsTest extends TestCase
             'outlet_id' => $outlet->id,
             'is_active' => true,
         ]);
-        Setting::set('store_name', 'Cafe Pusat');
+        Setting::set('store_name', 'Cafe Principal');
         Setting::setForOutlet('store_name', 'Cafe Malabar', $outlet);
 
         $transaction = new Transaction(['warehouse_id' => $warehouse->id]);
@@ -68,7 +68,7 @@ class OutletSettingsTest extends TestCase
         $text = app(ThermalPrintService::class)->generateReceiptText($transaction);
 
         $this->assertStringContainsString('CAFE MALABAR', $text);
-        $this->assertStringNotContainsString('CAFE PUSAT', $text);
+        $this->assertStringNotContainsString('CAFE PRINCIPAL', $text);
     }
 
     public function test_target_and_whatsapp_use_active_outlet_with_global_fallback(): void

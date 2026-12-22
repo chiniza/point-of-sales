@@ -208,11 +208,11 @@ class FeatureDemoSeeder extends Seeder
 
     private function seedWarehouses(Collection $products): array
     {
-        $pusat = Warehouse::where('code', 'PUSAT')->first();
+        $principal = Warehouse::where('code', 'PRINCIPAL')->first();
 
-        if (! $pusat) {
-            $pusat = Warehouse::create([
-                'code' => 'PUSAT',
+        if (! $principal) {
+            $principal = Warehouse::create([
+                'code' => 'PRINCIPAL',
                 'name' => 'Cocina y almacén central',
                 'type' => 'main',
                 'is_active' => true,
@@ -220,13 +220,13 @@ class FeatureDemoSeeder extends Seeder
             ]);
         }
 
-        // DatabaseSeeder crea PUSAT antes de que existan los productos demo.
-        // Asegura el pivote de almacén aunque PUSAT ya exista.
+        // DatabaseSeeder crea PRINCIPAL antes de que existan los productos demo.
+        // Asegura el pivote de almacén aunque PRINCIPAL ya exista.
         foreach ($products as $product) {
             ProductWarehouse::firstOrCreate(
                 [
                     'product_id' => $product->id,
-                    'warehouse_id' => $pusat->id,
+                    'warehouse_id' => $principal->id,
                 ],
                 ['stock' => max(0, (int) $product->stock)]
             );
@@ -245,10 +245,10 @@ class FeatureDemoSeeder extends Seeder
             }
         }
 
-        $this->command?->info('  - Almacenes listos (PUSAT + 3 sucursales del café).');
+        $this->command?->info('  - Almacenes listos (PRINCIPAL + 3 sucursales del café).');
 
         return [
-            'pusat' => $pusat,
+            'principal' => $principal,
             'tjh' => $salesWarehouses->get('WH-TJH'),
             'cbn' => $salesWarehouses->get('WH-CBN'),
             'bgt' => $salesWarehouses->get('WH-BGT'),
@@ -257,7 +257,7 @@ class FeatureDemoSeeder extends Seeder
 
     private function seedUnits(Collection $products): void
     {
-        $pcs = Unit::where('code', 'PCS')->first() ?? Unit::create(['code' => 'PCS', 'name' => 'Piezas', 'symbol' => 'pza']);
+        $pcs = Unit::where('code', 'PCS')->first() ?? Unit::create(['code' => 'PCS', 'name' => 'Pieza', 'symbol' => 'pza']);
         $box = Unit::where('code', 'BOX')->first() ?? Unit::create(['code' => 'BOX', 'name' => 'Caja', 'symbol' => 'caja']);
         $karton = Unit::where('code', 'KARTON')->first() ?? Unit::create(['code' => 'KARTON', 'name' => 'Cartón', 'symbol' => 'ctn']);
         $liter = Unit::where('code', 'LITER')->first() ?? Unit::create(['code' => 'LITER', 'name' => 'Litro', 'symbol' => 'l']);
@@ -317,7 +317,7 @@ class FeatureDemoSeeder extends Seeder
 
             ProductBatch::create([
                 'product_id' => $product->id,
-                'warehouse_id' => $warehouses['pusat']->id,
+                'warehouse_id' => $warehouses['principal']->id,
                 'batch_number' => $batchNumber,
                 'expired_at' => $expiredAt,
                 'received_at' => now()->subDays(14)->toDateString(),
@@ -586,7 +586,7 @@ class FeatureDemoSeeder extends Seeder
         }
 
         $transfer = $service->createDraft([
-            'source_warehouse_id' => $warehouses['pusat']->id,
+            'source_warehouse_id' => $warehouses['principal']->id,
             'destination_warehouse_id' => $warehouses['cbn']->id,
             'notes' => 'Demo: kiriman biji kopi, susu, dan cup ke Cafeatrya Cibinong.',
         ], $items, $admin->id);
@@ -594,7 +594,7 @@ class FeatureDemoSeeder extends Seeder
         $service->send($transfer, $admin->id);
         $service->receive($transfer, $admin->id);
 
-        $this->command?->info('  - Traspaso de existencia completado (PUSAT → WH-CBN).');
+        $this->command?->info('  - Traspaso de existencia completado (PRINCIPAL → WH-CBN).');
     }
 
 

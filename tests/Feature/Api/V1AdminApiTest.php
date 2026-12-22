@@ -218,12 +218,12 @@ class V1AdminApiTest extends TestCase
         $this->assertDatabaseHas('warehouses', ['code' => $code.'-WH', 'type' => 'branch']);
     }
 
-    public function test_outlet_destroy_rejected_for_pusat(): void
+    public function test_outlet_destroy_rejected_for_principal(): void
     {
         $this->confirmPassword();
-        $pusat = Outlet::create(['code' => 'PUSAT', 'name' => 'Pusat', 'is_active' => true]);
+        $principal = Outlet::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'is_active' => true]);
 
-        $this->deleteJson("/api/v1/settings/outlets/{$pusat->id}")
+        $this->deleteJson("/api/v1/settings/outlets/{$principal->id}")
             ->assertStatus(422);
     }
 

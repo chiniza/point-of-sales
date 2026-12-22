@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Apps;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\PriceList;
 use App\Models\PriceListItem;
@@ -41,7 +42,7 @@ class ProductController extends Controller
     {
         $products = Product::when($request->search, function ($products, $search) {
             $products = $products->where('title', 'like', '%'.$search.'%');
-        })->with(['category', 'supplier:id,name'])->latest()->paginate($this->perPage())->withQueryString();
+        })->with(['category', 'supplier:id,name', 'brand:id,name'])->latest()->paginate($this->perPage())->withQueryString();
 
         $warehouses = $this->outletAccessService->warehousesFor($request->user());
 
@@ -70,6 +71,7 @@ class ProductController extends Controller
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Products/Create'), [
             'categories' => $categories,
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
+            'brands' => Brand::orderBy('name')->get(['id', 'name']),
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
             'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name', 'slug']),
@@ -96,6 +98,7 @@ class ProductController extends Controller
             'description' => $request->description,
             'category_id' => $request->category_id,
             'supplier_id' => $this->resolveSupplierId($request),
+            'brand_id' => $this->resolveBrandId($request),
             'buy_price' => $request->buy_price,
             'sell_price' => $request->sell_price,
             'stock' => $request->stock,
@@ -116,7 +119,7 @@ class ProductController extends Controller
         } else {
             $this->syncUnits($product, $request->input('units'));
 
-            // ponytail: keep global products.stock and per-warehouse pivot in sync; PUSAT (first active main) is the default warehouse
+            // ponytail: keep global products.stock and per-warehouse pivot in sync; PRINCIPAL (first active main) is the default warehouse
             $warehouse = Warehouse::find($request->warehouse_id)
                 ?? Warehouse::active()->where('type', 'main')->orderBy('sort_order')->orderBy('code')->first()
                 ?? Warehouse::active()->orderBy('sort_order')->orderBy('code')->first();
@@ -168,6 +171,7 @@ class ProductController extends Controller
             'product' => $product->load('components', 'units'),
             'categories' => $categories,
             'suppliers' => Supplier::orderBy('name')->get(['id', 'name']),
+            'brands' => Brand::orderBy('name')->get(['id', 'name']),
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
             'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name', 'slug']),
@@ -210,7 +214,7 @@ class ProductController extends Controller
                 'description' => $request->description,
                 'category_id' => $request->category_id,
                 'supplier_id' => $this->resolveSupplierId($request),
-            'supplier_id' => $this->resolveSupplierId($request),
+                'brand_id' => $this->resolveBrandId($request),
                 'buy_price' => $request->buy_price,
                 'sell_price' => $request->sell_price,
                 'min_stock' => $request->min_stock ?? 0,
@@ -245,6 +249,7 @@ class ProductController extends Controller
             'description' => $request->description,
             'category_id' => $request->category_id,
             'supplier_id' => $this->resolveSupplierId($request),
+            'brand_id' => $this->resolveBrandId($request),
             'buy_price' => $request->buy_price,
             'sell_price' => $request->sell_price,
             'min_stock' => $request->min_stock ?? 0,
@@ -280,6 +285,16 @@ class ProductController extends Controller
         }
 
         return $request->filled('supplier_id') ? (int) $request->input('supplier_id') : null;
+    }
+
+    /** Marca elegida o creada rápido por nombre desde el formulario. */
+    private function resolveBrandId(Request $request): ?int
+    {
+        if ($request->filled('brand_name')) {
+            return Brand::firstOrCreate(['name' => trim($request->input('brand_name'))])->id;
+        }
+
+        return $request->filled('brand_id') ? (int) $request->input('brand_id') : null;
     }
 
     private function syncPriceListPrices(Request $request, Product $product): void
@@ -436,7 +451,7 @@ class ProductController extends Controller
     private function productAuditPayload(Product $product): array
     {
         return $this->auditLogService->only($product->toArray(), [
-            'title', 'barcode', 'sku', 'buy_price', 'sell_price', 'stock', 'category_id',
+            'title', 'barcode', 'sku', 'buy_price', 'sell_price', 'stock', 'category_id', 'supplier_id', 'brand_id',
         ]);
     }
 }

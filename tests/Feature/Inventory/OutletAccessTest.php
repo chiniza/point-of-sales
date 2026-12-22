@@ -23,9 +23,9 @@ class OutletAccessTest extends TestCase
     {
         config()->set('security.outlet.legacy_single_outlet_bypass', true);
 
-        $outlet = Outlet::create(['code' => 'PUSAT', 'name' => 'Pusat']);
+        $outlet = Outlet::create(['code' => 'PRINCIPAL', 'name' => 'Principal']);
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT', 'name' => 'Gudang Pusat', 'type' => 'main',
+            'code' => 'PRINCIPAL', 'name' => 'Gudang Principal', 'type' => 'main',
             'is_active' => true, 'sort_order' => 0, 'outlet_id' => $outlet->id,
         ]);
 
@@ -36,9 +36,9 @@ class OutletAccessTest extends TestCase
     {
         config()->set('security.outlet.legacy_single_outlet_bypass', false);
 
-        $outlet = Outlet::create(['code' => 'PUSAT', 'name' => 'Pusat']);
+        $outlet = Outlet::create(['code' => 'PRINCIPAL', 'name' => 'Principal']);
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT', 'name' => 'Gudang Pusat', 'type' => 'main',
+            'code' => 'PRINCIPAL', 'name' => 'Gudang Principal', 'type' => 'main',
             'is_active' => true, 'sort_order' => 0, 'outlet_id' => $outlet->id,
         ]);
 

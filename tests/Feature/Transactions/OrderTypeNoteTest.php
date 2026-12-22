@@ -116,7 +116,7 @@ class OrderTypeNoteTest extends TestCase
         $cashier->givePermissionTo(['transactions-access', 'cashier-shifts-access']);
 
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
+            'code' => 'PRINCIPAL',
             'name' => 'Gudang Utama',
             'type' => 'main',
             'is_active' => true,

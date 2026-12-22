@@ -22,7 +22,7 @@ class BatchAllocationTest extends TestCase
 
     private User $cashier;
 
-    private Warehouse $pusat;
+    private Warehouse $principal;
 
     private Category $category;
 
@@ -45,9 +45,9 @@ class BatchAllocationTest extends TestCase
 
         $this->cashierShiftService = app(CashierShiftService::class);
 
-        $this->pusat = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principal = Warehouse::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -77,7 +77,7 @@ class BatchAllocationTest extends TestCase
             'tax_rate' => 0,
         ]);
 
-        $product->warehouses()->attach($this->pusat->id, ['stock' => $stock]);
+        $product->warehouses()->attach($this->principal->id, ['stock' => $stock]);
 
         return $product;
     }
@@ -86,7 +86,7 @@ class BatchAllocationTest extends TestCase
     {
         return ProductBatch::create([
             'product_id' => $product->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'batch_number' => $batchNumber,
             'expired_at' => $expiredAt,
             'received_at' => '2026-01-01',
@@ -100,7 +100,7 @@ class BatchAllocationTest extends TestCase
         $batchA = $this->createBatch($product, 'BATCH-A', now()->addDays(10)->toDateString(), 5);
         $batchB = $this->createBatch($product, 'BATCH-B', now()->addDays(60)->toDateString(), 20);
 
-        $this->cashierShiftService->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        $this->cashierShiftService->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
 
         $this->actingAs($this->cashier)
             ->post(route('transactions.addToCart'), [
@@ -135,7 +135,7 @@ class BatchAllocationTest extends TestCase
     {
         $product = $this->createProduct(10);
 
-        $this->cashierShiftService->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        $this->cashierShiftService->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
 
         $this->actingAs($this->cashier)
             ->post(route('transactions.addToCart'), [

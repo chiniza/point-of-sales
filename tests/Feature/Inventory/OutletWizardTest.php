@@ -49,11 +49,11 @@ class OutletWizardTest extends TestCase
         $user = User::factory()->create();
         $user->assignRole(Role::findByName('super-admin'));
         $user->markEmailAsVerified();
-        $outlet = Outlet::create(['code' => 'PUSAT', 'name' => 'Pusat', 'is_sales_enabled' => false]);
+        $outlet = Outlet::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'is_sales_enabled' => false]);
         $warehouse = Warehouse::create([
             'outlet_id' => $outlet->id,
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -117,21 +117,21 @@ class OutletWizardTest extends TestCase
         $this->assertTrue($outlet->fresh()->is_active);
     }
 
-    public function test_pusat_and_used_outlets_cannot_be_deleted(): void
+    public function test_principal_and_used_outlets_cannot_be_deleted(): void
     {
         $this->seedPermissions();
         $user = User::factory()->create();
         $user->assignRole(Role::findByName('super-admin'));
         $user->markEmailAsVerified();
-        $pusat = Outlet::create(['code' => 'PUSAT', 'name' => 'Pusat', 'is_sales_enabled' => false]);
-        Warehouse::create(['outlet_id' => $pusat->id, 'code' => 'PUSAT', 'name' => 'Pusat', 'type' => 'main', 'is_active' => true]);
+        $principal = Outlet::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'is_sales_enabled' => false]);
+        Warehouse::create(['outlet_id' => $principal->id, 'code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true]);
         $used = Outlet::create(['code' => 'MAL', 'name' => 'Malabar', 'is_sales_enabled' => true]);
         $warehouse = Warehouse::create(['outlet_id' => $used->id, 'code' => 'MAL', 'name' => 'Malabar', 'type' => 'branch', 'is_active' => true]);
         app(CashierShiftService::class)->openShift($user, $user, 0, null, $warehouse->id);
 
-        $this->withSession($this->recentlyConfirmedSession())->actingAs($user)->delete(route('settings.outlets.destroy', $pusat))->assertSessionHas('error');
+        $this->withSession($this->recentlyConfirmedSession())->actingAs($user)->delete(route('settings.outlets.destroy', $principal))->assertSessionHas('error');
         $this->withSession($this->recentlyConfirmedSession())->actingAs($user)->delete(route('settings.outlets.destroy', $used))->assertSessionHas('error');
-        $this->assertDatabaseHas('outlets', ['id' => $pusat->id]);
+        $this->assertDatabaseHas('outlets', ['id' => $principal->id]);
         $this->assertDatabaseHas('outlets', ['id' => $used->id]);
     }
 

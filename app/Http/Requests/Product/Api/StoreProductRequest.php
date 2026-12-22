@@ -24,6 +24,8 @@ class StoreProductRequest extends FormRequest
             'sku' => ['nullable', 'string', 'max:255', Rule::unique('products', 'sku')],
             'category_id' => ['required', 'integer', 'exists:categories,id'], // NOT NULL en BD, igual que el form web
             'supplier_id' => ['nullable', 'integer', 'exists:suppliers,id'],
+            'brand_id' => ['nullable', 'integer', 'exists:brands,id'],
+            'brand_name' => ['nullable', 'string', 'max:255'],
             'buy_price' => ['required', 'numeric', 'min:0'],
             'sell_price' => ['required', 'numeric', 'min:0'],
             'stock' => ['nullable', 'integer', 'min:0'],

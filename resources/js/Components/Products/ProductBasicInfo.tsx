@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 export default function ProductBasicInfo({
     categories,
     suppliers = [],
+    brands = [],
     data,
     setData,
     errors,
@@ -44,6 +45,25 @@ export default function ProductBasicInfo({
                             <option key={supplier.id} value={supplier.id}>{supplier.name}</option>
                         ))}
                     </Select>
+                </Field>
+                <Field label="Marca" error={errors.brand_id}>
+                    <Select
+                        value={data.brand_id ?? ""}
+                        onChange={(e) => { setData("brand_id", e.target.value); if (e.target.value) setData("brand_name", ""); }}
+                    >
+                        <option value="">Sin marca</option>
+                        {brands.map((brand) => (
+                            <option key={brand.id} value={brand.id}>{brand.name}</option>
+                        ))}
+                    </Select>
+                </Field>
+                <Field label="O crear marca nueva" error={errors.brand_name}>
+                    <Input
+                        type="text"
+                        value={data.brand_name ?? ""}
+                        onChange={(e) => setData("brand_name", e.target.value)}
+                        placeholder="Nombre de la marca nueva"
+                    />
                 </Field>
                 <Field label="O crear proveedor nuevo" error={errors.supplier_name}>
                     <Input

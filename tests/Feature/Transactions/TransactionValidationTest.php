@@ -37,8 +37,8 @@ class TransactionValidationTest extends TestCase
         ]);
 
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,

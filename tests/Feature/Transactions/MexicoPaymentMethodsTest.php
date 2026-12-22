@@ -17,7 +17,7 @@ class MexicoPaymentMethodsTest extends TestCase
     {
         $setting = PaymentSetting::create(['default_gateway' => 'cash']);
         $values = array_column($setting->enabledGateways(), 'value');
-        $this->assertSame(['card', 'mercado_pago'], $values);
+        $this->assertSame(['cash', 'card', 'mercado_pago'], $values);
     }
 
     public function test_card_and_mercado_pago_tenders_are_paid_and_indonesian_rejected(): void

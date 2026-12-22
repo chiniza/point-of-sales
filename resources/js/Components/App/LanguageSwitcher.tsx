@@ -22,7 +22,6 @@ export default function LanguageSwitcher() {
 
     const languages = [
         { code: "es", name: "Español", flag: "🇲🇽" },
-        { code: "id", name: "Indonesia", flag: "🇮🇩" },
         { code: "en", name: "English", flag: "🇬🇧" },
     ];
 

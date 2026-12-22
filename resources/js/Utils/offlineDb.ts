@@ -358,7 +358,7 @@ export async function getCachedRegions(level, parentCode = null) {
     return rows
         .filter((row) => row.level === level)
         .filter((row) => (parentCode == null ? true : row.parent_code === parentCode))
-        .sort((a, b) => a.name.localeCompare(b.name, "id"));
+        .sort((a, b) => a.name.localeCompare(b.name, "es"));
 }
 
 /* --- offline cart -------------------------------------------------- */

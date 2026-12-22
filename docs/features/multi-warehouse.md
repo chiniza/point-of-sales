@@ -4,13 +4,13 @@ Kembali ke indeks dokumentasi: `docs/README.md`
 
 ## Tujuan
 
-Memisahkan stok produk per lokasi fisik (gudang pusat, cabang toko, gudang penyangga). Memungkinkan bisnis dengan >1 lokasi operasional.
+Memisahkan stok produk per lokasi fisik (gudang principal, cabang toko, gudang penyangga). Memungkinkan bisnis dengan >1 lokasi operasional.
 
 ## Definisi
 
 | Istilah | Arti |
 |---------|------|
-| Main Warehouse | Gudang utama (`type = main`). Pada multi-cabang milik outlet `PUSAT`; pada single-cabang menjadi satu-satunya gudang (`WH-UTM`) milik outlet toko. Dibuat otomatis oleh wizard setup |
+| Main Warehouse | Gudang utama (`type = main`). Pada multi-cabang milik outlet `PRINCIPAL`; pada single-cabang menjadi satu-satunya gudang (`PRINCIPAL`) milik outlet toko. Dibuat otomatis oleh wizard setup |
 | Branch Warehouse | Gudang milik cabang (`type = branch`). Bisa menjual langsung jika outletnya `is_sales_enabled = true` |
 | Stock Warehouse | Gudang penyangga (tidak menjual langsung) |
 
@@ -18,7 +18,7 @@ Memisahkan stok produk per lokasi fisik (gudang pusat, cabang toko, gudang penya
 
 Sering tertukar. **Outlet = entitas bisnis** (cabang fisik: punya shift, area dine-in, akses user). **Warehouse = lokasi penyimpanan stok.** Satu outlet punya banyak gudang (`Outlet::warehouses()`); gudang selalu berada di satu outlet (`warehouses.outlet_id` nullable untuk backward compat).
 
-Wizard setup membuat keduanya sesuai mode: single-cabang → satu outlet `UTM` (sales) + gudang utama `WH-UTM`; multi-cabang → outlet `PUSAT` (non-sales) + gudang `PUSAT` (main) + satu outlet + satu gudang per baris cabang. Detail: [setup-wizard.md](setup-wizard.md).
+Wizard setup membuat keduanya sesuai mode: single-cabang → satu outlet `PRINCIPAL` (sales) + gudang utama `PRINCIPAL`; multi-cabang → outlet `PRINCIPAL` (non-sales) + gudang `PRINCIPAL` (main) + satu outlet + satu gudang per baris cabang. Detail: [setup-wizard.md](setup-wizard.md).
 
 ## Fitur Saat Ini
 
@@ -100,5 +100,5 @@ Wizard setup membuat keduanya sesuai mode: single-cabang → satu outlet `UTM` (
 
 - Semua tabel stok & transaksi punya `warehouse_id` nullable (backward compat)
 - Jika `warehouse_id` null, fallback ke `products.stock` (legacy single-warehouse)
-- `DatabaseSeeder` tidak membuat outlet/gudang; lokasi awal dibuat oleh wizard setup (`single`: `WH-UTM`; `multi`: `PUSAT` + cabang)
-- Untuk install lama yang sudah punya `PUSAT`, setup mode multi memperbarui nama `PUSAT` menjadi nama toko
+- `DatabaseSeeder` tidak membuat outlet/gudang; lokasi awal dibuat oleh wizard setup (`single`: `PRINCIPAL`; `multi`: `PRINCIPAL` + cabang)
+- Untuk install lama yang sudah punya `PRINCIPAL`, setup mode multi memperbarui nama `PRINCIPAL` menjadi nama toko

@@ -54,7 +54,7 @@ class DashboardChecklistTest extends TestCase
         Category::create(['name' => 'Kat', 'image' => '', 'description' => '']);
 
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
+            'code' => 'PRINCIPAL',
             'name' => 'Gudang Utama',
             'type' => 'main',
             'is_active' => true,

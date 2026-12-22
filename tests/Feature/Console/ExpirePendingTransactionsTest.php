@@ -43,8 +43,8 @@ class ExpirePendingTransactionsTest extends TestCase
         $this->cashier->markEmailAsVerified();
 
         $this->warehouse = Warehouse::create([
-            'name' => 'PUSAT',
-            'code' => 'PUSAT',
+            'name' => 'PRINCIPAL',
+            'code' => 'PRINCIPAL',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,

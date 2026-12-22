@@ -23,12 +23,12 @@ class DemoOutletSeeder extends Seeder
     {
         $outlets = [
             [
-                'code' => 'PUSAT',
+                'code' => 'PRINCIPAL',
                 'name' => 'Cocina central Cafeatrya',
                 'sales' => false,
                 'address' => 'Jl. Raya Tajurhalang No. 21, Tajurhalang, Kabupaten Bogor',
                 'phone' => '0251-8765432',
-                'warehouse' => ['code' => 'PUSAT', 'name' => 'Cocina y almacén central', 'type' => 'main'],
+                'warehouse' => ['code' => 'PRINCIPAL', 'name' => 'Cocina y almacén central', 'type' => 'main'],
             ],
             [
                 'code' => 'TJH',
@@ -76,7 +76,7 @@ class DemoOutletSeeder extends Seeder
                     'name' => $row['warehouse']['name'],
                     'type' => $row['warehouse']['type'],
                     'is_active' => true,
-                    'sort_order' => $row['code'] === 'PUSAT' ? 0 : 1,
+                    'sort_order' => $row['code'] === 'PRINCIPAL' ? 0 : 1,
                 ],
             );
         }

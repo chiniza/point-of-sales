@@ -33,7 +33,7 @@ class CashierShiftValidationTest extends TestCase
         $this->cashier->markEmailAsVerified();
 
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
+            'code' => 'PRINCIPAL',
             'name' => 'Gudang Utama',
             'type' => 'main',
             'is_active' => true,

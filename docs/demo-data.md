@@ -62,7 +62,7 @@ secara global (lihat `docs/configuration.md`), jadi login langsung masuk ke dash
 
 | Seeder | Isi |
 |--------|-----|
-| `DemoOutletSeeder` | Outlet `PUSAT` (dapur pusat, non-penjualan), `TJH`, `CBN`, `BGT` + gudang `PUSAT`, `WH-TJH`, `WH-CBN`, `WH-BGT` |
+| `DemoOutletSeeder` | Outlet `PRINCIPAL` (dapur principal, non-penjualan), `TJH`, `CBN`, `BGT` + gudang `PRINCIPAL`, `WH-TJH`, `WH-CBN`, `WH-BGT` |
 | `UserSeeder` | Lima akun demo di atas dengan role dan penugasan outlet |
 | `SampleDataSeeder` | 10 pelanggan, 5 supplier, 7 kategori F&B, 47 produk (foto lokal), stok per cabang, voucher, 14 transaksi lintas cabang, piutang katering, dan hutang supplier |
 | `OperationalCoreSeeder` | Shift kasir per cabang (histori + aktif), penugasan transaksi ke shift, dan retur penjualan |
@@ -96,9 +96,9 @@ Fitur F&B yang ikut terisi:
 
 ## Data Per Outlet
 
-- **PUSAT** — dapur & gudang pusat, `is_sales_enabled = false`; tidak ada transaksi penjualan.
+- **PRINCIPAL** — dapur & gudang principal, `is_sales_enabled = false`; tidak ada transaksi penjualan.
 - **TJH / CBN / BGT** — outlet penjualan dengan gudang cabang masing-masing.
-- Stok cabang diisi proporsional terhadap stok dapur pusat (TJH 50%, CBN 35%, BGT 25%), lalu
+- Stok cabang diisi proporsional terhadap stok dapur principal (TJH 50%, CBN 35%, BGT 25%), lalu
   `products.stock` disinkronkan sebagai agregat global.
 - Transaksi demo tersebar di ketiga cabang dengan metode bayar cash, QRIS, transfer bank, dan split.
 - Skenario multi-outlet/multi-gudang lebih lengkap ada di `docs/getting-started.md` bagian

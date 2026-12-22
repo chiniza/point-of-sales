@@ -64,7 +64,7 @@ class SeedDemoCommandTest extends TestCase
 
         $this->assertGreaterThan(0, Product::count());
         $this->assertSame(4, Outlet::count());
-        $this->assertSame(4, Warehouse::whereIn('code', ['PUSAT', 'WH-TJH', 'WH-CBN', 'WH-BGT'])->count());
+        $this->assertSame(4, Warehouse::whereIn('code', ['PRINCIPAL', 'WH-TJH', 'WH-CBN', 'WH-BGT'])->count());
         $this->assertSame(0, Category::whereIn('name', ['Perawatan Tubuh', 'Kebutuhan Rumah'])->count());
         $this->assertSame(6, ModifierGroup::count());
         $this->assertSame(9, KitchenStation::count());
@@ -72,8 +72,8 @@ class SeedDemoCommandTest extends TestCase
         $this->assertSame(8, DiningTable::whereHas('area', fn ($query) => $query->where('outlet_id', Warehouse::where('code', 'WH-TJH')->value('outlet_id')))->count());
         $this->assertSame(4, Warehouse::count());
         $this->assertTrue(Setting::getBool('app_setup_completed'));
-        $this->assertFalse((bool) Warehouse::where('code', 'PUSAT')->first()->outlet->is_sales_enabled);
-        $this->assertSame(0, Transaction::where('warehouse_id', Warehouse::where('code', 'PUSAT')->value('id'))->count());
+        $this->assertFalse((bool) Warehouse::where('code', 'PRINCIPAL')->first()->outlet->is_sales_enabled);
+        $this->assertSame(0, Transaction::where('warehouse_id', Warehouse::where('code', 'PRINCIPAL')->value('id'))->count());
         $this->assertGreaterThan(0, Transaction::whereNotNull('warehouse_id')->count());
 
         $counts = [
