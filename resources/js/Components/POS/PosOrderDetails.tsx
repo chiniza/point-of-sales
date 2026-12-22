@@ -6,6 +6,8 @@ import Label from "@/Components/UI/Label";
 import Input from "@/Components/UI/Input";
 import Textarea from "@/Components/UI/Textarea";
 import { useTranslation } from "react-i18next";
+import { router } from "@inertiajs/react";
+import toast from "react-hot-toast";
 import { formatCurrency } from "@/Utils/format";
 
 export default function PosOrderDetails({
@@ -26,6 +28,7 @@ export default function PosOrderDetails({
     setDiscountInput,
     orderNote,
     setOrderNote,
+    selectedCustomer = null,
 }) {
     const { t } = useTranslation();
     return (
@@ -36,10 +39,18 @@ export default function PosOrderDetails({
                         {t("transactions.payLaterNota")}
                     </p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                        {t("transactions.payLaterDesc")}
+                        {!selectedCustomer?.id ||
+                        selectedCustomer?.rfc === "XAXX010101000"
+                            ? t("transactions.creditOnlyRegistered")
+                            : t("transactions.payLaterDesc")}
                     </p>
                 </div>
                 <Switch
+                    disabled={
+                        !selectedCustomer?.id ||
+                        selectedCustomer?.rfc === "XAXX010101000" ||
+                        selectedCustomer?.rfc === "XEXX010101000"
+                    }
                     checked={payLater}
                     onChange={(e) => {
                         setPayLater(e.target.checked);
@@ -50,6 +61,25 @@ export default function PosOrderDetails({
                     }}
                 />
             </div>
+
+            <Button
+                type="button"
+                variant="ghost"
+                className="w-full min-h-10 rounded-xl border border-slate-200 dark:border-slate-700 text-sm font-semibold"
+                onClick={() =>
+                    router.post(
+                        route("quotations.from-cart"),
+                        { customer_id: selectedCustomer?.id ?? null },
+                        {
+                            preserveScroll: true,
+                            onSuccess: () => toast.success(t("quotations.title")),
+                            onError: () => toast.error(t("transactions.saveFailed")),
+                        }
+                    )
+                }
+            >
+                {t("transactions.quoteFromPos")}
+            </Button>
 
             {payLater && (
                 <Field label={t("transactions.dueDateLabel")}>

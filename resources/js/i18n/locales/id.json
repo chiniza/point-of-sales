@@ -536,7 +536,8 @@
             "units": "Satuan",
             "whatsApp": "WhatsApp",
             "webhooks": "Webhook",
-            "commissionsReport": "Komisi Penjualan"
+            "commissionsReport": "Komisi Penjualan",
+            "quotations": "Penawaran"
         },
         "menu": {
             "overview": "Overview",
@@ -1207,7 +1208,9 @@
         "courierLabel": "Kurir",
         "courierPlaceholder": "Nama kurir (opsional)",
         "exportJournal": "Ekspor Jurnal",
-        "popupBlocked": "Popup print diblokir. Izinkan popup untuk mencetak struk."
+        "popupBlocked": "Popup print diblokir. Izinkan popup untuk mencetak struk.",
+        "creditOnlyRegistered": "Kredit hanya untuk pelanggan terdaftar.",
+        "quoteFromPos": "Penawaran"
     },
     "receivables": {
         "title": "Piutang",
@@ -3637,5 +3640,32 @@
         "addSeller": "Tambah penjual",
         "saveSale": "Simpan penjualan",
         "allSellers": "Semua penjual"
+    },
+    "quotations": {
+        "title": "Penawaran",
+        "new": "Penawaran baru",
+        "folio": "Folio",
+        "customer": "Pelanggan",
+        "validUntil": "Berlaku sampai",
+        "status": "Status",
+        "total": "Total",
+        "actions": "Aksi",
+        "convert": "Ubah ke penjualan",
+        "pdf": "PDF",
+        "create": "Buat penawaran",
+        "product": "Produk",
+        "qty": "Qty",
+        "addItem": "Tambah produk",
+        "note": "Catatan",
+        "discount": "Diskon",
+        "search": "Cari folio atau pelanggan",
+        "empty": "Belum ada penawaran",
+        "statuses": {
+            "borrador": "Draf",
+            "enviada": "Terkirim",
+            "aceptada": "Diterima",
+            "vencida": "Kedaluwarsa",
+            "convertida": "Terkonversi"
+        }
     }
 }

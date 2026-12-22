@@ -35,6 +35,7 @@ export default function PosPaymentSection({
                 setDiscountInput={pricing.setDiscountInput}
                 orderNote={checkout.orderNote}
                 setOrderNote={checkout.setOrderNote}
+                selectedCustomer={selectedCustomer}
             />
 
             <PosPaymentMethods

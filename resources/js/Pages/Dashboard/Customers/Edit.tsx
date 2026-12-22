@@ -42,6 +42,7 @@ export default function Edit({ customer }) {
         is_loyalty_member: Boolean(customer.is_loyalty_member),
         loyalty_tier: customer.loyalty_tier || "regular",
         price_list_id: customer.price_list_id || "",
+        credit_limit: customer.credit_limit ?? "",
         province_id: customer.province_id || "",
         regency_id: customer.regency_id || "",
         district_id: customer.district_id || "",
@@ -233,6 +234,7 @@ export default function Edit({ customer }) {
                             )}
                         </div>
 
+                        <Field label="Límite de crédito ($)"><input type="number" min="0" className="w-full h-11 px-3 rounded-xl border" value={data.credit_limit} onChange={(e) => setData("credit_limit", e.target.value)} placeholder="Sin límite" /></Field>
                         <Field label="Lista de precios" error={errors.price_list_id}>
                             <Select
                                 value={data.price_list_id}

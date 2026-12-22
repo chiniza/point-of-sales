@@ -537,14 +537,14 @@ class TransactionController extends Controller
         if ($isPayLater && ! $request->filled('due_date')) {
             return redirect()
                 ->route('transactions.index')
-                ->with('error', 'Fecha de vencimiento debe completarse para la nota de mercancía.');
+                ->with('error', 'La fecha de vencimiento es obligatoria para venta a crédito.');
         }
 
         // ponytail: piutang wajib punya customer; walk-in (null) sah untuk transaksi biasa
         if ($isPayLater && ! $request->filled('customer_id')) {
             return redirect()
                 ->route('transactions.index')
-                ->with('error', 'La nota de mercancía requiere un cliente.');
+                ->with('error', 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.');
         }
 
         $paymentSetting = null;

@@ -113,6 +113,12 @@ export default function Menu() {
                     permissions: checkPermission(["sales-returns-access"]),
                 },
                 {
+                    title: t("sidebar.items.quotations"),
+                    href: route("quotations.index"),
+                    icon: <IconFileDescription size={20} strokeWidth={1.5} />,
+                    permissions: checkPermission(["quotations-access"]),
+                },
+                {
                     title: "Facturación CFDI",
                     href: route("cfdi.index"),
                     icon: <IconFileInvoice size={20} strokeWidth={1.5} />,

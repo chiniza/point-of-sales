@@ -78,6 +78,10 @@ class PermissionSeeder extends Seeder
         $create('transactions-confirm-payment');
 
         // facturación CFDI México
+        $create('quotations-access');
+        $create('quotations-create');
+        $create('quotations-update');
+        $create('quotations-convert');
         $create('cfdi-access');
         $create('cfdi-create');
         $create('cfdi-cancel');

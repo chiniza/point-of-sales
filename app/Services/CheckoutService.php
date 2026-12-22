@@ -68,6 +68,20 @@ class CheckoutService
             $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
 
+            if ($ctx->isPayLater) {
+                if (! $ctx->customer || ! $ctx->customer->allowsCredit()) {
+                    throw ValidationException::withMessages([
+                        'customer_id' => 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.',
+                    ]);
+                }
+                if ($ctx->customer->credit_limit !== null
+                    && $ctx->customer->outstandingCredit() + $grandTotal > (int) $ctx->customer->credit_limit) {
+                    throw ValidationException::withMessages([
+                        'customer_id' => 'El cliente supera su límite de crédito de $'.number_format((int) $ctx->customer->credit_limit).'. Saldo actual: $'.number_format($ctx->customer->outstandingCredit()).'.',
+                    ]);
+                }
+            }
+
             if ($ctx->isCashPayment && $ctx->cashAmount < $grandTotal) {
                 throw ValidationException::withMessages([
                     'cash' => 'El efectivo es menor que el total de la compra.',

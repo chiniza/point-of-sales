@@ -536,7 +536,8 @@
             "outlets": "Outlets",
             "outletsWarehouses": "Branches & Warehouses",
             "webhooks": "Webhooks",
-            "commissionsReport": "Sales Commissions"
+            "commissionsReport": "Sales Commissions",
+            "quotations": "Quotations"
         },
         "menu": {
             "overview": "Overview",
@@ -1207,7 +1208,9 @@
         "courierLabel": "Courier",
         "courierPlaceholder": "Courier name (optional)",
         "exportJournal": "Export Journal",
-        "popupBlocked": "The print popup was blocked. Allow popups to print the receipt."
+        "popupBlocked": "The print popup was blocked. Allow popups to print the receipt.",
+        "creditOnlyRegistered": "Credit is only allowed for registered customers. Walk-in must pay now.",
+        "quoteFromPos": "Quote"
     },
     "receivables": {
         "title": "Receivables",
@@ -3637,5 +3640,32 @@
         "addSeller": "Add salesperson",
         "saveSale": "Save sale",
         "allSellers": "All salespeople"
+    },
+    "quotations": {
+        "title": "Quotations",
+        "new": "New quotation",
+        "folio": "Folio",
+        "customer": "Customer",
+        "validUntil": "Valid until",
+        "status": "Status",
+        "total": "Total",
+        "actions": "Actions",
+        "convert": "Convert to sale",
+        "pdf": "PDF",
+        "create": "Create quotation",
+        "product": "Product",
+        "qty": "Qty",
+        "addItem": "Add product",
+        "note": "Note",
+        "discount": "Discount",
+        "search": "Search folio or customer",
+        "empty": "No quotations yet",
+        "statuses": {
+            "borrador": "Draft",
+            "enviada": "Sent",
+            "aceptada": "Accepted",
+            "vencida": "Expired",
+            "convertida": "Converted"
+        }
     }
 }

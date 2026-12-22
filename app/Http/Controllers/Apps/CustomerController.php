@@ -39,7 +39,7 @@ class CustomerController extends Controller
     private function auditPayload(Customer $customer): array
     {
         return $this->auditLogService->only($customer->toArray(), [
-            'name', 'no_telp', 'address', 'member_code', 'loyalty_tier', 'is_loyalty_member', 'price_list_id',
+            'name', 'no_telp', 'address', 'member_code', 'loyalty_tier', 'is_loyalty_member', 'price_list_id', 'credit_limit',
         ]);
     }
 
@@ -121,6 +121,7 @@ class CustomerController extends Controller
             'codigo_postal_fiscal' => $request->input('codigo_postal_fiscal'),
             'email_facturacion' => $request->input('email_facturacion'),
             'price_list_id' => $request->input('price_list_id') ?: null,
+            'credit_limit' => $request->filled('credit_limit') ? (int) $request->input('credit_limit') : null,
         ]);
 
         $this->auditLogService->log(
@@ -264,6 +265,7 @@ class CustomerController extends Controller
             'village_id' => $request->village_id,
             'village_name' => $village?->name,
             'price_list_id' => $request->input('price_list_id') ?: null,
+            'credit_limit' => $request->filled('credit_limit') ? (int) $request->input('credit_limit') : null,
         ]);
 
         $this->auditLogService->log(

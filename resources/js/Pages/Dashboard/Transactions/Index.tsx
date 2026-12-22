@@ -115,9 +115,17 @@ export default function Index({
     const [searchQuery, setSearchQuery] = useState("");
     const [selectedCategory, setSelectedCategory] = useState(null);
     const [isSearching] = useState(false);
-    const [selectedCustomer, setSelectedCustomer] = useState(
-        () => customers.find((c) => c.rfc === "XAXX010101000") ?? null
-    );
+    // Venta a Público es el cliente por defecto; ?customer_id= (cotización
+    // convertida) tiene prioridad solo al abrir.
+    const defaultCustomer =
+        customers.find((c) => c.rfc === "XAXX010101000") ?? null;
+    const [selectedCustomer, setSelectedCustomer] = useState(() => {
+        const wanted = new URLSearchParams(window.location.search).get("customer_id");
+        return (
+            (wanted && customers.find((c) => String(c.id) === wanted)) ||
+            defaultCustomer
+        );
+    });
     const [mobileView, setMobileView] = useState("products");
     const [numpadOpen, setNumpadOpen] = useState(false);
     const [showShortcuts, setShowShortcuts] = useState(false);
@@ -183,6 +191,7 @@ export default function Index({
         carts: activeCartItems,
         selectedCustomer,
         setSelectedCustomer,
+        defaultCustomer,
         payable: pricing.payable,
         discount: pricing.discount,
         setDiscountInput: pricing.setDiscountInput,

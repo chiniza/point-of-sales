@@ -536,7 +536,8 @@
             "outlets": "Sucursales",
             "outletsWarehouses": "Sucursales y almacenes",
             "webhooks": "Webhooks",
-            "commissionsReport": "Comisiones de vendedores"
+            "commissionsReport": "Comisiones de vendedores",
+            "quotations": "Cotizaciones"
         },
         "menu": {
             "overview": "Resumen",
@@ -1207,7 +1208,9 @@
         "courierLabel": "Paquetería",
         "courierPlaceholder": "Nombre de la paquetería (opcional)",
         "exportJournal": "Exportar diario",
-        "popupBlocked": "La ventana emergente de impresión fue bloqueada. Permite las ventanas emergentes para imprimir el ticket."
+        "popupBlocked": "La ventana emergente de impresión fue bloqueada. Permite las ventanas emergentes para imprimir el ticket.",
+        "creditOnlyRegistered": "El crédito solo se permite a clientes registrados. Venta a Público debe pagar al momento.",
+        "quoteFromPos": "Cotizar"
     },
     "receivables": {
         "title": "Cuentas por cobrar",
@@ -3637,5 +3640,32 @@
         "addSeller": "Agregar vendedor",
         "saveSale": "Guardar venta",
         "allSellers": "Todos los vendedores"
+    },
+    "quotations": {
+        "title": "Cotizaciones",
+        "new": "Nueva cotización",
+        "folio": "Folio",
+        "customer": "Cliente",
+        "validUntil": "Vigencia",
+        "status": "Estado",
+        "total": "Total",
+        "actions": "Acciones",
+        "convert": "Convertir a venta",
+        "pdf": "PDF",
+        "create": "Crear cotización",
+        "product": "Producto",
+        "qty": "Cantidad",
+        "addItem": "Agregar producto",
+        "note": "Nota",
+        "discount": "Descuento",
+        "search": "Buscar folio o cliente",
+        "empty": "Sin cotizaciones todavía",
+        "statuses": {
+            "borrador": "Borrador",
+            "enviada": "Enviada",
+            "aceptada": "Aceptada",
+            "vencida": "Vencida",
+            "convertida": "Convertida"
+        }
     }
 }

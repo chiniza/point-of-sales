@@ -17,6 +17,7 @@ export default function usePosCheckout({
     carts,
     selectedCustomer,
     setSelectedCustomer,
+    defaultCustomer = null,
     payable,
     discount,
     setDiscountInput,
@@ -142,8 +143,13 @@ export default function usePosCheckout({
             return;
         }
 
-        if (payLater && !selectedCustomer?.id) {
-            toast.error(t("transactions.notaBarangCustomer"));
+        if (
+            payLater &&
+            (!selectedCustomer?.id ||
+                selectedCustomer?.rfc === "XAXX010101000" ||
+                selectedCustomer?.rfc === "XEXX010101000")
+        ) {
+            toast.error(t("transactions.creditOnlyRegistered"));
             return;
         }
 
@@ -252,6 +258,9 @@ export default function usePosCheckout({
                 // The offline cart was just queued — empty it so the POS
                 // returns to a clean slate instead of showing stale lines.
                 onOfflineCartQueued?.();
+                setSelectedCustomer(defaultCustomer);
+                setPayLater(false);
+                setDueDate("");
                 setActivePricingPreview(initialPricingPreview);
                 toast.success(t("transactions.savedOffline"));
             });
@@ -306,7 +315,7 @@ export default function usePosCheckout({
                     setRedeemPointsInput("");
                     setCashInput("");
                     setShippingInput("");
-                    setSelectedCustomer(null);
+                    setSelectedCustomer(defaultCustomer);
                     setSelectedBankAccount(null);
                     resetSplitTenders();
                     setSelectedVoucherId("");
@@ -353,6 +362,7 @@ export default function usePosCheckout({
         setDiscountInput,
         setRedeemPointsInput,
         setSelectedCustomer,
+        defaultCustomer,
         setShippingInput,
         setSelectedVoucherId,
         onOfflineCartQueued,
@@ -383,7 +393,7 @@ export default function usePosCheckout({
                     setRedeemPointsInput("");
                     setCashInput("");
                     setShippingInput("");
-                    setSelectedCustomer(null);
+                    setSelectedCustomer(defaultCustomer);
                     setSelectedBankAccount(null);
                     resetSplitTenders();
                     setSelectedVoucherId("");

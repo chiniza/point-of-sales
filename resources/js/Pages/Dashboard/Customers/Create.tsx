@@ -33,6 +33,7 @@ export default function Create() {
         is_loyalty_member: false,
         loyalty_tier: "regular",
         price_list_id: "",
+        credit_limit: "",
         province_id: "",
         regency_id: "",
         district_id: "",
@@ -192,6 +193,7 @@ export default function Create() {
                             )}
                         </div>
 
+                        <Field label="Límite de crédito ($)"><input type="number" min="0" className="w-full h-11 px-3 rounded-xl border" value={data.credit_limit} onChange={(e) => setData("credit_limit", e.target.value)} placeholder="Sin límite" /></Field>
                         <Field label="Lista de precios" error={errors.price_list_id}>
                             <Select
                                 value={data.price_list_id}

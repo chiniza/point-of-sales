@@ -52,6 +52,7 @@ class Customer extends Model
         'rfc', 'razon_social', 'regimen_fiscal', 'uso_cfdi',
         'codigo_postal_fiscal', 'email_facturacion',
         'price_list_id',
+        'credit_limit',
     ];
 
     protected $casts = [
@@ -62,7 +63,34 @@ class Customer extends Model
         'loyalty_member_since' => 'datetime',
         'last_purchase_at' => 'datetime',
         'price_list_id' => 'integer',
+        'credit_limit' => 'integer',
     ];
+
+    /** Cliente genérico de mostrador (RFC XAXX010101000): nunca es cliente registrado. */
+    public function isVentaPublico(): bool
+    {
+        return strtoupper((string) $this->rfc) === 'XAXX010101000'
+            || strtoupper((string) $this->rfc) === 'XEXX010101000';
+    }
+
+    /** Solo clientes registrados (no Venta a Público/eventuales) pueden comprar a crédito. */
+    public function allowsCredit(): bool
+    {
+        return ! $this->isVentaPublico();
+    }
+
+    public function outstandingCredit(): int
+    {
+        return (int) $this->receivables()
+            ->whereIn('status', ['unpaid', 'partial'])
+            ->get()
+            ->sum(fn ($r) => max(0, (int) $r->total - (int) $r->paid));
+    }
+
+    public function quotations()
+    {
+        return $this->hasMany(Quotation::class);
+    }
 
     public function priceList()
     {

@@ -94,6 +94,10 @@ class RoleSeeder extends Seeder
             'dine-bills-process',
             'cfdi-access',
             'cfdi-create',
+            'quotations-access',
+            'quotations-create',
+            'quotations-update',
+            'quotations-convert',
         ])->get();
         $cashierRole->syncPermissions($cashierPermissions);
 

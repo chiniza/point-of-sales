@@ -11,6 +11,7 @@ use App\Http\Controllers\Apps\BankAccountController;
 use App\Http\Controllers\Apps\CashierShiftController;
 use App\Http\Controllers\Apps\CategoryController;
 use App\Http\Controllers\Apps\CfdiInvoiceController;
+use App\Http\Controllers\Apps\QuotationController;
 use App\Http\Controllers\Apps\CrmCampaignController;
 use App\Http\Controllers\Apps\CrmReminderController;
 use App\Http\Controllers\Apps\CustomerController;
@@ -315,6 +316,12 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/transactions/history', [TransactionController::class, 'history'])->middleware('permission:transactions-access')->name('transactions.history');
 
     // Facturación CFDI 4.0 México (PAC pendiente: quedan pendiente_timbrar)
+    Route::get('/quotations', [QuotationController::class, 'index'])->middleware('permission:quotations-access')->name('quotations.index');
+    Route::post('/quotations', [QuotationController::class, 'store'])->middleware('permission:quotations-create')->name('quotations.store');
+    Route::post('/quotations/from-cart', [QuotationController::class, 'fromCart'])->middleware(['permission:quotations-create', 'active_shift'])->name('quotations.from-cart');
+    Route::patch('/quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->middleware('permission:quotations-update')->name('quotations.status');
+    Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert'])->middleware('permission:quotations-convert')->name('quotations.convert');
+    Route::get('/quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->middleware('permission:quotations-access')->name('quotations.pdf');
     Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware('permission:cfdi-access')->name('cfdi.index');
     Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware('permission:cfdi-create')->name('cfdi.store');
     Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware('permission:cfdi-create')->name('cfdi.global');
