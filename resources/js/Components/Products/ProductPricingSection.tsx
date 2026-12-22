@@ -16,6 +16,8 @@ type ProductPricingSectionProps = {
     errors: Record<string, string>;
     product?: ProductEntity | null;
     isEdit?: boolean;
+    /** Con listas activas el precio base no se pide: manda Precio Menudeo. */
+    hideSellPrice?: boolean;
     children?: ReactNode;
 };
 
@@ -25,6 +27,7 @@ export default function ProductPricingSection({
     errors,
     product,
     isEdit = false,
+    hideSellPrice = false,
     children,
 }: ProductPricingSectionProps) {
     const { t } = useTranslation();
@@ -77,24 +80,26 @@ export default function ProductPricingSection({
                             placeholder="0"
                         />
                     </Field>
-                    <Field label={t("products.sellPrice")} error={errors.sell_price}>
-                        <Input
-                            type="number"
-                            value={data.is_composite ? "" : data.sell_price}
-                            disabled={data.is_composite}
-                            onChange={(e) =>
-                                setData("sell_price", e.target.value)
-                            }
-                            placeholder={
-                                data.is_composite
-                                    ? t("products.autoFromComponents")
-                                    : "0"
-                            }
-                        />
-                    </Field>
+                    {!hideSellPrice && (
+                        <Field label={t("products.sellPrice")} error={errors.sell_price}>
+                            <Input
+                                type="number"
+                                value={data.is_composite ? "" : data.sell_price}
+                                disabled={data.is_composite}
+                                onChange={(e) =>
+                                    setData("sell_price", e.target.value)
+                                }
+                                placeholder={
+                                    data.is_composite
+                                        ? t("products.autoFromComponents")
+                                        : "0"
+                                }
+                            />
+                        </Field>
+                    )}
                 </div>
             ) : (
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div className={`grid grid-cols-1 gap-4 ${hideSellPrice ? "md:grid-cols-2" : "md:grid-cols-3"}`}>
                     <Field label={t("products.buyPrice")} error={errors.buy_price}>
                         <Input
                             type="number"
@@ -105,21 +110,23 @@ export default function ProductPricingSection({
                             placeholder="0"
                         />
                     </Field>
-                    <Field label={t("products.sellPrice")} error={errors.sell_price}>
-                        <Input
-                            type="number"
-                            value={data.is_composite ? "" : data.sell_price}
-                            disabled={data.is_composite}
-                            onChange={(e) =>
-                                setData("sell_price", e.target.value)
-                            }
-                            placeholder={
-                                data.is_composite
-                                    ? t("products.autoFromComponents")
-                                    : "0"
-                            }
-                        />
-                    </Field>
+                    {!hideSellPrice && (
+                        <Field label={t("products.sellPrice")} error={errors.sell_price}>
+                            <Input
+                                type="number"
+                                value={data.is_composite ? "" : data.sell_price}
+                                disabled={data.is_composite}
+                                onChange={(e) =>
+                                    setData("sell_price", e.target.value)
+                                }
+                                placeholder={
+                                    data.is_composite
+                                        ? t("products.autoFromComponents")
+                                        : "0"
+                                }
+                            />
+                        </Field>
+                    )}
                     <Field label={t("products.stock")} error={errors.stock}>
                         <Input
                             type="number"

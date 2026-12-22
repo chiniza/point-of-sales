@@ -4,16 +4,17 @@ import Input from "@/Components/UI/Input";
 import { useTranslation } from "react-i18next";
 import type { ProductFormData } from "./ProductForm";
 
-export type PriceListOption = { id: number; name: string };
+export type PriceListOption = { id: number; name: string; slug?: string };
 
 type Props = {
     data: ProductFormData;
     setData: (key: string, value: unknown) => void;
     errors: Record<string, string>;
     priceLists?: PriceListOption[];
+    primaryPriceListId?: number;
 };
 
-export default function ProductPriceListsSection({ data, setData, errors, priceLists = [] }: Props) {
+export default function ProductPriceListsSection({ data, setData, errors, priceLists = [], primaryPriceListId }: Props) {
     const { t } = useTranslation();
     if (!priceLists.length) return null;
     return (
@@ -28,19 +29,35 @@ export default function ProductPriceListsSection({ data, setData, errors, priceL
                     <Field
                         key={list.id}
                         label={t("products.priceListPrice", { name: list.name })}
-                        error={errors[`price_list_prices.${list.id}`]}
+                        error={
+                            errors[`price_list_prices.${list.id}`] ??
+                            (list.id === primaryPriceListId ? errors.sell_price : undefined)
+                        }
                     >
                         <Input
                             type="number"
                             min="0"
                             value={data.price_list_prices?.[list.id] ?? ""}
-                            onChange={(e) =>
+                            onChange={(e) => {
                                 setData("price_list_prices", {
                                     ...data.price_list_prices,
                                     [list.id]: e.target.value,
-                                })
+                                });
+                                // Menudeo es el precio principal: sell_price lo sigue.
+                                if (list.id === primaryPriceListId) {
+                                    setData("sell_price", e.target.value);
+                                }
+                            }}
+                            placeholder={
+                                list.id === primaryPriceListId
+                                    ? "0"
+                                    : String(
+                                          (primaryPriceListId != null &&
+                                              data.price_list_prices?.[primaryPriceListId]) ||
+                                              data.sell_price ||
+                                              "0"
+                                      )
                             }
-                            placeholder={String(data.sell_price || "0")}
                         />
                     </Field>
                 ))}

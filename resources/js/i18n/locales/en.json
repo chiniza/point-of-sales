@@ -804,7 +804,7 @@
             "04": "Subject, no tax charged"
         },
         "priceListsTitle": "Prices by list",
-        "priceListsHint": "Price in each active list. Leave empty to use the base sell price.",
+        "priceListsHint": "The retail (Menudeo) price is the main sell price. Leave the other lists empty to charge retail.",
         "priceListPrice": "{{name}} price",
         "reorderPointHint": "Used for the reorder point: when stock hits the minimum, the system automatically creates a draft purchase order (daily reorder:generate)."
     },

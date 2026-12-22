@@ -74,6 +74,14 @@ export default function ProductForm({
     const restaurant = !!(features as { restaurant?: boolean } | undefined)?.restaurant;
     const isModern = (appearance as { theme?: string } | undefined)?.theme === "modern";
     const productCategoryId = product?.category_id;
+    // Con listas activas no hay precio base en el formulario: el precio
+    // Menudeo (lista principal) es el precio de venta.
+    const primaryPriceList = priceLists.find((list) => list.slug === "menudeo") ?? priceLists[0];
+    const initialPriceListPrices: Record<string, string | number> = { ...productPriceListPrices };
+    if (isEdit && primaryPriceList && initialPriceListPrices[primaryPriceList.id] == null && product) {
+        // Producto sin renglón Menudeo (p. ej. importado): precargar su precio actual.
+        initialPriceListPrices[primaryPriceList.id] = product.sell_price;
+    }
 
     const initialData: ProductFormData = isEdit
         ? {
@@ -109,7 +117,7 @@ export default function ProductForm({
               track_stock: product.track_stock ?? true,
               modifier_groups: productModifierGroups || [],
               modifier_overrides: productModifierOverrides || {},
-              price_list_prices: productPriceListPrices || {},
+              price_list_prices: initialPriceListPrices,
           }
         : {
               image: "",
@@ -173,22 +181,24 @@ export default function ProductForm({
     const submit = (e) => {
         e.preventDefault();
 
+        transform((current) => ({
+            ...current,
+            // sell_price interno siempre igual al precio Menudeo.
+            sell_price: current.is_composite
+                ? 0
+                : primaryPriceList
+                  ? current.price_list_prices[primaryPriceList.id] ?? current.sell_price
+                  : current.sell_price,
+            stock: !isEdit && current.is_composite ? 0 : current.stock,
+        }));
+
         if (isEdit) {
-            if (data.is_composite) {
-                setData("sell_price", 0);
-            }
             post(route("products.update", product.id), {
                 onSuccess: () => toast.success(t("products.updated")),
                 onError: () => toast.error(t("products.updateFailed")),
             });
             return;
         }
-
-        transform((current) => ({
-            ...current,
-            sell_price: current.is_composite ? 0 : current.sell_price,
-            stock: current.is_composite ? 0 : current.stock,
-        }));
 
         post(route("products.store"), {
             onSuccess: () => toast.success(t("products.created")),
@@ -237,6 +247,7 @@ export default function ProductForm({
                                 errors={errors}
                                 product={product}
                                 isEdit
+                                hideSellPrice={priceLists.length > 0}
                             >
                                 {data.is_composite && (
                                     <ProductComponentsSection
@@ -262,6 +273,7 @@ export default function ProductForm({
                                 data={data}
                                 setData={setData}
                                 errors={errors}
+                                hideSellPrice={priceLists.length > 0}
                             />
                             {restaurant && (<ProductModifiersSection
                                 modifierGroups={modifierGroups}
@@ -288,7 +300,7 @@ export default function ProductForm({
                         </>
                     )}
 
-                    <ProductPriceListsSection data={data} setData={setData} errors={errors} priceLists={priceLists} />
+                    <ProductPriceListsSection data={data} setData={setData} errors={errors} priceLists={priceLists} primaryPriceListId={primaryPriceList?.id} />
                     <ProductSatSection data={data} setData={setData} errors={errors} />
 
                     {isModern && (

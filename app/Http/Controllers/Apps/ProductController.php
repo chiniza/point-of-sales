@@ -72,7 +72,7 @@ class ProductController extends Controller
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
             'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
-            'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name']),
+            'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name', 'slug']),
         ]);
     }
 
@@ -172,7 +172,7 @@ class ProductController extends Controller
             'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
             'productModifierGroups' => $product->modifierGroups()->pluck('modifier_groups.id'),
             'productModifierOverrides' => $product->modifierOverrides()->pluck('price_delta', 'modifier_id'),
-            'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name']),
+            'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name', 'slug']),
             'productPriceListPrices' => PriceListItem::where('product_id', $product->id)->pluck('price', 'price_list_id'),
         ]);
     }

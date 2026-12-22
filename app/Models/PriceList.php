@@ -27,4 +27,14 @@ class PriceList extends Model
     {
         $q->where('is_active', true);
     }
+
+    /**
+     * Lista principal de venta (Menudeo): su precio es el precio de
+     * venta del producto. Sin Menudeo activa, la primera lista activa.
+     */
+    public static function primary(): ?self
+    {
+        return static::active()->where('slug', 'menudeo')->first()
+            ?? static::active()->orderBy('priority')->orderBy('name')->first();
+    }
 }

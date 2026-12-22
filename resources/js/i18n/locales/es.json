@@ -804,7 +804,7 @@
             "04": "Sí objeto, no causa impuesto"
         },
         "priceListsTitle": "Precios por lista",
-        "priceListsHint": "Precio en cada lista activa. Déjalo vacío para usar el precio de venta base.",
+        "priceListsHint": "El precio Menudeo es el precio principal de venta. Las demás listas, déjalas vacías para cobrar Menudeo.",
         "priceListPrice": "Precio {{name}}",
         "reorderPointHint": "Se usa para el punto de reorden: cuando la existencia toca el mínimo, el sistema crea automáticamente un borrador de orden de compra (reorder:generate diario)."
     },

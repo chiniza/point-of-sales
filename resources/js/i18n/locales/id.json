@@ -804,7 +804,7 @@
             "04": "Objek, tidak kena pajak"
         },
         "priceListsTitle": "Harga per daftar",
-        "priceListsHint": "Harga di setiap daftar aktif. Kosongkan untuk memakai harga jual dasar.",
+        "priceListsHint": "Harga Menudeo adalah harga jual utama. Kosongkan daftar lain untuk memakai harga Menudeo.",
         "priceListPrice": "Harga {{name}}",
         "reorderPointHint": "Dipakai untuk reorder point: saat stok menyentuh minimum, draft purchase order otomatis dibuat oleh sistem (reorder:generate harian)."
     },

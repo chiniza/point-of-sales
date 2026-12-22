@@ -2,11 +2,14 @@
 
 namespace App\Http\Requests\Product\Api;
 
+use App\Http\Requests\Product\Concerns\SyncsPrimaryPriceListPrice;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class StoreProductRequest extends FormRequest
 {
+    use SyncsPrimaryPriceListPrice;
+
     public function authorize(): bool
     {
         return true;
