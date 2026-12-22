@@ -22,6 +22,23 @@ class CustomerResource extends JsonResource
             'loyalty_transaction_count' => (int) $this->loyalty_transaction_count,
             'loyalty_member_since' => optional($this->loyalty_member_since)->toISOString(),
             'last_purchase_at' => optional($this->last_purchase_at)->toISOString(),
+            'price_list_id' => $this->price_list_id !== null ? (int) $this->price_list_id : null,
+            'price_list' => $this->whenLoaded('priceList', fn () => $this->priceList ? [
+                'id' => $this->priceList->id,
+                'name' => $this->priceList->name,
+                'slug' => $this->priceList->slug,
+            ] : null),
+            // Crédito: solo clientes registrados (Venta a Público no).
+            'credit_limit' => $this->credit_limit !== null ? (int) $this->credit_limit : null,
+            'allows_credit' => $this->allowsCredit(),
+            'outstanding_credit' => $this->outstandingCredit(),
+            // Datos fiscales (CFDI)
+            'rfc' => $this->rfc,
+            'razon_social' => $this->razon_social,
+            'regimen_fiscal' => $this->regimen_fiscal,
+            'uso_cfdi' => $this->uso_cfdi,
+            'codigo_postal_fiscal' => $this->codigo_postal_fiscal,
+            'email_facturacion' => $this->email_facturacion,
             'region' => [
                 'province' => $this->province_name,
                 'regency' => $this->regency_name,

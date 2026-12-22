@@ -6,15 +6,17 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\SendWhatsappTestRequest;
 use App\Http\Requests\Settings\UpdateLoyaltySettingsRequest;
 use App\Http\Requests\Settings\UpdatePrinterSettingsRequest;
-use App\Http\Requests\Settings\UpdateSalesTargetRequest;
 use App\Http\Requests\Settings\UpdateStoreProfileRequest;
 use App\Http\Requests\Settings\UpdateWhatsappSettingsRequest;
 use App\Http\Traits\ApiResponder;
 use App\Models\Setting;
+use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
+use App\Services\SellerTargetService;
 use App\Services\WhatsAppService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -28,16 +30,25 @@ class SettingController extends Controller
         private readonly LoyaltyService $loyaltyService,
         private readonly WhatsAppService $whatsAppService,
         private readonly OutletAccessService $outletAccessService,
+        private readonly SellerTargetService $sellerTargets,
     ) {}
 
     /**
-     * GET /api/v1/settings/target
+     * GET /api/v1/settings/target?month=YYYY-MM
+     * Metas mensuales por vendedor con avance del mes (ventas netas sin IVA).
+     * settings.monthly_sales_target se conserva por compatibilidad (meta global legacy).
      */
-    public function showTarget(): JsonResponse
+    public function showTarget(Request $request): JsonResponse
     {
-        $outlet = $this->outletAccessService->activeOutlet(request());
+        $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+        $month = $request->filled('month')
+            ? Carbon::createFromFormat('Y-m', $request->input('month'))->startOfMonth()
+            : now();
+        $outlet = $this->outletAccessService->activeOutlet($request);
 
         return $this->ok([
+            'month' => $month->format('Y-m'),
+            'sellers' => $this->sellerTargets->progress($month),
             'settings' => [
                 'monthly_sales_target' => Setting::getForOutlet('monthly_sales_target', $outlet, 0),
             ],
@@ -46,21 +57,33 @@ class SettingController extends Controller
 
     /**
      * POST /api/v1/settings/target
+     * Metas por vendedor: {targets: [{id, monthly_sales_target}]}.
+     * También acepta el formato legacy {monthly_sales_target} (meta global).
      */
-    public function updateTarget(UpdateSalesTargetRequest $request): JsonResponse
+    public function updateTarget(Request $request): JsonResponse
     {
-        $validated = $request->validated();
+        $validated = $request->validate([
+            'targets' => ['required_without:monthly_sales_target', 'array'],
+            'targets.*.id' => ['required', 'exists:users,id'],
+            'targets.*.monthly_sales_target' => ['required', 'numeric', 'min:0'],
+            'monthly_sales_target' => ['required_without:targets', 'numeric', 'min:0'],
+        ]);
 
-        Setting::setForOutlet(
-            'monthly_sales_target',
-            $validated['monthly_sales_target'],
-            $this->outletAccessService->activeOutlet($request),
-            'Meta de ventas mensual'
-        );
+        if (! empty($validated['targets'])) {
+            foreach ($validated['targets'] as $target) {
+                User::whereKey($target['id'])->update(['monthly_sales_target' => $target['monthly_sales_target']]);
+            }
+        }
+        if (isset($validated['monthly_sales_target'])) {
+            Setting::setForOutlet(
+                'monthly_sales_target',
+                $validated['monthly_sales_target'],
+                $this->outletAccessService->activeOutlet($request),
+                'Meta de ventas mensual'
+            );
+        }
 
-        return $this->ok(['settings' => [
-            'monthly_sales_target' => $validated['monthly_sales_target'],
-        ]]);
+        return $this->showTarget($request);
     }
 
     /**

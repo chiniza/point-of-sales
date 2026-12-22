@@ -39,6 +39,8 @@ class UpdateProductRequest extends FormRequest
             'components' => 'exclude_unless:is_composite,1,true|required|array|min:1',
             'components.*.component_product_id' => 'required|integer|distinct|exists:products,id',
             'components.*.qty' => 'required|integer|min:1',
+            'price_list_prices' => 'nullable|array',
+            'price_list_prices.*' => 'nullable|integer|min:0',
             'units' => 'nullable|array',
             'units.*.unit_id' => 'required|integer|distinct|exists:units,id',
             'units.*.is_base' => 'required|boolean',

@@ -7,6 +7,8 @@ use App\Http\Requests\Product\Api\StoreProductRequest;
 use App\Http\Requests\Product\Api\UpdateProductRequest;
 use App\Http\Resources\ProductResource;
 use App\Http\Traits\ApiResponder;
+use App\Models\PriceList;
+use App\Models\PriceListItem;
 use App\Models\Product;
 use App\Models\Warehouse;
 use App\Services\OutletAccessService;
@@ -31,6 +33,7 @@ class ProductController extends Controller
         $products = Product::query()
             ->with([
                 'category',
+                'priceListItems.priceList:id,name,slug,is_active',
                 'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
             ])
             ->when($request->string('search')->toString(), function ($q, $search) {
@@ -55,9 +58,14 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request): JsonResponse
     {
         $validated = $request->validated();
+        $priceListPrices = $validated['price_list_prices'] ?? null;
+        unset($validated['price_list_prices'], $validated['warehouse_id']);
 
         $product = Product::create([
             ...$validated,
+            'sat_clave_prod_serv' => $validated['sat_clave_prod_serv'] ?? '01010101',
+            'sat_clave_unidad' => strtoupper($validated['sat_clave_unidad'] ?? 'H87'),
+            'sat_objeto_imp' => $validated['sat_objeto_imp'] ?? '02',
             'image' => $validated['image'] ?? '',
             'description' => $validated['description'] ?? '',
             'stock' => $validated['stock'] ?? 0,
@@ -88,7 +96,9 @@ class ProductController extends Controller
             }
         }
 
-        return $this->created(new ProductResource($product->load('category')), 'Producto se creó correctamente');
+        $this->syncPriceListPrices($priceListPrices, $product);
+
+        return $this->created(new ProductResource($product->load(['category', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se creó correctamente');
     }
 
     /**
@@ -99,6 +109,7 @@ class ProductController extends Controller
         $warehouseIds = $this->outletAccessService->warehousesFor($request->user())->pluck('id');
         $product->load([
             'category',
+            'priceListItems.priceList:id,name,slug,is_active',
             'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
         ]);
 
@@ -111,10 +122,16 @@ class ProductController extends Controller
     public function update(UpdateProductRequest $request, Product $product): JsonResponse
     {
         $validated = $request->validated();
+        $priceListPrices = $validated['price_list_prices'] ?? null;
+        unset($validated['price_list_prices']);
+        if (isset($validated['sat_clave_unidad'])) {
+            $validated['sat_clave_unidad'] = strtoupper($validated['sat_clave_unidad']);
+        }
 
         $product->update($validated);
+        $this->syncPriceListPrices($priceListPrices, $product);
 
-        return $this->ok(new ProductResource($product->load('category')), 'Producto se actualizó correctamente');
+        return $this->ok(new ProductResource($product->load(['category', 'priceListItems.priceList:id,name,slug,is_active'])), 'Producto se actualizó correctamente');
     }
 
     /**
@@ -125,5 +142,31 @@ class ProductController extends Controller
         $product->delete();
 
         return $this->noContent();
+    }
+
+    /**
+     * Precios por lista, misma semántica que el formulario web:
+     * mapa {price_list_id: precio|null}; null borra el renglón y solo
+     * aplican listas activas. Sin la llave no se toca nada.
+     */
+    private function syncPriceListPrices(?array $prices, Product $product): void
+    {
+        if ($prices === null) {
+            return;
+        }
+        $activeIds = PriceList::active()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        foreach ($prices as $listId => $price) {
+            if (! in_array((string) $listId, $activeIds, true)) {
+                continue;
+            }
+            if ($price === null || $price === '') {
+                PriceListItem::where('price_list_id', $listId)->where('product_id', $product->id)->delete();
+            } else {
+                PriceListItem::updateOrCreate(
+                    ['price_list_id' => $listId, 'product_id' => $product->id],
+                    ['price' => (int) $price]
+                );
+            }
+        }
     }
 }

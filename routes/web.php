@@ -11,7 +11,6 @@ use App\Http\Controllers\Apps\BankAccountController;
 use App\Http\Controllers\Apps\CashierShiftController;
 use App\Http\Controllers\Apps\CategoryController;
 use App\Http\Controllers\Apps\CfdiInvoiceController;
-use App\Http\Controllers\Apps\QuotationController;
 use App\Http\Controllers\Apps\CrmCampaignController;
 use App\Http\Controllers\Apps\CrmReminderController;
 use App\Http\Controllers\Apps\CustomerController;
@@ -36,6 +35,7 @@ use App\Http\Controllers\Apps\PriceListController;
 use App\Http\Controllers\Apps\PricingRuleController;
 use App\Http\Controllers\Apps\ProductController;
 use App\Http\Controllers\Apps\PurchaseOrderController;
+use App\Http\Controllers\Apps\QuotationController;
 use App\Http\Controllers\Apps\ReceivableController;
 use App\Http\Controllers\Apps\SalesReturnController;
 use App\Http\Controllers\Apps\SettingController;
@@ -55,14 +55,15 @@ use App\Http\Controllers\Apps\TransactionController;
 use App\Http\Controllers\Apps\UnitController;
 use App\Http\Controllers\Apps\WarehouseController;
 use App\Http\Controllers\Apps\WebhookEndpointController;
+use App\Http\Controllers\Apps\WhatsAppMessageController;
 use App\Http\Controllers\Public\AutofacturaController;
 use App\Http\Controllers\Public\DineMenuController;
 use App\Http\Controllers\Public\DineOrderController;
 use App\Http\Controllers\Public\PublicPortalController;
 use App\Http\Controllers\Reports\AdvancedSalesInsightsController;
+use App\Http\Controllers\Reports\CommissionReportController;
 use App\Http\Controllers\Reports\ProfitReportController;
 use App\Http\Controllers\Reports\SalesReportController;
-use App\Http\Controllers\Reports\CommissionReportController;
 use App\Http\Controllers\Setup\SetupController;
 use App\Models\Setting;
 use App\Services\GitHubRepositoryService;
@@ -320,9 +321,15 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     Route::get('/quotations', [QuotationController::class, 'index'])->middleware('permission:quotations-access')->name('quotations.index');
     Route::post('/quotations', [QuotationController::class, 'store'])->middleware('permission:quotations-create')->name('quotations.store');
     Route::post('/quotations/from-cart', [QuotationController::class, 'fromCart'])->middleware(['permission:quotations-create', 'active_shift'])->name('quotations.from-cart');
+    Route::match(['put', 'patch'], '/quotations/{quotation}', [QuotationController::class, 'update'])->middleware('permission:quotations-update')->name('quotations.update');
+    Route::delete('/quotations/{quotation}', [QuotationController::class, 'destroy'])->middleware('permission:quotations-update')->name('quotations.destroy');
     Route::patch('/quotations/{quotation}/status', [QuotationController::class, 'updateStatus'])->middleware('permission:quotations-update')->name('quotations.status');
     Route::post('/quotations/{quotation}/convert', [QuotationController::class, 'convert'])->middleware('permission:quotations-convert')->name('quotations.convert');
     Route::get('/quotations/{quotation}/pdf', [QuotationController::class, 'pdf'])->middleware('permission:quotations-access')->name('quotations.pdf');
+    // WhatsApp por sucursal: ticket/cotización/aviso salen de la sucursal de la venta
+    Route::post('/quotations/{quotation}/whatsapp', [WhatsAppMessageController::class, 'quotation'])->middleware('permission:quotations-update')->name('quotations.whatsapp');
+    Route::post('/transactions/{transaction}/whatsapp', [WhatsAppMessageController::class, 'ticket'])->middleware('permission:transactions-access')->name('transactions.whatsapp');
+    Route::post('/receivables/{receivable}/whatsapp', [WhatsAppMessageController::class, 'receivable'])->middleware('permission:receivables-access')->name('receivables.whatsapp');
     Route::get('/cfdi', [CfdiInvoiceController::class, 'index'])->middleware('permission:cfdi-access')->name('cfdi.index');
     Route::post('/cfdi', [CfdiInvoiceController::class, 'store'])->middleware('permission:cfdi-create')->name('cfdi.store');
     Route::post('/cfdi/global', [CfdiInvoiceController::class, 'storeGlobal'])->middleware('permission:cfdi-create')->name('cfdi.global');
@@ -583,10 +590,10 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
 
 // dine-in public routes (restaurante, apagado en TMHC)
 if (config('features.restaurant')) {
-Route::get('/dine/{token}', [DineMenuController::class, 'show'])->name('dine.menu');
-Route::post('/dine/{token}/order', [DineOrderController::class, 'store'])->name('dine-order.store');
-Route::get('/dine-order/{accessToken}', [DineOrderController::class, 'status'])->name('dine-order.status');
-Route::get('/dine-order/{accessToken}/check', [DineOrderController::class, 'statusCheck'])->middleware('throttle:30,1')->name('dine-order.status-check');
+    Route::get('/dine/{token}', [DineMenuController::class, 'show'])->name('dine.menu');
+    Route::post('/dine/{token}/order', [DineOrderController::class, 'store'])->name('dine-order.store');
+    Route::get('/dine-order/{accessToken}', [DineOrderController::class, 'status'])->name('dine-order.status');
+    Route::get('/dine-order/{accessToken}/check', [DineOrderController::class, 'statusCheck'])->middleware('throttle:30,1')->name('dine-order.status-check');
 }
 
 require __DIR__.'/auth.php';

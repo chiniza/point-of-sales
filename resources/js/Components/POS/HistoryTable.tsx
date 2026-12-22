@@ -112,21 +112,17 @@ export default function HistoryTable({
                                                 </span>
                                             )
                                         ) : null}
-                                        <a
-                                            href={`https://wa.me/?text=${encodeURIComponent(
-                                                `Invoice ${transaction.invoice}: ${route(
-                                                    "transactions.public",
-                                                    [transaction.invoice, { token: transaction.access_token }]
-                                                )}`
-                                            )}`}
-                                            target="_blank"
-                                            rel="noopener noreferrer"
+                                        <button
+                                            type="button"
+                                            onClick={() =>
+                                                router.post(route("transactions.whatsapp", transaction.id), {}, { preserveScroll: true })
+                                            }
                                             aria-label={t("transactions.shareWhatsapp")}
                                             className="inline-flex h-9 w-9 items-center justify-center rounded-lg bg-success-50 text-success-600 transition-colors hover:bg-success-100 hover:text-success-700 dark:bg-success-900/30 dark:hover:bg-success-900/50"
                                             title={t("transactions.shareWhatsapp")}
                                         >
                                             <IconBrandWhatsapp size={18} />
-                                        </a>
+                                        </button>
                                         {canCreateCrmCampaign && (
                                             <Link
                                                 href={route(

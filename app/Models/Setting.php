@@ -82,6 +82,38 @@ class Setting extends Model
         return filter_var(static::getForOutlet($key, $outlet, $default ? '1' : '0'), FILTER_VALIDATE_BOOL);
     }
 
+    /**
+     * Valor PROPIO de la sucursal, sin heredar el global. Para cuentas por
+     * sucursal (WhatsApp): una sucursal sin configurar no debe usar la
+     * cuenta/sesión de otra ni la global.
+     */
+    public static function getForOutletOnly(string $key, ?Outlet $outlet, $default = null)
+    {
+        if (! $outlet) {
+            return static::get($key, $default);
+        }
+
+        if (! static::hasOutletColumn()) {
+            return $default;
+        }
+
+        $value = static::remember($key, $outlet->id, function () use ($key, $outlet) {
+            return static::where('key', $key)->where('outlet_id', $outlet->id)->value('value');
+        });
+
+        return $value ?? $default;
+    }
+
+    public static function getBoolForOutletOnly(string $key, ?Outlet $outlet, bool $default = false): bool
+    {
+        return filter_var(static::getForOutletOnly($key, $outlet, $default ? '1' : '0'), FILTER_VALIDATE_BOOL);
+    }
+
+    public static function hasForOutlet(string $key, ?Outlet $outlet): bool
+    {
+        return static::getForOutletOnly($key, $outlet) !== null;
+    }
+
     public static function setForOutlet(string $key, $value, ?Outlet $outlet, ?string $description = null)
     {
         if (! $outlet) {

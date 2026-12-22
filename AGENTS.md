@@ -142,6 +142,13 @@ Master-data API routes (`/api/v1/products`, `/customers`, `/categories`, `/wareh
 | destroy | `{module}-delete` |
 | suppliers (all verbs) | `suppliers-access` |
 | `/api/v1/pos/*` (all verbs) | `pos-access` |
+| `/api/v1/quotations` | `quotations-access` (read), `-create`, `-update` (incl. delete/status), `-convert` |
+| `/api/v1/cfdi` | `cfdi-access` (read/catalogs/XML/PDF), `cfdi-create` (invoice/global/REP/retry), `cfdi-cancel` |
+| `/api/v1/autofactura` | public, throttled (ticket folio + total) |
+| `/api/v1/reports/commissions` | `commissions-access` (read), `commissions-update` (rates/sale split) |
+| `/api/v1/reports/delivery-destinations` | `reports-access` |
+| `/api/v1/settings/target` | `dashboard-access` (per-seller monthly targets + progress; legacy global target still accepted) |
+| `PATCH /api/v1/transactions/{id}/delivery` | `transactions-access` |
 
 `/api/v1/auth/*` is auth-only (no abilities). Token abilities are stamped at login from Spatie permissions + `'user:read'`. Public registration creates a token with only `'user:read'` (so it cannot reach `/pos/*`). The `pos-access` permission is granted to `cashier`, `manager`, and `super-admin` roles by the seeders. Existing mobile tokens must re-login after this change to receive `pos-access`.
 

@@ -156,6 +156,7 @@ class SyncController extends Controller
 
             $checkoutRequest = new Request(array_filter([
                 'customer_id' => $payload['customer_id'] ?? null,
+                'salesperson_id' => $payload['salesperson_id'] ?? null,
                 'customer_voucher_id' => $payload['customer_voucher_id'] ?? null,
                 'discount' => $payload['discount'] ?? 0,
                 'shipping_cost' => $payload['shipping_cost'] ?? 0,

@@ -146,8 +146,13 @@ class CrmAutomationService
         ])->values()->all();
 
         $outlet = $campaign->outlet_id ? Outlet::find($campaign->outlet_id) : null;
-        $waAvailable = Setting::getBoolForOutlet('wa_enabled', $outlet, false)
-            && Setting::getForOutlet('wa_service_url', $outlet)
+        // Sale del WhatsApp de la sucursal de la campaña: una sucursal sin
+        // su cuenta activa no hereda la global ni la de otra sucursal.
+        $waEnabled = $outlet
+            ? Setting::getBoolForOutletOnly('wa_enabled', $outlet, false)
+            : Setting::getBool('wa_enabled', false);
+        $waAvailable = $waEnabled
+            && (Setting::getForOutlet('wa_service_url', $outlet) ?: config('services.whatsapp.service_url'))
             && ($this->whatsAppService?->status($outlet)['connected'] ?? false);
 
         foreach ($audience as $customer) {
@@ -204,6 +209,7 @@ class CrmAutomationService
 
     public function createInvoiceShareCampaignForTransaction(Transaction $transaction, int $userId): CustomerCampaign
     {
+        $outlet = $this->whatsAppService?->outletForWarehouse($transaction->warehouse_id);
         $shareUrl = route('transactions.public', [
             'invoice' => $transaction->invoice,
             'token' => $transaction->ensureAccessToken(),
@@ -213,6 +219,7 @@ class CrmAutomationService
             ['context_key' => 'invoice-share-transaction-'.$transaction->id],
             [
                 'name' => 'Compartir factura '.$transaction->invoice,
+                'outlet_id' => $outlet?->id,
                 'type' => CustomerCampaign::TYPE_INVOICE_SHARE,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
@@ -228,6 +235,10 @@ class CrmAutomationService
             ]
         );
 
+        if ($outlet && $campaign->outlet_id !== $outlet->id) {
+            $campaign->update(['outlet_id' => $outlet->id]);
+        }
+
         $campaign->logs()->updateOrCreate(
             [
                 'transaction_id' => $transaction->id,
@@ -238,7 +249,8 @@ class CrmAutomationService
                 'status' => CustomerCampaignLog::STATUS_READY_TO_SEND,
                 'payload' => [
                     'message' => 'Factura '.$transaction->invoice.': '.$shareUrl,
-                    'whatsapp_url' => 'https://wa.me/?text='.urlencode('Factura '.$transaction->invoice.': '.$shareUrl),
+                    'whatsapp_url' => $this->whatsappLink($transaction->customer?->no_telp, 'Factura '.$transaction->invoice.': '.$shareUrl),
+                    'outlet_id' => $outlet?->id,
                     'invoice' => $transaction->invoice,
                 ],
             ]
@@ -249,10 +261,12 @@ class CrmAutomationService
 
     public function createInvoiceShareCampaignForReceivable(Receivable $receivable, int $userId): CustomerCampaign
     {
+        $outlet = $this->whatsAppService?->outletForWarehouse($receivable->transaction?->warehouse_id);
         $campaign = CustomerCampaign::query()->firstOrCreate(
             ['context_key' => 'invoice-share-receivable-'.$receivable->id],
             [
                 'name' => 'Compartir cuenta por cobrar '.$receivable->invoice,
+                'outlet_id' => $outlet?->id,
                 'type' => CustomerCampaign::TYPE_INVOICE_SHARE,
                 'status' => CustomerCampaign::STATUS_READY,
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
@@ -275,6 +289,10 @@ class CrmAutomationService
             optional($receivable->due_date)?->format('d/m/Y') ?? '-'
         );
 
+        if ($outlet && $campaign->outlet_id !== $outlet->id) {
+            $campaign->update(['outlet_id' => $outlet->id]);
+        }
+
         $campaign->logs()->updateOrCreate(
             [
                 'receivable_id' => $receivable->id,
@@ -285,7 +303,8 @@ class CrmAutomationService
                 'status' => CustomerCampaignLog::STATUS_READY_TO_SEND,
                 'payload' => [
                     'message' => $shareText,
-                    'whatsapp_url' => 'https://wa.me/?text='.urlencode($shareText),
+                    'whatsapp_url' => $this->whatsappLink($receivable->customer?->no_telp, $shareText),
+                    'outlet_id' => $outlet?->id,
                     'invoice' => $receivable->invoice,
                 ],
             ]
@@ -320,55 +339,85 @@ class CrmAutomationService
 
     private function generateDueSoonCampaign(CarbonInterface $at): void
     {
-        $contextKey = 'due-soon-'.$at->toDateString();
-        $campaign = CustomerCampaign::query()->firstOrCreate(
-            ['context_key' => $contextKey],
-            [
-                'name' => 'Recordatorio de vencimiento en 3 días '.$at->format('d M Y'),
-                'type' => CustomerCampaign::TYPE_DUE_DATE_REMINDER,
-                'status' => CustomerCampaign::STATUS_READY,
-                'channel' => CustomerCampaign::CHANNEL_INTERNAL,
-                'audience_filters' => ['receivable_status' => 'due_soon'],
-                'message_template' => 'Recordatorio: la factura {{invoice}} vence el {{due_date}}',
-                'processed_at' => $at,
-            ]
+        $receivables = Receivable::query()
+            ->with(['customer:id,name,no_telp', 'transaction.warehouse:id,outlet_id'])
+            ->where('status', '!=', 'paid')
+            ->whereBetween('due_date', [$at->copy()->startOfDay(), $at->copy()->addDays(3)->endOfDay()])
+            ->get();
+
+        $this->generateReceivableReminderCampaigns(
+            $at,
+            $receivables,
+            contextPrefix: 'due-soon',
+            name: 'Recordatorio de vencimiento en 3 días '.$at->format('d M Y'),
+            audienceFilters: ['receivable_status' => 'due_soon'],
+            template: 'Recordatorio: la factura {{invoice}} vence el {{due_date}}',
+            reason: 'vencimiento próximo',
         );
-
-        if ($campaign->wasRecentlyCreated) {
-            $receivables = Receivable::query()
-                ->with('customer:id,name,no_telp')
-                ->where('status', '!=', 'paid')
-                ->whereBetween('due_date', [$at->copy()->startOfDay(), $at->copy()->addDays(3)->endOfDay()])
-                ->get();
-
-            $this->fillReceivableReminderLogs($campaign, $receivables, 'vencimiento próximo');
-        }
     }
 
     private function generateOverdueCampaign(CarbonInterface $at): void
     {
-        $contextKey = 'overdue-'.$at->toDateString();
-        $campaign = CustomerCampaign::query()->firstOrCreate(
-            ['context_key' => $contextKey],
-            [
-                'name' => 'Recordatorio de cuenta por cobrar vencida '.$at->format('d M Y'),
-                'type' => CustomerCampaign::TYPE_DUE_DATE_REMINDER,
-                'status' => CustomerCampaign::STATUS_READY,
-                'channel' => CustomerCampaign::CHANNEL_INTERNAL,
-                'audience_filters' => ['receivable_status' => 'overdue'],
-                'message_template' => 'La cuenta por cobrar {{invoice}} está vencida desde el {{due_date}}',
-                'processed_at' => $at,
-            ]
+        $receivables = Receivable::query()
+            ->with(['customer:id,name,no_telp', 'transaction.warehouse:id,outlet_id'])
+            ->where('status', '!=', 'paid')
+            ->whereDate('due_date', '<', $at->toDateString())
+            ->get();
+
+        $this->generateReceivableReminderCampaigns(
+            $at,
+            $receivables,
+            contextPrefix: 'overdue',
+            name: 'Recordatorio de cuenta por cobrar vencida '.$at->format('d M Y'),
+            audienceFilters: ['receivable_status' => 'overdue'],
+            template: 'La cuenta por cobrar {{invoice}} está vencida desde el {{due_date}}',
+            reason: 'vencida',
         );
+    }
 
-        if ($campaign->wasRecentlyCreated) {
-            $receivables = Receivable::query()
-                ->with('customer:id,name,no_telp')
-                ->where('status', '!=', 'paid')
-                ->whereDate('due_date', '<', $at->toDateString())
-                ->get();
+    /**
+     * Una campaña de avisos por sucursal (la de la venta que originó la
+     * cuenta por cobrar): cada aviso sale del WhatsApp de esa sucursal.
+     * Sin sucursal (ventas viejas) queda la campaña global histórica.
+     */
+    private function generateReceivableReminderCampaigns(
+        CarbonInterface $at,
+        Collection $receivables,
+        string $contextPrefix,
+        string $name,
+        array $audienceFilters,
+        string $template,
+        string $reason,
+    ): void {
+        $groups = $receivables->groupBy(
+            fn (Receivable $receivable) => $receivable->transaction?->warehouse?->outlet_id ?? 0
+        );
+        if ($groups->isEmpty()) {
+            $groups = collect([0 => collect()]);
+        }
 
-            $this->fillReceivableReminderLogs($campaign, $receivables, 'overdue');
+        foreach ($groups as $outletId => $group) {
+            $outlet = $outletId ? Outlet::find($outletId) : null;
+            $contextKey = $contextPrefix.'-'.$at->toDateString()
+                .($outlet ? '-outlet-'.$outlet->id : '');
+
+            $campaign = CustomerCampaign::query()->firstOrCreate(
+                ['context_key' => $contextKey],
+                [
+                    'name' => $name.($outlet ? " — {$outlet->name}" : ''),
+                    'outlet_id' => $outlet?->id,
+                    'type' => CustomerCampaign::TYPE_DUE_DATE_REMINDER,
+                    'status' => CustomerCampaign::STATUS_READY,
+                    'channel' => CustomerCampaign::CHANNEL_INTERNAL,
+                    'audience_filters' => $audienceFilters,
+                    'message_template' => $template,
+                    'processed_at' => $at,
+                ]
+            );
+
+            if ($campaign->wasRecentlyCreated && $group->isNotEmpty()) {
+                $this->fillReceivableReminderLogs($campaign, $group, $reason, $outlet);
+            }
         }
     }
 
@@ -407,7 +456,7 @@ class CrmAutomationService
                     'status' => CustomerCampaignLog::STATUS_READY_TO_SEND,
                     'payload' => [
                         'message' => $message,
-                        'whatsapp_url' => 'https://wa.me/?text='.urlencode($message),
+                        'whatsapp_url' => $this->whatsappLink($customer->no_telp, $message),
                         'reason' => 'inactive_customer',
                     ],
                 ]);
@@ -423,29 +472,48 @@ class CrmAutomationService
         }
     }
 
-    private function fillReceivableReminderLogs(CustomerCampaign $campaign, Collection $receivables, string $reason): void
+    private function fillReceivableReminderLogs(CustomerCampaign $campaign, Collection $receivables, string $reason, ?Outlet $outlet = null): void
     {
+        // Aviso automático solo si ESA sucursal lo tiene activo y vinculado;
+        // si no, queda el link manual y no sale de otra cuenta.
+        $autoSend = $this->whatsAppService
+            && $this->whatsAppService->accountFor($outlet)['auto_reminder']
+            && $this->whatsAppService->isAvailable($outlet)
+            && ($this->whatsAppService->status($outlet)['connected'] ?? false);
+
         foreach ($receivables as $receivable) {
+            $branch = $outlet ? " Sucursal {$outlet->name}." : '';
             $message = sprintf(
-                'Recordatorio de %s para la factura %s. Saldo pendiente: $%s. Vence el %s.',
+                'Hola, recordatorio de %s para la factura %s.%s Saldo pendiente: $%s. Vence el %s.',
                 $reason,
                 $receivable->invoice,
-                number_format($receivable->remaining, 0, '.', ','),
+                $branch,
+                number_format($receivable->remaining, 2, '.', ','),
                 optional($receivable->due_date)?->format('d/m/Y') ?? '-'
             );
 
-            $campaign->logs()->create([
+            $log = $campaign->logs()->create([
                 'customer_id' => $receivable->customer_id,
                 'receivable_id' => $receivable->id,
                 'channel' => CustomerCampaign::CHANNEL_WHATSAPP_LINK,
                 'status' => CustomerCampaignLog::STATUS_READY_TO_SEND,
                 'payload' => [
                     'message' => $message,
-                    'whatsapp_url' => 'https://wa.me/?text='.urlencode($message),
+                    'whatsapp_url' => $this->whatsappLink($receivable->customer?->no_telp, $message),
                     'reason' => $reason,
                     'invoice' => $receivable->invoice,
+                    'outlet_id' => $outlet?->id,
                 ],
             ]);
+
+            if ($autoSend && $receivable->customer?->no_telp) {
+                SendWhatsAppMessage::dispatch(
+                    $receivable->customer->no_telp,
+                    $message,
+                    $outlet?->id,
+                    $log->id,
+                );
+            }
         }
 
         $campaign->update([
@@ -470,9 +538,18 @@ class CrmAutomationService
 
         return [
             'message' => $message,
-            'whatsapp_url' => 'https://wa.me/?text='.urlencode($message),
+            'whatsapp_url' => $this->whatsappLink($customer->no_telp, $message),
+            'outlet_id' => $campaign->outlet_id,
             'segments' => $customer->segments->pluck('slug')->values()->all(),
         ];
+    }
+
+    /** Link manual wa.me al número del cliente (respaldo si no hay envío automático). */
+    private function whatsappLink(?string $phone, string $message): string
+    {
+        $normalized = WhatsAppService::normalizePhone($phone);
+
+        return 'https://wa.me/'.($normalized ?? '').'?text='.urlencode($message);
     }
 
     private function refreshCampaignStatus(?CustomerCampaign $campaign): void

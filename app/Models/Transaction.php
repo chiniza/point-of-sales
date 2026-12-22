@@ -6,6 +6,7 @@ use App\Enums\OrderType;
 use App\Enums\PaymentStatus;
 use App\Models\Concerns\HasDateRangeScope;
 use App\Models\Concerns\HasWarehouseScope;
+use App\Services\WhatsAppNotificationService;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Str;
@@ -26,6 +27,21 @@ class Transaction extends Model
                     'commission_rate' => $transaction->commission_rate ?? 2.5,
                     'commission_amount' => $transaction->commission_amount ?? 0,
                 ]);
+            }
+
+            // Ticket automático por WhatsApp desde la sucursal de la venta,
+            // solo si esa sucursal lo tiene activo (wa_auto_invoice). Nunca
+            // debe tumbar la venta: cualquier fallo se ignora aquí y el
+            // envío manual sigue disponible en el historial.
+            $status = $transaction->payment_status;
+            $statusValue = $status instanceof PaymentStatus ? $status->value : $status;
+            if (in_array($statusValue, [PaymentStatus::Paid->value, PaymentStatus::Unpaid->value], true)
+                && ($transaction->customer_id || $transaction->recipient_phone)) {
+                try {
+                    app(WhatsAppNotificationService::class)->queueTicket($transaction);
+                } catch (\Throwable) {
+                    // WhatsApp no debe bloquear el cobro.
+                }
             }
         });
 

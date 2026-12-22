@@ -7,6 +7,8 @@ use App\Http\Requests\Product\StoreProductRequest;
 use App\Http\Requests\Product\UpdateProductRequest;
 use App\Models\Category;
 use App\Models\ModifierGroup;
+use App\Models\PriceList;
+use App\Models\PriceListItem;
 use App\Models\Product;
 use App\Models\ProductWarehouse;
 use App\Models\Unit;
@@ -70,6 +72,7 @@ class ProductController extends Controller
             'products' => $products,
             'units' => Unit::orderBy('code')->get(['id', 'code', 'symbol']),
             'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
+            'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name']),
         ]);
     }
 
@@ -130,6 +133,7 @@ class ProductController extends Controller
         }
 
         $this->syncModifiers($request, $product);
+        $this->syncPriceListPrices($request, $product);
 
         $this->auditLogService->log(
             event: 'product.created',
@@ -168,6 +172,8 @@ class ProductController extends Controller
             'modifierGroups' => ModifierGroup::with('modifiers')->orderBy('name')->get(),
             'productModifierGroups' => $product->modifierGroups()->pluck('modifier_groups.id'),
             'productModifierOverrides' => $product->modifierOverrides()->pluck('price_delta', 'modifier_id'),
+            'priceLists' => PriceList::active()->orderBy('priority')->orderBy('name')->get(['id', 'name']),
+            'productPriceListPrices' => PriceListItem::where('product_id', $product->id)->pluck('price', 'price_list_id'),
         ]);
     }
 
@@ -227,6 +233,7 @@ class ProductController extends Controller
             }
 
             $this->syncModifiers($request, $product);
+        $this->syncPriceListPrices($request, $product);
 
             $this->logProductUpdate($product, $before);
 
@@ -260,11 +267,33 @@ class ProductController extends Controller
         }
 
         $this->syncModifiers($request, $product);
+        $this->syncPriceListPrices($request, $product);
 
         $this->logProductUpdate($product, $before);
 
         // redirect
         return to_route('products.index');
+    }
+
+    private function syncPriceListPrices(Request $request, Product $product): void
+    {
+        if (! $request->has('price_list_prices')) {
+            return;
+        }
+        $activeIds = PriceList::active()->pluck('id')->map(fn ($id) => (string) $id)->all();
+        foreach ((array) $request->input('price_list_prices', []) as $listId => $price) {
+            if (! in_array((string) $listId, $activeIds, true)) {
+                continue;
+            }
+            if ($price === null || $price === '') {
+                PriceListItem::where('price_list_id', $listId)->where('product_id', $product->id)->delete();
+            } else {
+                PriceListItem::updateOrCreate(
+                    ['price_list_id' => $listId, 'product_id' => $product->id],
+                    ['price' => (int) $price]
+                );
+            }
+        }
     }
 
     /**

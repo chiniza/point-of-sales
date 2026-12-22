@@ -19,7 +19,12 @@ export default function usePosPricing({
     const { t } = useTranslation();
     const [activePricingPreview, setActivePricingPreview] = useState(initialPricingPreview);
     const [isLoadingPricing, setIsLoadingPricing] = useState(false);
-    const [discountInput, setDiscountInput] = useState("");
+    // Al convertir una cotización se llega con ?discount= para cobrar
+    // el total cotizado, descuento incluido.
+    const [discountInput, setDiscountInput] = useState(() => {
+        const fromQuotation = new URLSearchParams(window.location.search).get("discount");
+        return fromQuotation && Number(fromQuotation) > 0 ? fromQuotation : "";
+    });
     const [redeemPointsInput, setRedeemPointsInput] = useState("");
     const [shippingInput, setShippingInput] = useState("");
     const [deliveryType, setDeliveryType] = useState("local");

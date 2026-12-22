@@ -29,10 +29,23 @@ class SendWhatsAppMessage implements ShouldQueue
 
     public function handle(WhatsAppService $whatsAppService, CrmAutomationService $crmAutomationService): void
     {
+        // Sale de la cuenta de ESTA sucursal; sin outletId, de la global/respaldo.
         $outlet = $this->outletId ? Outlet::find($this->outletId) : null;
 
+        if ($this->outletId && ! $outlet) {
+            return; // La sucursal ya no existe: no enviar desde otra cuenta.
+        }
+
+        if (! $whatsAppService->isAvailable($outlet)) {
+            return; // WhatsApp de esa sucursal apagado/sin configurar: no reintentar.
+        }
+
         if (! $whatsAppService->send($this->target, $this->message, $outlet)) {
-            return;
+            // Sesión reconectando o gateway caído: que la cola reintente
+            // (tries/backoff) en vez de perder el mensaje en silencio.
+            throw new \RuntimeException(
+                'No se pudo enviar por WhatsApp desde '.($outlet?->name ?? 'la cuenta global').'; se reintentará.'
+            );
         }
 
         if ($this->campaignLogId) {

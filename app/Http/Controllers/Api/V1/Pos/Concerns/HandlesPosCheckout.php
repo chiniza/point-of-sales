@@ -92,6 +92,7 @@ trait HandlesPosCheckout
             clientUuid: $validated['client_uuid'] ?? null,
             syncFingerprint: $validated['sync_fingerprint'] ?? null,
             onlyCartIds: array_map('intval', (array) $request->input('only_cart_ids', [])) ?: null,
+            salespersonId: isset($validated['salesperson_id']) ? (int) $validated['salesperson_id'] : null,
         );
 
         try {

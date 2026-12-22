@@ -56,12 +56,6 @@ export default function ReceivableShow({ receivable, bankAccounts = [], approval
         if (flash?.error) toast.error(flash.error);
     }, [flash]);
 
-    const shareText = t('receivables.shareText', {
-        invoice: receivable.invoice,
-        total: formatCurrency(receivable.total),
-        remaining: formatCurrency(receivable.remaining),
-    });
-
     const submitPayment = (event) => {
         event.preventDefault();
         post(route('receivables.pay', receivable.id), {
@@ -111,15 +105,16 @@ export default function ReceivableShow({ receivable, bankAccounts = [], approval
                                         {t('receivables.campaignWA')}
                                     </Link>
                                 )}
-                                <a
-                                    href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                <Link
+                                    href={route('receivables.whatsapp', receivable.id)}
+                                    method="post"
+                                    as="button"
+                                    preserveScroll
                                     className={buttonStyles({ className: 'bg-[var(--m-success)] text-white hover:opacity-90' })}
                                 >
                                     <IconBrandWhatsapp size={18} aria-hidden="true" />
                                     {t('receivables.shareWhatsApp')}
-                                </a>
+                                </Link>
                                 <div>
                                     <Badge tone={modernTone(status.tone)}>{status.label}</Badge>
                                 </div>

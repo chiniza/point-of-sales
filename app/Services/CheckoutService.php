@@ -28,6 +28,7 @@ class CheckoutService
         private readonly TransactionTenderService $tenderService,
         private readonly StockMutationService $stockMutationService,
         private readonly KitchenTicketService $kitchenTicketService,
+        private readonly QuotationService $quotationService,
     ) {}
 
     public function execute(CheckoutContext $ctx): CheckoutResult
@@ -106,6 +107,7 @@ class CheckoutService
 
             $transaction = Transaction::create([
                 'cashier_id' => $ctx->userId,
+                'salesperson_id' => $ctx->salespersonId,
                 'cashier_shift_id' => $activeShift->id,
                 'warehouse_id' => $activeShift->warehouse_id,
                 'customer_id' => $ctx->customer?->id,
@@ -150,6 +152,10 @@ class CheckoutService
             }
 
             $this->processCartItems($transaction, $carts, $pricingPreview, $ctx->outlet, $subtotalAfterPromo, $appliedManualDiscount, $activeShift->warehouse_id, $ctx->userId);
+
+            // Venta completada desde una cotización: ahora sí queda
+            // convertida y ligada a esta transacción.
+            $this->quotationService->markConverted($carts->pluck('quotation_id'), $transaction);
 
             if (in_array($ctx->orderType, ['takeaway', 'delivery'], true)) {
                 $this->kitchenTicketService->createForTransaction($transaction);

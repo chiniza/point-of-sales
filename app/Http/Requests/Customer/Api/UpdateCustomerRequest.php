@@ -27,6 +27,15 @@ class UpdateCustomerRequest extends FormRequest
             'regency_name' => ['nullable', 'string', 'max:255'],
             'district_name' => ['nullable', 'string', 'max:255'],
             'village_name' => ['nullable', 'string', 'max:255'],
+            // Lista de precios asignada, límite de crédito y datos fiscales (CFDI).
+            'price_list_id' => ['nullable', 'integer', 'exists:price_lists,id'],
+            'credit_limit' => ['nullable', 'integer', 'min:0'],
+            'rfc' => ['nullable', 'string', 'max:13'],
+            'razon_social' => ['nullable', 'string', 'max:300'],
+            'regimen_fiscal' => ['nullable', 'string', 'size:3'],
+            'uso_cfdi' => ['nullable', 'string', 'max:4'],
+            'codigo_postal_fiscal' => ['nullable', 'string', 'size:5'],
+            'email_facturacion' => ['nullable', 'email', 'max:255'],
         ];
     }
 }

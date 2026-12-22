@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Settings;
 
+use App\Services\WhatsAppService;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SendWhatsappTestRequest extends FormRequest
@@ -14,7 +15,12 @@ class SendWhatsappTestRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'target' => 'required|string',
+            'outlet_id' => ['nullable', 'integer', 'exists:outlets,id'],
+            'target' => ['required', 'string', 'max:20', function ($attribute, $value, $fail) {
+                if (! WhatsAppService::normalizePhone($value)) {
+                    $fail('Escribe un número destino válido de 10 dígitos.');
+                }
+            }],
         ];
     }
 }

@@ -10,7 +10,7 @@ class Cart extends Model
     use HasFactory;
 
     protected $fillable = [
-        'cashier_id', 'warehouse_id', 'product_id', 'unit_id', 'conversion_factor', 'qty', 'price', 'hold_id', 'hold_label', 'held_at', 'note', 'line_signature',
+        'cashier_id', 'warehouse_id', 'product_id', 'unit_id', 'conversion_factor', 'qty', 'price', 'hold_id', 'hold_label', 'held_at', 'note', 'line_signature', 'quotation_id', 'price_override',
     ];
 
     protected $casts = [
@@ -36,6 +36,12 @@ class Cart extends Model
     public function modifiers()
     {
         return $this->hasMany(CartModifier::class);
+    }
+
+    /** Cotización de la que salió esta línea (conversión a venta). */
+    public function quotation()
+    {
+        return $this->belongsTo(Quotation::class);
     }
 
     public function scopeActive($query)

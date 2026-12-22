@@ -57,7 +57,7 @@ return [
     ],
 
     'ui' => [
-        'title' => 'Dikasir API Documentation',
+        'title' => 'Tienda Médica Health Care — API',
     ],
 
     'renderer' => 'elements',

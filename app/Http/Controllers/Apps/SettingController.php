@@ -10,12 +10,13 @@ use App\Http\Requests\Settings\UpdatePrinterSettingsRequest;
 use App\Http\Requests\Settings\UpdateSalesTargetRequest;
 use App\Http\Requests\Settings\UpdateStoreProfileRequest;
 use App\Http\Requests\Settings\UpdateWhatsappSettingsRequest;
+use App\Models\Outlet;
 use App\Models\Setting;
 use App\Models\User;
-use App\Services\SellerTargetService;
 use App\Services\AuditLogService;
 use App\Services\LoyaltyService;
 use App\Services\OutletAccessService;
+use App\Services\SellerTargetService;
 use App\Services\WhatsAppService;
 use App\Support\Appearance\Appearance;
 use Illuminate\Http\Request;
@@ -234,73 +235,129 @@ class SettingController extends Controller
         return back()->with('success', 'Configuración de lealtad se guardó correctamente');
     }
 
-    public function whatsapp()
+    /**
+     * WhatsApp por sucursal: cada sucursal configura su propia cuenta,
+     * número y sesión. Sin sucursales se edita la cuenta global/respaldo.
+     */
+    public function whatsapp(Request $request)
     {
-        $outlet = $this->outletAccessService->activeOutlet(request());
-        $waStatus = ['connected' => false, 'phone' => null, 'qr' => null];
-        if (Setting::getForOutlet('wa_service_url', $outlet)) {
-            try {
-                $waStatus = $this->whatsAppService->status($outlet);
-            } catch (\Exception $e) {
-                $waStatus['error'] = $e->getMessage();
-            }
+        $outlets = $this->outletAccessService->accessibleOutlets($request->user());
+        $outlet = $this->resolveWhatsappOutlet($request);
+        $account = $this->whatsAppService->accountFor($outlet);
+
+        $waStatus = ['connected' => false, 'phone' => null, 'qr' => null, 'starting' => false];
+        if ($account['service_url']) {
+            $waStatus = $this->whatsAppService->status($outlet);
         }
 
-        return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Settings/Whatsapp'), [
+        return Inertia::render(Appearance::page($request->user(), 'Dashboard/Settings/Whatsapp'), [
+            'outlets' => $outlets->map(fn (Outlet $o) => [
+                'id' => $o->id,
+                'code' => $o->code,
+                'name' => $o->name,
+                'phone' => $o->phone,
+                'is_sales_enabled' => (bool) $o->is_sales_enabled,
+                'whatsapp' => $this->whatsappAccountPayload($o),
+            ])->values(),
+            'selectedOutletId' => $outlet?->id,
             'settings' => [
-                'wa_service_url' => Setting::getForOutlet('wa_service_url', $outlet, ''),
-                'wa_enabled' => Setting::getBoolForOutlet('wa_enabled', $outlet, false),
-                'wa_auto_reminder' => Setting::getBoolForOutlet('wa_auto_reminder', $outlet, false),
-                'wa_auto_invoice' => Setting::getBoolForOutlet('wa_auto_invoice', $outlet, false),
+                'outlet_id' => $outlet?->id,
+                'wa_service_url' => Setting::getForOutletOnly('wa_service_url', $outlet, ''),
+                'wa_phone' => $account['phone'] ?? '',
+                'wa_enabled' => $account['enabled'],
+                'wa_auto_reminder' => $account['auto_reminder'],
+                'wa_auto_invoice' => $account['auto_invoice'],
+                'wa_auto_quotation' => $account['auto_quotation'],
+                'wa_session_id' => $account['session_id'],
+                'wa_configured' => $account['configured'],
+                'wa_inherited_service_url' => $account['service_url'] ?? '',
             ],
             'waStatus' => $waStatus,
+            'globalAccount' => $this->whatsappAccountPayload(null),
         ]);
     }
 
     public function updateWhatsapp(UpdateWhatsappSettingsRequest $request)
     {
-        $outlet = $this->outletAccessService->activeOutlet($request);
+        $outlet = $this->resolveWhatsappOutlet($request);
         $validated = $request->validated();
+        $label = $outlet ? " de la sucursal {$outlet->name}" : ' global/respaldo';
 
-        Setting::setForOutlet('wa_service_url', $validated['wa_service_url'] ?? '', $outlet, 'URL del servicio de WhatsApp');
-        Setting::setForOutlet('wa_enabled', ($validated['wa_enabled'] ?? false) ? '1' : '0', $outlet, 'Pasarela de WhatsApp activa');
-        Setting::setForOutlet('wa_auto_reminder', ($validated['wa_auto_reminder'] ?? false) ? '1' : '0', $outlet, 'Envío automático de recordatorio por WhatsApp');
-        Setting::setForOutlet('wa_auto_invoice', ($validated['wa_auto_invoice'] ?? false) ? '1' : '0', $outlet, 'Envío automático de factura por WhatsApp');
+        Setting::setForOutlet('wa_service_url', $validated['wa_service_url'] ?? '', $outlet, 'URL del servicio de WhatsApp'.$label);
+        Setting::setForOutlet('wa_phone', WhatsAppService::normalizePhone($validated['wa_phone'] ?? null) ?? '', $outlet, 'Número de WhatsApp'.$label);
+        Setting::setForOutlet('wa_enabled', ($validated['wa_enabled'] ?? false) ? '1' : '0', $outlet, 'WhatsApp activo'.$label);
+        Setting::setForOutlet('wa_auto_reminder', ($validated['wa_auto_reminder'] ?? false) ? '1' : '0', $outlet, 'Recordatorios automáticos por WhatsApp'.$label);
+        Setting::setForOutlet('wa_auto_invoice', ($validated['wa_auto_invoice'] ?? false) ? '1' : '0', $outlet, 'Ticket automático por WhatsApp'.$label);
+        Setting::setForOutlet('wa_auto_quotation', ($validated['wa_auto_quotation'] ?? false) ? '1' : '0', $outlet, 'Cotización automática por WhatsApp'.$label);
 
-        return back()->with('success', 'Configuración de WhatsApp se guardó.');
+        return back()->with('success', 'Configuración de WhatsApp'.$label.' se guardó.');
     }
 
     public function testWhatsapp(SendWhatsappTestRequest $request)
     {
-        $outlet = $this->outletAccessService->activeOutlet($request);
+        $outlet = $this->resolveWhatsappOutlet($request);
 
         $sent = $this->whatsAppService->send(
             $request->validated('target'),
-            'Mensaje de prueba de Point of Sales — '.config('app.url'),
+            'Mensaje de prueba de Tienda Médica Health Care'.($outlet ? " — sucursal {$outlet->name}" : '').' — '.config('app.url'),
             $outlet
         );
 
-        return response()->json(['status' => $sent]);
+        return response()->json(['status' => $sent, 'outlet_id' => $outlet?->id]);
     }
 
     public function startWhatsapp(Request $request)
     {
-        $result = $this->whatsAppService->start($this->outletAccessService->activeOutlet($request));
+        $outlet = $this->resolveWhatsappOutlet($request);
 
-        return response()->json($result);
+        return response()->json($this->whatsAppService->start($outlet));
     }
 
     public function whatsappStatus(Request $request)
     {
-        $status = $this->whatsAppService->status($this->outletAccessService->activeOutlet($request));
+        $outlet = $this->resolveWhatsappOutlet($request);
 
-        return response()->json($status);
+        return response()->json($this->whatsAppService->status($outlet));
     }
 
     public function disconnectWhatsapp(Request $request)
     {
-        $this->whatsAppService->disconnect($this->outletAccessService->activeOutlet($request));
+        $outlet = $this->resolveWhatsappOutlet($request);
+        $this->whatsAppService->disconnect($outlet);
 
-        return response()->json(['status' => true]);
+        return response()->json(['status' => true, 'outlet_id' => $outlet?->id]);
+    }
+
+    /**
+     * Sucursal pedida (outlet_id) si el usuario tiene acceso; si no pide,
+     * la sucursal activa. Sin sucursales accesibles: cuenta global (null).
+     */
+    private function resolveWhatsappOutlet(Request $request): ?Outlet
+    {
+        $outletId = $request->input('outlet_id');
+        if ($outletId) {
+            $outlet = $this->outletAccessService->accessibleOutlets($request->user())
+                ->firstWhere('id', (int) $outletId);
+            abort_unless($outlet, 403, 'No tienes acceso a esa sucursal.');
+
+            return $outlet;
+        }
+
+        return $this->outletAccessService->activeOutlet($request);
+    }
+
+    private function whatsappAccountPayload(?Outlet $outlet): array
+    {
+        $account = $this->whatsAppService->accountFor($outlet);
+
+        return [
+            'configured' => $account['configured'],
+            'enabled' => $account['enabled'],
+            'phone' => $account['phone'],
+            'session_id' => $account['session_id'],
+            'auto_invoice' => $account['auto_invoice'],
+            'auto_reminder' => $account['auto_reminder'],
+            'auto_quotation' => $account['auto_quotation'],
+        ];
     }
 }

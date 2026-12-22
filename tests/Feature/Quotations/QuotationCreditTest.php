@@ -1,4 +1,5 @@
 <?php
+
 namespace Tests\Feature\Quotations;
 
 use App\Models\Cart;
@@ -21,7 +22,9 @@ class QuotationCreditTest extends TestCase
     use RefreshDatabase;
 
     private User $admin;
+
     private Product $product;
+
     private Warehouse $warehouse;
 
     protected function setUp(): void
@@ -60,9 +63,21 @@ class QuotationCreditTest extends TestCase
 
         $this->actingAs($this->admin)->patch(route('quotations.status', $q->id), ['status' => 'aceptada'])->assertRedirect();
         $this->actingAs($this->admin)->post(route('quotations.convert', $q->id))
-            ->assertRedirect(route('transactions.index', ['customer_id' => $customer->id]));
-        $this->assertSame('convertida', $q->fresh()->status);
-        $this->assertDatabaseHas('carts', ['cashier_id' => $this->admin->id, 'product_id' => $this->product->id, 'qty' => 2]);
+            ->assertRedirect(route('transactions.index', ['customer_id' => $customer->id, 'quotation' => $q->folio]));
+        // Cargar al POS no convierte todavía: queda convertida al cobrar.
+        $this->assertSame('aceptada', $q->fresh()->status);
+        $this->assertDatabaseHas('carts', [
+            'cashier_id' => $this->admin->id, 'product_id' => $this->product->id, 'qty' => 2,
+            'quotation_id' => $q->id, 'price_override' => 1160,
+        ]);
+
+        $this->actingAs($this->admin)->post(route('transactions.store'), [
+            'customer_id' => $customer->id, 'cash' => 2320, 'grand_total' => 2320,
+        ])->assertRedirect();
+        $q->refresh();
+        $this->assertSame('convertida', $q->status);
+        $this->assertNotNull($q->converted_transaction_id);
+        $this->assertSame(2320, (int) Transaction::findOrFail($q->converted_transaction_id)->grand_total);
     }
 
     public function test_credit_blocked_for_venta_publico_and_allowed_for_registered(): void
@@ -84,7 +99,7 @@ class QuotationCreditTest extends TestCase
                 'due_date' => now()->addDays(7)->toDateString(), 'grand_total' => 1160,
             ])->assertRedirect();
         $this->assertSame(1, Transaction::count());
-        $this->assertDatabaseHas('receivables', ['customer_id' => $registered->id, 'total' => 1320]);
+        $this->assertDatabaseHas('receivables', ['customer_id' => $registered->id, 'total' => 1160]);
     }
 
     public function test_credit_limit_is_enforced(): void

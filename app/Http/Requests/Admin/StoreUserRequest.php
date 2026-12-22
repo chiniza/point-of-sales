@@ -23,6 +23,9 @@ class StoreUserRequest extends FormRequest
             'outlet_ids' => ['nullable', 'array'],
             'outlet_ids.*' => ['integer', 'exists:outlets,id'],
             'default_outlet_id' => ['nullable', 'integer', 'exists:outlets,id'],
+            // Vendedor TMHC: % de comisión y meta mensual.
+            'commission_rate' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'monthly_sales_target' => ['nullable', 'numeric', 'min:0'],
         ];
     }
 }

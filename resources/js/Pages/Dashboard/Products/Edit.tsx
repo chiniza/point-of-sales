@@ -13,6 +13,8 @@ export default function Edit({
     modifierGroups = [],
     productModifierGroups = [],
     productModifierOverrides = {},
+    priceLists = [],
+    productPriceListPrices = {},
 }) {
     const { t } = useTranslation();
     return (
@@ -37,6 +39,8 @@ export default function Edit({
                 modifierGroups={modifierGroups}
                 productModifierGroups={productModifierGroups}
                 productModifierOverrides={productModifierOverrides}
+                priceLists={priceLists}
+                productPriceListPrices={productPriceListPrices}
             />
         </>
     );

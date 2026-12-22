@@ -48,12 +48,6 @@ export default function ReceivableShow({ receivable, bankAccounts = [], approval
         if (flash?.error) toast.error(flash.error);
     }, [flash]);
 
-    const shareText = t("receivables.shareText", {
-        invoice: receivable.invoice,
-        total: formatCurrency(receivable.total),
-        remaining: formatCurrency(receivable.remaining),
-    });
-
     const submitPayment = (e) => {
         e.preventDefault();
         post(route("receivables.pay", receivable.id), {
@@ -106,16 +100,17 @@ export default function ReceivableShow({ receivable, bankAccounts = [], approval
                                     >
                                         <IconBrandWhatsapp size={18} />{t("receivables.campaignWA")}</Link>
                                 )}
-                                <a
-                                    href={`https://wa.me/?text=${encodeURIComponent(shareText)}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
+                                <Link
+                                    href={route("receivables.whatsapp", receivable.id)}
+                                    method="post"
+                                    as="button"
+                                    preserveScroll
                                     className={buttonStyles({
                                         variant: "primary",
                                         className: "bg-success-500 hover:bg-success-600",
                                     })}
                                 >
-                                    <IconBrandWhatsapp size={18} />{t("receivables.shareWhatsApp")}</a>
+                                    <IconBrandWhatsapp size={18} />{t("receivables.shareWhatsApp")}</Link>
                                 <div>
                                     <Badge tone={statusMeta(receivableStatus, receivable.status, t).tone}>
                                         {statusMeta(receivableStatus, receivable.status, t).label}

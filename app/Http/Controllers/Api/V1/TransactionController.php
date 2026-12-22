@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\PaymentStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Transaction\PreviewPricingRequest;
+use App\Http\Resources\TransactionResource;
 use App\Http\Traits\ApiResponder;
 use App\Models\Cart;
 use App\Models\Customer;
@@ -222,5 +223,30 @@ class TransactionController extends Controller
     protected function ensureTransactionAccess(Request $request, Transaction $transaction, string $ability = 'view'): void
     {
         abort_unless(Gate::forUser($request->user())->allows($ability, $transaction), 404);
+    }
+
+    /**
+     * PATCH /api/v1/transactions/{transaction}/delivery
+     * Editar datos de envío después de cobrar (paquetería/guía), igual que el dashboard.
+     */
+    public function updateDelivery(Request $request, Transaction $transaction): JsonResponse
+    {
+        $this->ensureTransactionAccess($request, $transaction);
+
+        $validated = $request->validate([
+            'delivery_type' => ['nullable', 'in:local,parcel'],
+            'courier' => ['nullable', 'string', 'max:100'],
+            'tracking_number' => ['nullable', 'string', 'max:100'],
+            'recipient_name' => ['nullable', 'string', 'max:150'],
+            'recipient_phone' => ['nullable', 'string', 'max:30'],
+            'delivery_street' => ['nullable', 'string', 'max:255'],
+            'delivery_colonia' => ['nullable', 'string', 'max:150'],
+            'delivery_municipio' => ['nullable', 'string', 'max:150'],
+            'delivery_estado' => ['nullable', 'string', 'max:100'],
+            'delivery_cp' => ['nullable', 'string', 'max:10'],
+        ]);
+        $transaction->update(array_filter($validated, fn ($v) => $v !== null));
+
+        return $this->ok(new TransactionResource($transaction->fresh()), 'Datos de envío actualizados.');
     }
 }

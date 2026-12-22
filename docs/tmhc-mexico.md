@@ -148,3 +148,27 @@ timbra nada, ninguna factura inventa UUID y todas nacen
    el resto del flujo (XML, estados, UUID, XML timbrado, PDF) ya está listo.
 5. Asignar claves SAT reales por producto y validar el primer timbre
    contra el validador del SAT antes de producción.
+
+## API REST: todo consumible (2026-12-22)
+
+Base `/api/v1`, JSON `{success, message, data, meta?}`. Auth Sanctum Bearer
+(`POST /auth/login`); las abilities del token espejan los permisos Spatie.
+Documentación OpenAPI automática con Scramble en `/docs/api`
+(`php artisan scramble:export`); incluye todos los endpoints de abajo.
+
+| Área | Endpoints | Ability |
+|---|---|---|
+| Productos | CRUD `/products` con `sat_clave_prod_serv/unidad/objeto_imp` y `price_list_prices` mapa `{price_list_id: precio\|null}` (null borra; respuesta trae `price_list_prices` + `price_lists[]`). Listas en sí: `/settings/price-lists` + `/items` | `products-*`, `price-lists-*` |
+| Clientes | CRUD `/customers` con `price_list_id`, `credit_limit`, datos fiscales (`rfc`, `razon_social`, `regimen_fiscal`, `uso_cfdi`, `codigo_postal_fiscal`, `email_facturacion`); respuesta con `price_list`, `allows_credit`, `outstanding_credit`; filtro `?price_list_id=`, búsqueda por RFC | `customers-*` |
+| Cotizaciones | `GET/POST /quotations`, `GET/PUT/DELETE /quotations/{id}`, `PATCH /quotations/{id}/status`, `POST /quotations/{id}/convert` (carga al carrito POS, requiere turno), `POST /quotations/from-cart`, `GET /quotations/{id}/pdf` | `quotations-access/create/update/convert` (delete usa `update`: no existe `quotations-delete`) |
+| CFDI | `GET /cfdi`, `GET /cfdi/{id}`, `POST /cfdi` (facturar venta), `POST /cfdi/global`, `POST /cfdi/{id}/cancel`, `POST /cfdi/{id}/payment` (REP), `POST /cfdi/{id}/retry-stamp`, `GET /cfdi/{id}/xml\|pdf`, `GET /cfdi/catalogs`, `GET /cfdi/pending-transactions` | `cfdi-access/create/cancel` |
+| Autofactura | `GET/POST /autofactura` pública (sin auth, throttle 20/10 por min), folio de ticket + total | — |
+| Comisiones | `GET /reports/commissions?period=YYYY-MM-DD&seller_id=` (quincenal), `PUT /reports/commissions/rates`, `POST /reports/commissions/transactions/{id}` (reparto = 100%). Vendedor al vender: `salesperson_id` opcional en `POST /pos/checkout` y en sync offline; default cajero | `commissions-access/update`, `pos-access` |
+| Metas | `GET /settings/target?month=YYYY-MM` (avance por vendedor), `POST /settings/target` con `{targets:[{id,monthly_sales_target}]}` (acepta legacy `{monthly_sales_target}`) | `dashboard-access` |
+| Envíos | Datos de entrega en checkout POS/sync (`order_type=delivery` + `delivery_*`, `recipient_*`, `tracking_number`), `PATCH /transactions/{id}/delivery`, ranking `GET /reports/delivery-destinations?from=&to=` | `pos-access`, `transactions-access`, `reports-access` |
+| Crédito | `payment_method=pay_later` en checkout/sync: solo clientes registrados (Venta a Público/eventual → 422) y respeta `credit_limit` (regla en `CheckoutService`, compartida web/API) | `pos-access` |
+| Usuarios | `/users` expone y acepta `commission_rate` y `monthly_sales_target` | `users-*` |
+
+La lógica es compartida web/API vía servicios (`QuotationService`,
+`CommissionReportService`, `CfdiInvoiceService`, `SellerTargetService`,
+`CheckoutService`); no hay reglas duplicadas en controladores.

@@ -74,11 +74,23 @@ export default function PosOrderDetails({
                 onClick={() =>
                     router.post(
                         route("quotations.from-cart"),
-                        { customer_id: selectedCustomer?.id ?? null },
+                        {
+                            customer_id: selectedCustomer?.id ?? null,
+                            discount: Math.max(0, Number(discountInput) || 0),
+                            note: orderNote || null,
+                        },
                         {
                             preserveScroll: true,
-                            onSuccess: () => toast.success(t("quotations.title")),
-                            onError: () => toast.error(t("transactions.saveFailed")),
+                            onSuccess: (page) =>
+                                toast.success(
+                                    (page.props as any).flash?.success ||
+                                        t("quotations.title")
+                                ),
+                            onError: (errors) =>
+                                toast.error(
+                                    (Object.values(errors)[0] as string) ||
+                                        t("transactions.saveFailed")
+                                ),
                         }
                     )
                 }

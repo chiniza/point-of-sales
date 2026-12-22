@@ -605,6 +605,7 @@ class TransactionController extends Controller
             tenderInput: $tenderInput,
             outlet: $outlet,
             bankAccountId: $request->input('bank_account_id'),
+            salespersonId: $request->filled('salesperson_id') ? $request->integer('salesperson_id') : null,
         );
 
         $result = $this->checkoutService->execute($context);

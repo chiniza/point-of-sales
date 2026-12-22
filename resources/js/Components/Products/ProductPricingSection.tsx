@@ -170,9 +170,7 @@ export default function ProductPricingSection({
                     />
                 </Field>
                 <p className="sm:col-span-2 text-xs text-slate-500 dark:text-slate-400">
-                    Dipakai untuk reorder point: saat stok menyentuh minimum,
-                    draft purchase order otomatis dibuat oleh sistem
-                    (reorder:generate harian).
+{t("products.reorderPointHint")}
                 </p>
             </div>
 

@@ -31,6 +31,20 @@ class ProductResource extends JsonResource
             'tax_type' => $this->tax_type,
             'tax_rate' => (float) $this->tax_rate,
             'is_composite' => (bool) $this->is_composite,
+            // Campos SAT (CFDI 4.0)
+            'sat_clave_prod_serv' => $this->sat_clave_prod_serv,
+            'sat_clave_unidad' => $this->sat_clave_unidad,
+            'sat_objeto_imp' => $this->sat_objeto_imp,
+            // Precios por lista: mapa {price_list_id: precio} + detalle con nombre.
+            // (object) para que siempre sea mapa JSON {id: precio}, no lista reindexada.
+            'price_list_prices' => $this->whenLoaded('priceListItems', fn () => (object) $this->priceListItems
+                ->mapWithKeys(fn ($item) => [(string) $item->price_list_id => (int) $item->price])->all()),
+            'price_lists' => $this->whenLoaded('priceListItems', fn () => $this->priceListItems->map(fn ($item) => [
+                'price_list_id' => $item->price_list_id,
+                'name' => $item->priceList?->name,
+                'slug' => $item->priceList?->slug,
+                'price' => (int) $item->price,
+            ])->values()),
             'track_stock' => (bool) $this->tracksStock(),
             'modifier_groups' => $this->whenLoaded('modifierGroups', fn () => app(ModifierService::class)
                 ->attachableGroups($this->resource)

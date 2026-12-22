@@ -98,16 +98,20 @@ Konfigurasi di `dashboard/settings/target`:
 - Target penjualan bulanan
 - Muncul di dashboard sebagai progress bar
 
-## WhatsApp Gateway
+## WhatsApp por sucursal
 
-Konfigurasi di `dashboard/settings/whatsapp`:
+Configuración en `dashboard/settings/whatsapp`, **por sucursal**: cada una
+vincula su propio número/sesión escaneando su QR. Ticket, cotización y
+avisos salen del WhatsApp de la sucursal donde se vendió. Librería no
+oficial (`whatsapp-web.js`): riesgo de límite/bloqueo del número.
 
-- **URL Service** — alamat Node.js service (default `http://localhost:3001`)
-- **Aktifkan Gateway** — enable/disable WhatsApp integration
-- **Kirim Otomatis** — reminder piutang + invoice otomatis via campaign
-- **Koneksi** — scan QR untuk menghubungkan (session tersimpan otomatis)
+- **Sucursal** — elige cuál configurar (Vista Hermosa, Contry, …)
+- **Número de WhatsApp de la sucursal** — 10 dígitos, debe escanear el QR
+- **URL Service** — vacío usa `WA_SERVICE_URL`; un servicio atiende todas
+- **Activar + envíos automáticos** — ticket / cotización / recordatorios
+- **Conectar** — QR por sucursal; la cuenta global anterior queda de respaldo
 
-Detail setup: `docs/features/whatsapp-gateway.md`
+Detalle: `docs/features/whatsapp-gateway.md` y `whatsapp-service/README.md`.
 
  Campaign dan reminder terjadwal membutuhkan Laravel scheduler dan queue worker aktif.
 

@@ -2,11 +2,13 @@
   "name": "whatsapp-service",
   "private": true,
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "test": "node --test lib.test.js"
   },
   "dependencies": {
     "express": "^4.21.0",
     "whatsapp-web.js": "^1.25.0",
     "qrcode": "^1.5.4"
-  }
+  },
+  "description": "Gateway WhatsApp multi-sesi\u00f3n por sucursal (whatsapp-web.js, no oficial)"
 }

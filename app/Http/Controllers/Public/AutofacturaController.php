@@ -3,8 +3,6 @@
 namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
-use App\Models\CfdiInvoice;
-use App\Models\Transaction;
 use App\Services\Cfdi\CfdiInvoiceService;
 use App\Support\CfdiCatalogs;
 use Illuminate\Http\Request;
@@ -39,15 +37,8 @@ class AutofacturaController extends Controller
             'email' => ['nullable', 'email'],
         ]);
 
-        $transaction = Transaction::where('invoice', trim($data['folio_ticket']))->first();
-        if (! $transaction || abs((float) $transaction->grand_total - (float) $data['total']) > 0.01) {
-            return back()->withErrors(['folio_ticket' => 'No encontramos un ticket con ese folio y total. Revisa los datos de tu ticket.'])->withInput();
-        }
-        if ($transaction->created_at->lt(now()->subDays((int) config('cfdi.autofactura_dias')))) {
-            return back()->withErrors(['folio_ticket' => 'El plazo para autofacturar este ticket ya venció.'])->withInput();
-        }
-
-        $invoice = $this->service->createFromTransaction($transaction, $data);
+        // ValidationException -> redirect back con errores (mismo comportamiento).
+        $invoice = $this->service->autofactura($data);
 
         return Inertia::render('Public/Autofactura', [
             'catalogs' => ['regimenes' => CfdiCatalogs::REGIMENES, 'usos' => CfdiCatalogs::USOS_CFDI],

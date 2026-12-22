@@ -332,6 +332,23 @@ class CfdiInvoiceService
         }
     }
 
+    /**
+     * Autofactura pública: el cliente factura su ticket con folio + total.
+     * $data: folio_ticket, total, rfc, nombre, regimen, cp, uso_cfdi, email?
+     */
+    public function autofactura(array $data): CfdiInvoice
+    {
+        $transaction = Transaction::where('invoice', trim($data['folio_ticket']))->first();
+        if (! $transaction || abs((float) $transaction->grand_total - (float) $data['total']) > 0.01) {
+            throw ValidationException::withMessages(['folio_ticket' => 'No encontramos un ticket con ese folio y total. Revisa los datos de tu ticket.']);
+        }
+        if ($transaction->created_at->lt(now()->subDays((int) config('cfdi.autofactura_dias')))) {
+            throw ValidationException::withMessages(['folio_ticket' => 'El plazo para autofacturar este ticket ya venció.']);
+        }
+
+        return $this->createFromTransaction($transaction, $data);
+    }
+
     public function assertTransactionInvoiceable(Transaction $transaction): void
     {
         if ((string) $transaction->payment_status?->value !== 'paid' && $transaction->payment_status !== 'paid') {

@@ -216,6 +216,11 @@ class LoyaltyService
         $effectiveRate = 0;
         $taxTotal = 0;
         $taxableItems = [];
+        // IVA que se SUMA al total: solo líneas con impuesto exclusivo.
+        // En TMHC los precios ya traen IVA incluido (tax_type=inclusive),
+        // así que su IVA solo se desglosa; sumarlo cobraría el IVA dos
+        // veces y el total del POS nunca cuadraría con lo cotizado.
+        $additionalTax = 0;
 
         foreach ($items as $item) {
             $pid = $item['product_id'] ?? null;
@@ -225,6 +230,9 @@ class LoyaltyService
                 $type = $productTaxTypes[$pid] ?? 'inclusive';
                 $taxResult = $taxService->calculateLineItem($lineTotal, $type, $rate);
                 $taxTotal += $taxResult['tax_amount'];
+                if ($type !== 'inclusive') {
+                    $additionalTax += $taxResult['tax_amount'];
+                }
                 if ($rate > 0) {
                     $effectiveRate = $rate;
                 }
@@ -232,13 +240,13 @@ class LoyaltyService
             }
         }
 
-        // Also tax shipping if needed (simple: apply effective tax rate)
+        // El envío que captura el cajero ya es el monto final (IVA
+        // incluido): su IVA se desglosa, no se suma.
         if ($shippingCost > 0 && $effectiveRate > 0) {
-            $shippingTax = (int) round($shippingCost * $effectiveRate / 100);
-            $taxTotal += $shippingTax;
+            $taxTotal += (int) round($shippingCost - $shippingCost / (1 + $effectiveRate / 100));
         }
 
-        $grandTotal = $baseGrandTotal + $taxTotal;
+        $grandTotal = $baseGrandTotal + $additionalTax;
         $pointsEarnedPreview = $this->calculateEarnPoints(
             $customer,
             max(0, $grandTotal - $shippingCost),

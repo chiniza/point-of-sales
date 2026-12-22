@@ -54,6 +54,12 @@ class Product extends Model
         return $this->belongsTo(Category::class);
     }
 
+    /** Precios por lista (Menudeo/Mayoreo/...): renglones de price_list_items. */
+    public function priceListItems()
+    {
+        return $this->hasMany(PriceListItem::class);
+    }
+
     public function warehouses(): BelongsToMany
     {
         return $this->belongsToMany(Warehouse::class)

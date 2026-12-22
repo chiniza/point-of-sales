@@ -7,6 +7,7 @@ import ProductComponentsSection from "@/Components/Products/ProductComponentsSec
 import ProductImageSection from "@/Components/Products/ProductImageSection";
 import ProductModifiersSection from "@/Components/Products/ProductModifiersSection";
 import ProductPricingSection from "@/Components/Products/ProductPricingSection";
+import ProductPriceListsSection, { type PriceListOption } from "@/Components/Products/ProductPriceListsSection";
 import ProductSatSection from "@/Components/Products/ProductSatSection";
 import ProductUnitsSection from "@/Components/Products/ProductUnitsSection";
 import { getProductImageUrl } from "@/Utils/imageUrl";
@@ -23,6 +24,8 @@ type ProductFormProps = {
     modifierGroups?: unknown[];
     productModifierGroups?: number[];
     productModifierOverrides?: Record<string, number>;
+    priceLists?: PriceListOption[];
+    productPriceListPrices?: Record<string, number>;
     children?: React.ReactNode;
 };
 
@@ -50,6 +53,7 @@ export type ProductFormData = {
     track_stock: boolean;
     modifier_groups: number[];
     modifier_overrides: Record<string, number>;
+    price_list_prices: Record<string, string | number>;
 };
 
 export default function ProductForm({
@@ -61,6 +65,8 @@ export default function ProductForm({
     modifierGroups = [],
     productModifierGroups = [],
     productModifierOverrides = {},
+    priceLists = [],
+    productPriceListPrices = {},
 }: ProductFormProps) {
     const { t } = useTranslation();
     const isEdit = mode === "edit";
@@ -103,6 +109,7 @@ export default function ProductForm({
               track_stock: product.track_stock ?? true,
               modifier_groups: productModifierGroups || [],
               modifier_overrides: productModifierOverrides || {},
+              price_list_prices: productPriceListPrices || {},
           }
         : {
               image: "",
@@ -128,6 +135,7 @@ export default function ProductForm({
               _method: "POST",
               modifier_groups: [],
               modifier_overrides: {},
+              price_list_prices: {},
           };
 
     const { data, setData, post, processing, transform } = useForm(initialData);
@@ -280,6 +288,7 @@ export default function ProductForm({
                         </>
                     )}
 
+                    <ProductPriceListsSection data={data} setData={setData} errors={errors} priceLists={priceLists} />
                     <ProductSatSection data={data} setData={setData} errors={errors} />
 
                     {isModern && (

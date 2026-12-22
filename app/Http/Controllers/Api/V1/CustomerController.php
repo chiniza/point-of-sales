@@ -26,13 +26,16 @@ class CustomerController extends Controller
     public function index(Request $request): JsonResponse
     {
         $customers = Customer::query()
+            ->with('priceList:id,name,slug')
             ->when($request->string('search')->toString(), function ($q, $search) {
                 $q->where(function ($sub) use ($search) {
                     $sub->where('name', 'like', "%{$search}%")
                         ->orWhere('no_telp', 'like', "%{$search}%")
-                        ->orWhere('member_code', 'like', "%{$search}%");
+                        ->orWhere('member_code', 'like', "%{$search}%")
+                        ->orWhere('rfc', 'like', "%{$search}%");
                 });
             })
+            ->when($request->integer('price_list_id'), fn ($q, $id) => $q->where('price_list_id', $id))
             ->when($request->string('loyalty')->toString() === 'member', fn ($q) => $q->where('is_loyalty_member', true))
             ->orderByDesc('created_at')
             ->paginate($this->perPage());
@@ -57,13 +60,21 @@ class CustomerController extends Controller
             'regency_name' => $validated['regency_name'] ?? null,
             'district_name' => $validated['district_name'] ?? null,
             'village_name' => $validated['village_name'] ?? null,
+            'price_list_id' => $validated['price_list_id'] ?? null,
+            'credit_limit' => $validated['credit_limit'] ?? null,
+            'rfc' => isset($validated['rfc']) ? strtoupper($validated['rfc']) : null,
+            'razon_social' => $validated['razon_social'] ?? null,
+            'regimen_fiscal' => $validated['regimen_fiscal'] ?? null,
+            'uso_cfdi' => $validated['uso_cfdi'] ?? null,
+            'codigo_postal_fiscal' => $validated['codigo_postal_fiscal'] ?? null,
+            'email_facturacion' => $validated['email_facturacion'] ?? null,
         ]);
 
         if ($customer->is_loyalty_member) {
             $this->loyaltyService->ensureMembership($customer);
         }
 
-        return $this->created(new CustomerResource($customer), 'Cliente se creó correctamente');
+        return $this->created(new CustomerResource($customer->load('priceList:id,name,slug')), 'Cliente se creó correctamente');
     }
 
     /**
@@ -71,7 +82,7 @@ class CustomerController extends Controller
      */
     public function show(Request $request, Customer $customer): JsonResponse
     {
-        return $this->ok(new CustomerResource($customer));
+        return $this->ok(new CustomerResource($customer->load('priceList:id,name,slug')));
     }
 
     /**
@@ -80,6 +91,9 @@ class CustomerController extends Controller
     public function update(UpdateCustomerRequest $request, Customer $customer): JsonResponse
     {
         $validated = $request->validated();
+        if (! empty($validated['rfc'])) {
+            $validated['rfc'] = strtoupper($validated['rfc']);
+        }
 
         $customer->update($validated);
 
@@ -87,7 +101,7 @@ class CustomerController extends Controller
             $this->loyaltyService->ensureMembership($customer);
         }
 
-        return $this->ok(new CustomerResource($customer->fresh()), 'Cliente se actualizó correctamente');
+        return $this->ok(new CustomerResource($customer->fresh()->load('priceList:id,name,slug')), 'Cliente se actualizó correctamente');
     }
 
     /**

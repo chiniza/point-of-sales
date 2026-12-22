@@ -185,9 +185,14 @@ class PricingService
             // ponytail: composite sell_price is 0; unit price = stored cart price / qty
             $modifierDelta = (int) $cart->modifiers->sum('price_delta');
 
-            $baseUnitPrice = $cart->product->is_composite
-                ? (int) round($cart->price / max(1, (int) $cart->qty))
-                : $this->basePriceFor($cart->product, $customer, $outlet) + $modifierDelta;
+            // Precio cotizado bloqueado (conversión de cotización): se
+            // cobra tal cual, sin lista de precios ni promociones encima.
+            $priceLocked = $cart->price_override !== null;
+            $baseUnitPrice = $priceLocked
+                ? (int) $cart->price_override
+                : ($cart->product->is_composite
+                    ? (int) round($cart->price / max(1, (int) $cart->qty))
+                    : $this->basePriceFor($cart->product, $customer, $outlet) + $modifierDelta);
 
             return [
                 'cart_id' => $cart->id,
@@ -203,6 +208,7 @@ class PricingService
                 'pricing_group_key' => null,
                 'pricing_group_label' => null,
                 'applied_rules' => [],
+                'price_locked' => $priceLocked,
             ];
         })->keyBy('cart_id');
 
@@ -234,7 +240,7 @@ class PricingService
 
         foreach ($items as $cartId => $item) {
             $remainingQty = max(0, (int) ($remainingQuantities[$cartId] ?? 0));
-            if ($remainingQty === 0) {
+            if ($remainingQty === 0 || ! empty($item['price_locked'])) {
                 continue;
             }
 
@@ -495,7 +501,7 @@ class PricingService
                 break;
             }
 
-            if (! $matcher($item)) {
+            if (! empty($item['price_locked']) || ! $matcher($item)) {
                 continue;
             }
 

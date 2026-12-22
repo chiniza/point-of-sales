@@ -32,6 +32,7 @@ class CheckoutContext
         public readonly ?array $onlyCartIds = null,
         public readonly ?string $courier = null,
         public readonly array $delivery = [],
+        public readonly ?int $salespersonId = null,
     ) {}
 
     public function isSplit(): bool

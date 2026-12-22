@@ -3,14 +3,18 @@
 use App\Http\Controllers\Api\V1\AdvancedSalesInsightsController as V1AdvancedSalesInsightsController;
 use App\Http\Controllers\Api\V1\AuditLogController as V1AuditLogController;
 use App\Http\Controllers\Api\V1\AuthController;
+use App\Http\Controllers\Api\V1\AutofacturaController as V1AutofacturaController;
 use App\Http\Controllers\Api\V1\BankAccountController as V1BankAccountController;
 use App\Http\Controllers\Api\V1\CashierShiftController as V1CashierShiftController;
 use App\Http\Controllers\Api\V1\CategoryController;
+use App\Http\Controllers\Api\V1\CfdiInvoiceController as V1CfdiInvoiceController;
+use App\Http\Controllers\Api\V1\CommissionReportController as V1CommissionReportController;
 use App\Http\Controllers\Api\V1\CrmCampaignController as V1CrmCampaignController;
 use App\Http\Controllers\Api\V1\CrmReminderController as V1CrmReminderController;
 use App\Http\Controllers\Api\V1\CustomerController;
 use App\Http\Controllers\Api\V1\CustomerSegmentController as V1CustomerSegmentController;
 use App\Http\Controllers\Api\V1\CustomerVoucherController as V1CustomerVoucherController;
+use App\Http\Controllers\Api\V1\DeliveryReportController as V1DeliveryReportController;
 use App\Http\Controllers\Api\V1\DineAreaController as V1DineAreaController;
 use App\Http\Controllers\Api\V1\DineOrderController as V1DineOrderController;
 use App\Http\Controllers\Api\V1\DineTableController as V1DineTableController;
@@ -32,6 +36,7 @@ use App\Http\Controllers\Api\V1\PricingRuleController as V1PricingRuleController
 use App\Http\Controllers\Api\V1\ProductController;
 use App\Http\Controllers\Api\V1\ProfitReportController as V1ProfitReportController;
 use App\Http\Controllers\Api\V1\PurchaseOrderController as V1PurchaseOrderController;
+use App\Http\Controllers\Api\V1\QuotationController as V1QuotationController;
 use App\Http\Controllers\Api\V1\ReceivableController as V1ReceivableController;
 use App\Http\Controllers\Api\V1\RoleController as V1RoleController;
 use App\Http\Controllers\Api\V1\SalesReportController as V1SalesReportController;
@@ -72,6 +77,10 @@ Route::prefix('v1')->group(function () {
         Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('api.auth.login');
         Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,10')->name('api.auth.register');
     });
+
+    // Autofactura pública (folio de ticket + total), sin auth
+    Route::get('/autofactura', [V1AutofacturaController::class, 'show'])->middleware('throttle:20,1')->name('api.autofactura.show');
+    Route::post('/autofactura', [V1AutofacturaController::class, 'store'])->middleware('throttle:10,1')->name('api.autofactura.store');
 
     // Protected endpoints (Sanctum token required)
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
@@ -187,6 +196,7 @@ Route::prefix('v1')->group(function () {
             Route::get('/transactions/{invoice}/qr', [V1TransactionController::class, 'qrImage'])->name('api.transactions.qr');
             Route::post('/transactions/{transaction}/confirm-payment', [V1TransactionController::class, 'confirmPayment'])
                 ->middleware('api_step_up')->name('api.transactions.confirm-payment');
+            Route::patch('/transactions/{transaction}/delivery', [V1TransactionController::class, 'updateDelivery'])->name('api.transactions.delivery.update');
         });
 
         Route::middleware('abilities:cashier-shifts-access')->group(function () {
@@ -213,6 +223,34 @@ Route::prefix('v1')->group(function () {
             Route::post('/discount-approvals/{transaction}/approve', [V1DiscountApprovalController::class, 'approve'])->name('api.discount-approvals.approve');
             Route::post('/discount-approvals/{transaction}/deny', [V1DiscountApprovalController::class, 'deny'])->name('api.discount-approvals.deny');
         });
+
+        // Cotizaciones (CRUD + convertir al POS)
+        Route::middleware('abilities:quotations-access')->group(function () {
+            Route::get('/quotations', [V1QuotationController::class, 'index'])->name('api.quotations.index');
+            Route::get('/quotations/{quotation}', [V1QuotationController::class, 'show'])->name('api.quotations.show');
+            Route::get('/quotations/{quotation}/pdf', [V1QuotationController::class, 'pdf'])->name('api.quotations.pdf');
+        });
+        Route::post('/quotations', [V1QuotationController::class, 'store'])->middleware('abilities:quotations-create')->name('api.quotations.store');
+        Route::post('/quotations/from-cart', [V1QuotationController::class, 'fromCart'])->middleware(['abilities:quotations-create', 'active_shift'])->name('api.quotations.from-cart');
+        Route::match(['put', 'patch'], '/quotations/{quotation}', [V1QuotationController::class, 'update'])->middleware('abilities:quotations-update')->name('api.quotations.update');
+        Route::delete('/quotations/{quotation}', [V1QuotationController::class, 'destroy'])->middleware('abilities:quotations-update')->name('api.quotations.destroy');
+        Route::patch('/quotations/{quotation}/status', [V1QuotationController::class, 'updateStatus'])->middleware('abilities:quotations-update')->name('api.quotations.status');
+        Route::post('/quotations/{quotation}/convert', [V1QuotationController::class, 'convert'])->middleware('abilities:quotations-convert')->name('api.quotations.convert');
+
+        // Facturación CFDI 4.0 (facturar, global, cancelar, REP, XML/PDF)
+        Route::middleware('abilities:cfdi-access')->group(function () {
+            Route::get('/cfdi', [V1CfdiInvoiceController::class, 'index'])->name('api.cfdi.index');
+            Route::get('/cfdi/catalogs', [V1CfdiInvoiceController::class, 'catalogs'])->name('api.cfdi.catalogs');
+            Route::get('/cfdi/pending-transactions', [V1CfdiInvoiceController::class, 'pendingTransactions'])->name('api.cfdi.pending-transactions');
+            Route::get('/cfdi/{cfdiInvoice}', [V1CfdiInvoiceController::class, 'show'])->name('api.cfdi.show');
+            Route::get('/cfdi/{cfdiInvoice}/xml', [V1CfdiInvoiceController::class, 'downloadXml'])->name('api.cfdi.xml');
+            Route::get('/cfdi/{cfdiInvoice}/pdf', [V1CfdiInvoiceController::class, 'downloadPdf'])->name('api.cfdi.pdf');
+        });
+        Route::post('/cfdi', [V1CfdiInvoiceController::class, 'store'])->middleware('abilities:cfdi-create')->name('api.cfdi.store');
+        Route::post('/cfdi/global', [V1CfdiInvoiceController::class, 'storeGlobal'])->middleware('abilities:cfdi-create')->name('api.cfdi.global');
+        Route::post('/cfdi/{cfdiInvoice}/payment', [V1CfdiInvoiceController::class, 'payment'])->middleware('abilities:cfdi-create')->name('api.cfdi.payment');
+        Route::post('/cfdi/{cfdiInvoice}/retry-stamp', [V1CfdiInvoiceController::class, 'retryStamp'])->middleware('abilities:cfdi-create')->name('api.cfdi.retry-stamp');
+        Route::post('/cfdi/{cfdiInvoice}/cancel', [V1CfdiInvoiceController::class, 'cancel'])->middleware('abilities:cfdi-cancel')->name('api.cfdi.cancel');
 
         // Inventory: stock transfers
         Route::middleware('abilities:stock-transfers-access')->group(function () {
@@ -483,5 +521,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/reports/sales', [V1SalesReportController::class, 'sales'])->middleware('abilities:reports-access')->name('api.reports.sales');
         Route::get('/reports/profits', [V1ProfitReportController::class, 'profits'])->middleware('abilities:profits-access')->name('api.reports.profits');
         Route::get('/reports/insights', [V1AdvancedSalesInsightsController::class, 'insights'])->middleware('abilities:reports-access')->name('api.reports.insights');
+        Route::get('/reports/delivery-destinations', [V1DeliveryReportController::class, 'destinations'])->middleware('abilities:reports-access')->name('api.reports.delivery-destinations');
+
+        // Comisiones: reporte quincenal por vendedor, tasas y reparto por venta
+        Route::get('/reports/commissions', [V1CommissionReportController::class, 'index'])->middleware('abilities:commissions-access')->name('api.reports.commissions.index');
+        Route::put('/reports/commissions/rates', [V1CommissionReportController::class, 'updateRates'])->middleware('abilities:commissions-update')->name('api.reports.commissions.rates');
+        Route::post('/reports/commissions/transactions/{transaction}', [V1CommissionReportController::class, 'updateSale'])->middleware('abilities:commissions-update')->name('api.reports.commissions.sale');
     });
 });

@@ -35,7 +35,7 @@ class UserController extends Controller
         $users = User::query()
             ->with('roles:id,name')
             ->when($request->input('search'), fn ($query, $search) => $query->where('name', 'like', '%'.$search.'%'))
-            ->select('id', 'name', 'avatar', 'email')
+            ->select('id', 'name', 'avatar', 'email', 'commission_rate', 'monthly_sales_target')
             ->latest()
             ->paginate($this->perPage())
             ->withQueryString();
@@ -68,6 +68,10 @@ class UserController extends Controller
             'email' => $validated['email'],
             'password' => bcrypt($validated['password']),
             'avatar' => $avatarPath,
+            ...array_filter([
+                'commission_rate' => $validated['commission_rate'] ?? null,
+                'monthly_sales_target' => $validated['monthly_sales_target'] ?? null,
+            ], fn ($v) => $v !== null),
         ]);
         $user->assignRole($validated['selectedRoles']);
         $user->outlets()->sync($this->userQuery->outletAssignments($request));
@@ -130,6 +134,10 @@ class UserController extends Controller
             'name' => $validated['name'],
             'email' => $validated['email'],
             'avatar' => $avatarPath,
+            ...array_filter([
+                'commission_rate' => $validated['commission_rate'] ?? null,
+                'monthly_sales_target' => $validated['monthly_sales_target'] ?? null,
+            ], fn ($v) => $v !== null),
         ]);
 
         $user->syncRoles($validated['selectedRoles']);
