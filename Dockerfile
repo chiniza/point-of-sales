@@ -33,7 +33,11 @@ RUN apk add --no-cache nginx supervisor curl libzip icu-libs oniguruma \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
     && docker-php-ext-install -j"$(nproc)" pdo_mysql mbstring bcmath gd zip intl exif pcntl opcache \
     && apk del .build-deps \
-    && mkdir -p /run/nginx /var/log/supervisor
+    && mkdir -p /run/nginx /var/log/supervisor /var/log/nginx \
+        /var/lib/nginx/tmp/client_body /var/lib/nginx/tmp/proxy \
+        /var/lib/nginx/tmp/fastcgi /var/lib/nginx/tmp/uwsgi \
+        /var/lib/nginx/tmp/scgi \
+    && chown -R www-data:www-data /run/nginx /var/log/nginx /var/lib/nginx
 COPY docker/php.ini /usr/local/etc/php/conf.d/zz-tmhc.ini
 COPY docker/nginx.conf /etc/nginx/nginx.conf
 COPY docker/supervisord.conf /etc/supervisord.conf

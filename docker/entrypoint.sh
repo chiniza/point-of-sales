@@ -11,6 +11,16 @@ if [ -z "$APP_KEY" ] || [ "$APP_KEY" = "CAMBIAR_GENERAR_UNA" ]; then
     exit 1
 fi
 
+# nginx corre como www-data (docker/nginx.conf) pero el paquete Alpine crea
+# /var/lib/nginx/tmp del usuario nginx: sin esto, subir archivos (importar
+# CSV) truena con "open() /var/lib/nginx/tmp/client_body failed (13:
+# Permission denied)". Se asegura en cada arranque, sobrevive redeploys.
+mkdir -p /run/nginx /var/log/nginx \
+    /var/lib/nginx/tmp/client_body /var/lib/nginx/tmp/proxy \
+    /var/lib/nginx/tmp/fastcgi /var/lib/nginx/tmp/uwsgi \
+    /var/lib/nginx/tmp/scgi
+chown -R www-data:www-data /run/nginx /var/log/nginx /var/lib/nginx
+
 # Estructura de storage (el volumen puede venir vacío la primera vez).
 mkdir -p storage/app/public storage/framework/cache storage/framework/sessions \
     storage/framework/views storage/logs bootstrap/cache
