@@ -31,9 +31,9 @@ class CheckoutStockIntegrityTest extends TestCase
         $this->cashier = User::where('email', 'cashier@gmail.com')->first();
         $this->cashier->markEmailAsVerified();
 
-        $this->pusat = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principal = Warehouse::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -45,7 +45,7 @@ class CheckoutStockIntegrityTest extends TestCase
             'description' => 'desc',
         ]);
 
-        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        app(CashierShiftService::class)->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
     }
 
     private static int $seq = 0;
@@ -67,7 +67,7 @@ class CheckoutStockIntegrityTest extends TestCase
             'tax_rate' => 0,
         ]);
 
-        $product->warehouses()->attach($this->pusat->id, ['stock' => $stock]);
+        $product->warehouses()->attach($this->principal->id, ['stock' => $stock]);
 
         return $product;
     }
@@ -92,7 +92,7 @@ class CheckoutStockIntegrityTest extends TestCase
         // Bypass the add-to-cart guard: simulate a cart created when stock was higher
         Cart::create([
             'cashier_id' => $this->cashier->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'product_id' => $product->id,
             'qty' => 10,
             'price' => 20000,
@@ -105,7 +105,7 @@ class CheckoutStockIntegrityTest extends TestCase
 
         $this->assertSame(0, Transaction::count());
         $this->assertSame(5, $product->fresh()->stock);
-        $this->assertSame(5, (int) $product->fresh()->warehouses()->where('warehouse_id', $this->pusat->id)->first()->pivot->stock);
+        $this->assertSame(5, (int) $product->fresh()->warehouses()->where('warehouse_id', $this->principal->id)->first()->pivot->stock);
         $this->assertSame(1, Cart::count());
     }
 
@@ -126,7 +126,7 @@ class CheckoutStockIntegrityTest extends TestCase
         ])->assertRedirect();
 
         // Simulate stock dropping below cart qty before checkout
-        $productB->warehouses()->updateExistingPivot($this->pusat->id, ['stock' => 1]);
+        $productB->warehouses()->updateExistingPivot($this->principal->id, ['stock' => 1]);
         $productB->update(['stock' => 1]);
 
         $this->actingAs($this->cashier)
@@ -153,7 +153,7 @@ class CheckoutStockIntegrityTest extends TestCase
             'stock' => 5,
             'tax_rate' => 0,
         ]);
-        $componentA->warehouses()->attach($this->pusat->id, ['stock' => 5]);
+        $componentA->warehouses()->attach($this->principal->id, ['stock' => 5]);
 
         $componentB = Product::create([
             'title' => 'Komponen B',
@@ -167,7 +167,7 @@ class CheckoutStockIntegrityTest extends TestCase
             'stock' => 8,
             'tax_rate' => 0,
         ]);
-        $componentB->warehouses()->attach($this->pusat->id, ['stock' => 8]);
+        $componentB->warehouses()->attach($this->principal->id, ['stock' => 8]);
 
         $composite = Product::create([
             'title' => 'Paket Integrity',
@@ -194,7 +194,7 @@ class CheckoutStockIntegrityTest extends TestCase
         ])->assertRedirect();
 
         // Stock drops to 5 (below the 6 needed) before checkout
-        $componentB->warehouses()->updateExistingPivot($this->pusat->id, ['stock' => 5]);
+        $componentB->warehouses()->updateExistingPivot($this->principal->id, ['stock' => 5]);
         $componentB->update(['stock' => 5]);
 
         $this->actingAs($this->cashier)
@@ -214,7 +214,7 @@ class CheckoutStockIntegrityTest extends TestCase
         // Batches cover only 5 of the 30 aggregate units
         ProductBatch::create([
             'product_id' => $product->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'batch_number' => 'BATCH-X',
             'expired_at' => now()->addDays(10)->toDateString(),
             'received_at' => '2026-01-01',
@@ -242,7 +242,7 @@ class CheckoutStockIntegrityTest extends TestCase
 
         ProductBatch::create([
             'product_id' => $product->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'batch_number' => 'BATCH-Y',
             'expired_at' => now()->addDays(10)->toDateString(),
             'received_at' => '2026-01-01',
@@ -274,13 +274,13 @@ class CheckoutStockIntegrityTest extends TestCase
         // Other cashier holds a cart for the same product beyond remaining stock
         Cart::create([
             'cashier_id' => $other->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'product_id' => $product->id,
             'qty' => 2,
             'price' => 4000,
             'conversion_factor' => 1,
         ]);
-        $this->openShiftFor($other, $this->pusat->id);
+        $this->openShiftFor($other, $this->principal->id);
 
         $this->actingAs($this->cashier)->post(route('transactions.addToCart'), [
             'product_id' => $product->id,

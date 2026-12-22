@@ -13,7 +13,7 @@ class SetupValidationTest extends TestCase
     {
         // branch_mode wajib; saat kosong, cabang tidak divalidasi (single mode
         // membuat outlet dari nama toko di step 0). Kode/nama gudang utama tidak
-        // diminta lagi — diturunkan dari outlet PUSAT + nama toko.
+        // diminta lagi — diturunkan dari outlet PRINCIPAL + nama toko.
         $this->post(route('setup.store'), [])
             ->assertSessionHasErrors([
                 'store_name',

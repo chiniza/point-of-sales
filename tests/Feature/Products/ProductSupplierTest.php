@@ -32,7 +32,7 @@ class ProductSupplierTest extends TestCase
         $admin->markEmailAsVerified();
         $this->actingAs($admin);
         $this->category = Category::create(['name' => 'Cat', 'description' => 'x']);
-        Warehouse::create(['code' => 'PUSAT', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
+        Warehouse::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
     }
 
     private function payload(array $overrides = []): array

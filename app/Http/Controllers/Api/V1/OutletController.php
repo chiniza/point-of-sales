@@ -55,7 +55,7 @@ class OutletController extends Controller
         $data = $request->validated();
 
         $isActive = (bool) ($data['is_active'] ?? $outlet->is_active);
-        $isSalesEnabled = strtoupper($data['code']) === 'PUSAT'
+        $isSalesEnabled = strtoupper($data['code']) === 'PRINCIPAL' && Outlet::count() > 1
             ? false
             : (bool) ($data['is_sales_enabled'] ?? $outlet->is_sales_enabled);
 
@@ -85,7 +85,7 @@ class OutletController extends Controller
     {
         $this->outletQuery->ensureAccess($request->user(), $outlet);
 
-        if ($outlet->code === 'PUSAT' || $this->outletQuery->hasOperationalHistory($outlet)) {
+        if ($outlet->code === 'PRINCIPAL' || $this->outletQuery->hasOperationalHistory($outlet)) {
             throw ValidationException::withMessages([
                 'outlet' => 'Una sucursal ya usada no se puede eliminar. Desactívala en su lugar.',
             ]);

@@ -31,9 +31,9 @@ class StoreSetupRequest extends FormRequest
         ];
 
         if ($this->input('branch_mode') === 'multi') {
-            $notPusat = static function (string $attribute, mixed $value, Closure $fail): void {
-                if (is_string($value) && strtoupper($value) === 'PUSAT') {
-                    $fail('El código PUSAT está reservado para la sucursal/almacén central.');
+            $notPrincipal = static function (string $attribute, mixed $value, Closure $fail): void {
+                if (is_string($value) && strtoupper($value) === 'PRINCIPAL') {
+                    $fail('El código PRINCIPAL está reservado para la sucursal/almacén central.');
                 }
             };
 
@@ -44,7 +44,7 @@ class StoreSetupRequest extends FormRequest
                 'max:20',
                 'distinct',
                 'unique:outlets,code',
-                $notPusat,
+                $notPrincipal,
             ];
             $rules['branches.*.outlet_name'] = 'required|string|max:100';
             $rules['branches.*.warehouse_code'] = [
@@ -53,7 +53,7 @@ class StoreSetupRequest extends FormRequest
                 'max:20',
                 'distinct',
                 'unique:warehouses,code',
-                $notPusat,
+                $notPrincipal,
             ];
             $rules['branches.*.warehouse_name'] = 'required|string|max:100';
             $rules['branches.*.address'] = 'nullable|string|max:500';

@@ -69,7 +69,7 @@ class SplitPaymentTest extends TestCase
         $cashier->givePermissionTo('transactions-access');
 
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
+            'code' => 'PRINCIPAL',
             'name' => 'Gudang Utama',
             'type' => 'main',
             'is_active' => true,

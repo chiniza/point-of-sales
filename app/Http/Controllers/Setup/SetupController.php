@@ -61,9 +61,9 @@ class SetupController extends Controller
             if ($validated['branch_mode'] === 'single') {
                 // Single mode (UMKM rumahan): one sales outlet + its main
                 // warehouse, both derived from the store name. No separate
-                // PUSAT outlet/warehouse is created.
+                // PRINCIPAL outlet/warehouse is created.
                 $outlet = Outlet::create([
-                    'code' => 'UTM',
+                    'code' => 'PRINCIPAL',
                     'name' => $validated['store_name'],
                     'is_active' => true,
                     'is_sales_enabled' => true,
@@ -73,7 +73,7 @@ class SetupController extends Controller
 
                 $warehouse = Warehouse::create([
                     'outlet_id' => $outlet->id,
-                    'code' => 'WH-UTM',
+                    'code' => 'PRINCIPAL',
                     'name' => 'Almacén '.$outlet->name,
                     'type' => 'main',
                     'is_active' => true,
@@ -86,11 +86,11 @@ class SetupController extends Controller
                     $outlet->id => ['is_default' => true],
                 ]);
             } else {
-                // Multi mode: central PUSAT outlet (non-sales) + main warehouse
+                // Multi mode: central PRINCIPAL outlet (non-sales) + main warehouse
                 // derived from the store name, plus one outlet + branch
                 // warehouse per branch row.
-                $pusat = Outlet::updateOrCreate(
-                    ['code' => 'PUSAT'],
+                $principal = Outlet::updateOrCreate(
+                    ['code' => 'PRINCIPAL'],
                     [
                         'name' => $validated['store_name'],
                         'is_active' => true,
@@ -99,10 +99,10 @@ class SetupController extends Controller
                 );
 
                 $warehouse = Warehouse::updateOrCreate(
-                    ['code' => 'PUSAT'],
+                    ['code' => 'PRINCIPAL'],
                     [
-                        'outlet_id' => $pusat->id,
-                        'name' => $pusat->name,
+                        'outlet_id' => $principal->id,
+                        'name' => $principal->name,
                         'type' => 'main',
                         'is_active' => true,
                         'sort_order' => 0,
@@ -111,7 +111,7 @@ class SetupController extends Controller
                 Setting::set('setup_warehouse_id', $warehouse->id);
 
                 $user->outlets()->syncWithoutDetaching([
-                    $pusat->id => ['is_default' => true],
+                    $principal->id => ['is_default' => true],
                 ]);
 
                 foreach ($validated['branches'] as $i => $branch) {
@@ -128,7 +128,7 @@ class SetupController extends Controller
 
                     Warehouse::create([
                         'outlet_id' => $branchOutlet->id,
-                        'code' => strtoupper($branch['warehouse_code'] ?? 'WH-'.$branchOutlet->code),
+                        'code' => strtoupper($branch['warehouse_code'] ?? 'ALM-'.$branchOutlet->code),
                         'name' => $branch['warehouse_name'] ?? 'Almacén '.$branchOutlet->name,
                         'type' => 'branch',
                         'is_active' => true,

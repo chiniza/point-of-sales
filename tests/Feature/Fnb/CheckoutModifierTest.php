@@ -30,7 +30,7 @@ class CheckoutModifierTest extends TestCase
         $this->actingAs($cashier);
 
         $category = Category::create(['name' => 'Minuman', 'image' => 'cat.png', 'description' => 'Minuman']);
-        $warehouse = Warehouse::create(['code' => 'PUSAT', 'name' => 'Pusat', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
+        $warehouse = Warehouse::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
 
         $product = Product::create([
             'title' => 'Kopi Susu', 'sku' => 'CHK-KOPI', 'barcode' => null,
@@ -94,7 +94,7 @@ class CheckoutModifierTest extends TestCase
         $this->actingAs($cashier);
 
         $category = Category::create(['name' => 'Minuman', 'image' => 'cat.png', 'description' => 'Minuman']);
-        $warehouse = Warehouse::create(['code' => 'PUSAT', 'name' => 'Pusat', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
+        $warehouse = Warehouse::create(['code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0]);
 
         $product = Product::create([
             'title' => 'Kopi Susu', 'sku' => 'CHK-COST', 'barcode' => null,

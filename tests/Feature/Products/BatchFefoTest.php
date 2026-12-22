@@ -24,7 +24,7 @@ class BatchFefoTest extends TestCase
 
     private User $cashier;
 
-    private Warehouse $pusat;
+    private Warehouse $principal;
 
     private Category $category;
 
@@ -49,9 +49,9 @@ class BatchFefoTest extends TestCase
 
         $this->cashierShiftService = app(CashierShiftService::class);
 
-        $this->pusat = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $this->principal = Warehouse::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -81,7 +81,7 @@ class BatchFefoTest extends TestCase
             'tax_rate' => 0,
         ]);
 
-        $product->warehouses()->attach($this->pusat->id, ['stock' => $stock]);
+        $product->warehouses()->attach($this->principal->id, ['stock' => $stock]);
 
         return $product;
     }
@@ -90,7 +90,7 @@ class BatchFefoTest extends TestCase
     {
         return ProductBatch::create([
             'product_id' => $product->id,
-            'warehouse_id' => $this->pusat->id,
+            'warehouse_id' => $this->principal->id,
             'batch_number' => $batchNumber,
             'expired_at' => $expiredAt,
             'received_at' => '2026-01-01',
@@ -100,7 +100,7 @@ class BatchFefoTest extends TestCase
 
     private function startShift(): void
     {
-        $this->cashierShiftService->openShift($this->cashier, $this->cashier, 0, null, $this->pusat->id);
+        $this->cashierShiftService->openShift($this->cashier, $this->cashier, 0, null, $this->principal->id);
     }
 
     private function addToCart(Product $product, int $qty = 1): void
@@ -130,7 +130,7 @@ class BatchFefoTest extends TestCase
         $this->assertEquals(17, $batchB->fresh()->stock);
         $this->assertEquals(22, $product->fresh()->stock);
         $this->assertEquals(22, ProductWarehouse::where('product_id', $product->id)
-            ->where('warehouse_id', $this->pusat->id)->value('stock'));
+            ->where('warehouse_id', $this->principal->id)->value('stock'));
 
         $detail = TransactionDetail::latest('id')->first();
         $this->assertEquals($batchA->id, $detail->product_batch_id);

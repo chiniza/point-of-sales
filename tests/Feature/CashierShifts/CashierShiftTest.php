@@ -322,9 +322,9 @@ class CashierShiftTest extends TestCase
 
     public function test_open_shift_without_warehouse_falls_back_to_sales_warehouse(): void
     {
-        $outletPusat = Outlet::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $outletPrincipal = Outlet::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'is_active' => true,
             'is_sales_enabled' => false,
         ]);
@@ -335,10 +335,10 @@ class CashierShiftTest extends TestCase
             'is_sales_enabled' => true,
         ]);
 
-        $pusat = Warehouse::create([
-            'outlet_id' => $outletPusat->id,
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $principal = Warehouse::create([
+            'outlet_id' => $outletPrincipal->id,
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,
@@ -370,14 +370,14 @@ class CashierShiftTest extends TestCase
         $response->assertRedirect(route('transactions.index'));
         $this->assertNotNull($shift);
         $this->assertSame($mal->id, $shift->warehouse_id);
-        $this->assertNotSame($pusat->id, $shift->warehouse_id);
+        $this->assertNotSame($principal->id, $shift->warehouse_id);
     }
 
     public function test_transaction_page_receives_sales_warehouses_prop(): void
     {
-        $outletPusat = Outlet::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+        $outletPrincipal = Outlet::create([
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'is_active' => true,
             'is_sales_enabled' => false,
         ]);
@@ -389,9 +389,9 @@ class CashierShiftTest extends TestCase
         ]);
 
         Warehouse::create([
-            'outlet_id' => $outletPusat->id,
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'outlet_id' => $outletPrincipal->id,
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,

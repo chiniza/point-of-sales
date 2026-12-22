@@ -50,7 +50,7 @@ class AuditOutletCommand extends Command
             $this->auditLegacyLocations(),
             $this->auditStock(),
             $this->auditSettings(),
-            $this->auditPusat(),
+            $this->auditPrincipal(),
         );
 
         if ($this->option('strict') && $issues !== []) {
@@ -122,25 +122,28 @@ class AuditOutletCommand extends Command
         return $issues;
     }
 
-    private function auditPusat(): array
+    private function auditPrincipal(): array
     {
-        $pusat = DB::table('outlets')->where('code', 'PUSAT')->first();
-        if (! $pusat) {
-            // Single-outlet installs (setup single mode) have no PUSAT.
+        $principal = DB::table('outlets')->where('code', 'PRINCIPAL')->first();
+        if (! $principal) {
+            // Single-outlet installs (setup single mode) have no PRINCIPAL.
             if (DB::table('outlets')->count() > 1) {
-                $this->warn('Sucursal PUSAT no encontrada.');
+                $this->warn('Sucursal PRINCIPAL no encontrada.');
 
-                return ['Sucursal PUSAT no encontrada'];
+                return ['Sucursal PRINCIPAL no encontrada'];
             }
 
-            $this->line('Sucursal PUSAT no encontrada (instalación de una sola sucursal).');
+            $this->line('Sucursal PRINCIPAL no encontrada (instalación de una sola sucursal).');
 
             return [];
         }
 
-        $this->line('Ventas activadas en PUSAT: '.((int) $pusat->is_sales_enabled ? 'sí' : 'no'));
-        $this->line('Almacenes de PUSAT: '.DB::table('warehouses')->where('outlet_id', $pusat->id)->count());
+        $this->line('Ventas activadas en PRINCIPAL: '.((int) $principal->is_sales_enabled ? 'sí' : 'no'));
+        $this->line('Almacenes de PRINCIPAL: '.DB::table('warehouses')->where('outlet_id', $principal->id)->count());
 
-        return $pusat->is_sales_enabled ? ['PUSAT tiene las ventas activadas'] : [];
+        // En instalación de una sola sucursal, PRINCIPAL es la tienda y vende.
+        $singleOutlet = DB::table('outlets')->count() === 1;
+
+        return $principal->is_sales_enabled && ! $singleOutlet ? ['PRINCIPAL tiene las ventas activadas'] : [];
     }
 }

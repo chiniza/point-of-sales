@@ -152,7 +152,7 @@ class WalkInCustomerTest extends TestCase
         ]);
 
         $warehouse = Warehouse::where('type', 'main')->first() ?? Warehouse::create([
-            'code' => 'PUSAT',
+            'code' => 'PRINCIPAL',
             'name' => 'Gudang Utama',
             'type' => 'main',
             'is_active' => true,

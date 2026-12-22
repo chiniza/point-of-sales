@@ -154,7 +154,7 @@ class MasterDataAuditTest extends TestCase
             ])->assertRedirect();
         $this->assertDatabaseHas('audit_logs', ['event' => 'outlet.updated', 'auditable_id' => $outlet->id]);
 
-        // Outlet tanpa histori operasional bisa dihapus; PUSAT tidak.
+        // Outlet tanpa histori operasional bisa dihapus; PRINCIPAL tidak.
         $this->withSession($this->recentlyConfirmedSession())
             ->actingAs($user)
             ->delete(route('settings.outlets.destroy', $outlet))

@@ -52,7 +52,7 @@ class CartModifierTest extends TestCase
         ]);
 
         $this->warehouse = Warehouse::create([
-            'code' => 'PUSAT', 'name' => 'Pusat', 'type' => 'main', 'is_active' => true, 'sort_order' => 0,
+            'code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0,
         ]);
 
         $group = ModifierGroup::create([

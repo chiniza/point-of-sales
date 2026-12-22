@@ -28,8 +28,8 @@ class BackfillDineBillsTest extends TestCase
         $cashier = User::where('email', 'cashier@gmail.com')->first();
         $cashier->markEmailAsVerified();
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
         ]);

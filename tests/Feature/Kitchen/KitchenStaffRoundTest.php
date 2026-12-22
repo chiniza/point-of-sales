@@ -38,8 +38,8 @@ class KitchenStaffRoundTest extends TestCase
         $outlet = Outlet::create(['code' => 'OUT-A', 'name' => 'Outlet A', 'is_active' => true, 'is_sales_enabled' => true]);
         $warehouse = Warehouse::create([
             'outlet_id' => $outlet->id,
-            'code' => 'PUSAT',
-            'name' => 'Gudang Pusat',
+            'code' => 'PRINCIPAL',
+            'name' => 'Gudang Principal',
             'type' => 'main',
             'is_active' => true,
             'sort_order' => 0,

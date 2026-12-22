@@ -116,7 +116,7 @@ class ProductController extends Controller
         } else {
             $this->syncUnits($product, $request->input('units'));
 
-            // ponytail: keep global products.stock and per-warehouse pivot in sync; PUSAT (first active main) is the default warehouse
+            // ponytail: keep global products.stock and per-warehouse pivot in sync; PRINCIPAL (first active main) is the default warehouse
             $warehouse = Warehouse::find($request->warehouse_id)
                 ?? Warehouse::active()->where('type', 'main')->orderBy('sort_order')->orderBy('code')->first()
                 ?? Warehouse::active()->orderBy('sort_order')->orderBy('code')->first();

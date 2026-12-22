@@ -27,7 +27,7 @@ class PricingModifierTest extends TestCase
             'track_stock' => false, 'category_id' => $category->id, 'tax_rate' => 0,
         ]);
         $warehouse = Warehouse::create([
-            'code' => 'PUSAT', 'name' => 'Pusat', 'type' => 'main', 'is_active' => true, 'sort_order' => 0,
+            'code' => 'PRINCIPAL', 'name' => 'Principal', 'type' => 'main', 'is_active' => true, 'sort_order' => 0,
         ]);
         $group = ModifierGroup::create([
             'name' => 'Extra', 'selection_type' => 'multiple', 'min_select' => 0, 'max_select' => 5,
