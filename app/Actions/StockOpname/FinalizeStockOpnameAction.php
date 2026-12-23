@@ -6,7 +6,7 @@ use App\Models\StockOpname;
 use App\Models\User;
 use App\Services\AuditLogService;
 use App\Services\StockOpnameService;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\DB;use Illuminate\Validation\ValidationException;use App\Services\ErpOperationsService;
 
 class FinalizeStockOpnameAction
 {
@@ -23,6 +23,7 @@ class FinalizeStockOpnameAction
         $beforeStatus = $stockOpname->status;
 
         $this->stockOpnameService->ensureAdjustmentReasons($stockOpname);
+        if($stockOpname->blind_count){$counter=(int)($stockOpname->assigned_to??$stockOpname->created_by);if($counter&&$counter===$actor->id)throw ValidationException::withMessages(['approved_by'=>'Quien cuenta no aprueba su conteo.']);app(ErpOperationsService::class)->validateBlindCount($stockOpname,$counter,$actor->id);$stockOpname->approved_by=$actor->id;}
 
         DB::transaction(function () use ($stockOpname, $actor) {
             foreach ($stockOpname->items as $item) {
@@ -32,7 +33,7 @@ class FinalizeStockOpnameAction
             $stockOpname->update([
                 'status' => 'finalized',
                 'finalized_by' => $actor->id,
-                'finalized_at' => now(),
+                'finalized_at'=>now(),'approved_by'=>$stockOpname->approved_by,
             ]);
         });
 

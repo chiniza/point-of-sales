@@ -28,6 +28,18 @@ class StockOpnameService
         return $code;
     }
 
+    /** Trampas rotadas: cero en almacén, sin repetir las de los últimos 4 conteos de esa sucursal. */
+    public function addRotatingTraps(StockOpname $o,int $count=2,int $recentCounts=4): int {
+        if(!$o->warehouse_id||!$o->blind_count) return 0;
+        $recentIds=StockOpname::where('warehouse_id',$o->warehouse_id)->whereKeyNot($o->id)->latest('id')->limit($recentCounts)->pluck('id');
+        $recentTraps=StockOpnameItem::whereIn('stock_opname_id',$recentIds)->where('is_trap',true)->pluck('product_id');
+        $existing=$o->items()->pluck('product_id');
+        $products=Product::query()->whereNotIn('id',$recentTraps)->whereNotIn('id',$existing)
+          ->where(function($q)use($o){$q->whereDoesntHave('warehouses',fn($w)=>$w->where('warehouse_id',$o->warehouse_id))->orWhereHas('warehouses',fn($w)=>$w->where('warehouse_id',$o->warehouse_id)->where('product_warehouse.stock',0));})
+          ->inRandomOrder()->limit($count)->get();
+        foreach($products as $product) $o->items()->create(['product_id'=>$product->id,'system_stock'=>0,'is_trap'=>true]);
+        return $products->count();
+    }
     public function ensureDraft(StockOpname $stockOpname): void
     {
         if (! $stockOpname->isDraft()) {
