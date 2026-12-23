@@ -90,7 +90,7 @@ class Customer extends Model
     public function outstandingCredit(): int
     {
         return (int) $this->receivables()
-            ->whereIn('status', ['unpaid', 'partial'])
+            ->whereIn('status', ['unpaid', 'partial', 'overdue'])
             ->get()
             ->sum(fn ($r) => max(0, (int) $r->total - (int) $r->paid));
     }

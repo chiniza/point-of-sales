@@ -61,6 +61,8 @@ class OutletAccessService
             $outletIds = $user->outlets()->pluck('outlets.id');
             if ($outletIds->isNotEmpty()) {
                 $query->whereIn('outlet_id', $outletIds);
+            } elseif (! $this->legacySingleOutletBypass()) {
+                $query->whereRaw('1 = 0');
             }
         }
 

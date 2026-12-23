@@ -373,13 +373,22 @@ class CheckoutService
                         ->where('warehouse_id', $warehouseId)
                         ->where('stock', '>', 0)
                         ->where(function (Builder $q) {
-                            $q->whereNull('expired_at')->orWhere('expired_at', '>', now());
+                            $q->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString());
                         })
                         ->orderBy('expired_at')
                         ->orderBy('received_at')
                         ->lockForUpdate()
                         ->get();
 
+                    $hasAnyBatch = ProductBatch::where('product_id', $product->id)
+                        ->where('warehouse_id', $warehouseId)
+                        ->where('stock', '>', 0)
+                        ->exists();
+                    if ($hasAnyBatch && $batches->isEmpty()) {
+                        throw ValidationException::withMessages([
+                            'stock' => "El lote de {$product->title} está vencido y no se puede vender.",
+                        ]);
+                    }
                     if ($batches->isNotEmpty()) {
                         $covered = (int) $batches->sum('stock');
                         if ($covered < $baseQty) {
