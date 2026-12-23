@@ -84,9 +84,9 @@ export default function PosSummary({
                 )}
                 {pricing.taxTotal > 0 && (
                     <div className="flex justify-between items-center mb-2 text-sm">
-                        <span className="text-slate-500">{t("transactions.taxLabel")}</span>
+                        <span className="text-slate-500">{pricing.additionalTaxTotal > 0 ? t("transactions.taxLabel") : `${t("transactions.taxLabel")} incluido`}</span>
                         <span className="font-medium">
-                            +{formatCurrency(pricing.taxTotal)}
+                            {pricing.additionalTaxTotal > 0 ? `+${formatCurrency(pricing.additionalTaxTotal)}` : formatCurrency(pricing.taxTotal)}
                         </span>
                     </div>
                 )}

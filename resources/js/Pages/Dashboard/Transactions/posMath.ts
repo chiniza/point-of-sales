@@ -9,6 +9,7 @@ export function summarizePricing(preview, fallbackSubtotal = 0) {
         voucherDiscount: Number(summary.voucher_discount_total ?? 0),
         loyaltyDiscount: Number(summary.loyalty_discount_total ?? 0),
         taxTotal: Number(summary.tax_total ?? 0),
+        additionalTaxTotal: Number(summary.additional_tax_total ?? 0),
         subtotal: Number(summary.subtotal_after_promo ?? 0),
         payable: Number(summary.grand_total ?? 0),
     };
@@ -206,6 +207,7 @@ export function buildOfflinePricingPreview(items: OfflineCartLine[] = []) {
             manual_discount_total: 0,
             shipping_cost: 0,
             tax_total: 0,
+            additional_tax_total: 0,
             grand_total: baseSubtotal,
         },
     };

@@ -307,6 +307,7 @@ class LoyaltyService
                 'manual_discount_total' => $manualDiscountApplied,
                 'shipping_cost' => $shippingCost,
                 'tax_total' => $taxTotal,
+                'additional_tax_total' => $additionalTax,
                 'tax_total_exact' => $taxTotalExact,
                 'shipping_tax_total_exact' => $shippingTaxExact,
                 'commissionable_base' => $commissionableBase,

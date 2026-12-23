@@ -16,12 +16,14 @@ describe('posMath', () => {
                 voucher_discount_total: 0,
                 loyalty_discount_total: 0,
                 tax_total: 10450,
+                additional_tax_total: 0,
                 grand_total: 105450,
             },
         });
 
         expect(totals.baseSubtotal).toBe(100000);
         expect(totals.payable).toBe(105450);
+        expect(totals.additionalTaxTotal).toBe(0);
     });
 
     it('falls back to the cart total when the preview is empty', () => {
