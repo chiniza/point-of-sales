@@ -104,8 +104,12 @@ class CheckoutService
                         'customer_id' => 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.',
                     ]);
                 }
-                if ($ctx->customer->credit_limit !== null
-                    && $ctx->customer->outstandingCredit() + $grandTotal > (int) $ctx->customer->credit_limit) {
+                if ($ctx->customer->credit_limit === null || (int) $ctx->customer->credit_limit <= 0) {
+                    throw ValidationException::withMessages([
+                        'customer_id' => 'El cliente no tiene límite de crédito capturado en su ficha. Sin límite no hay crédito.',
+                    ]);
+                }
+                if ($ctx->customer->outstandingCredit() + $grandTotal > (int) $ctx->customer->credit_limit) {
                     throw ValidationException::withMessages([
                         'customer_id' => 'El cliente supera su límite de crédito de $'.number_format((int) $ctx->customer->credit_limit).'. Saldo actual: $'.number_format($ctx->customer->outstandingCredit()).'.',
                     ]);
