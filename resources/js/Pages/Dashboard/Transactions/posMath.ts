@@ -20,9 +20,9 @@ export function quickCashAmounts(payable) {
     return [
         ...new Set([
             payable,
-            roundUpToNearest(payable, 10000),
-            roundUpToNearest(payable, 50000),
-            roundUpToNearest(payable, 100000),
+            roundUpToNearest(payable, 50),
+            roundUpToNearest(payable, 100),
+            roundUpToNearest(payable, 500),
         ]),
     ]
         .filter((amount) => amount >= payable)

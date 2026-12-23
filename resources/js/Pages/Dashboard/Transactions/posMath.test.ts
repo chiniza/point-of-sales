@@ -31,7 +31,7 @@ describe('posMath', () => {
 
     it('builds quick cash amounts around the payable total', () => {
         expect(quickCashAmounts(0)).toEqual([]);
-        expect(quickCashAmounts(55000)).toEqual([55000, 60000, 100000]);
+        expect(quickCashAmounts(89)).toEqual([89, 100, 500]);
     });
 
     it('counts cart quantities and builds a pricing signature', () => {
