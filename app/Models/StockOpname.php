@@ -23,7 +23,7 @@ class StockOpname extends Model
         'notes',
         'created_by',
         'finalized_by',
-        'finalized_at',
+        'finalized_at','blind_count','scheduled_for','assigned_to','approved_by',
     ];
 
     protected $casts = [
@@ -31,7 +31,7 @@ class StockOpname extends Model
         'created_by' => 'integer',
         'finalized_by' => 'integer',
         'finalized_at' => 'datetime',
-        'status' => StockOpnameStatus::class,
+        'status' => StockOpnameStatus::class,'blind_count'=>'boolean','scheduled_for'=>'date',
     ];
 
     public function items()

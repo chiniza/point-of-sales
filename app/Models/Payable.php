@@ -18,7 +18,7 @@ class Payable extends Model
         'due_date',
         'status',
         'note',
-        'purchase_order_id',
+        'purchase_order_id','warehouse_id','supplier_invoice_uuid','supplier_invoice_total_cents','match_status','matched_by','matched_at',
     ];
 
     protected $casts = [

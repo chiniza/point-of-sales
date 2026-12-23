@@ -92,7 +92,7 @@ class StockTransferController extends Controller
 
     public function receive(Request $request, StockTransfer $stockTransfer): RedirectResponse
     {
-        $this->stockTransferService->receive($stockTransfer, $request->user()->id);
+        $this->stockTransferService->receive($stockTransfer, $request->user()->id, $request->input("counts"));
 
         return back()->with('success', 'Traspaso de existencia se recibió correctamente.');
     }

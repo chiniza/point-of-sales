@@ -36,7 +36,7 @@ class CashierShift extends Model
         'cash_difference',
         'notes',
         'close_notes',
-        'status',
+        'status','opening_denominations','closing_denominations','blind_close',
     ];
 
     protected $casts = [
@@ -56,7 +56,7 @@ class CashierShift extends Model
         'transactions_count' => 'integer',
         'sales_returns_count' => 'integer',
         'cash_difference' => 'float',
-        'status' => CashierShiftStatus::class,
+        'status' => CashierShiftStatus::class,'opening_denominations'=>'array','closing_denominations'=>'array','blind_close'=>'boolean',
     ];
 
     public function user()

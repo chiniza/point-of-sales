@@ -204,9 +204,8 @@ class CheckoutService
                 'sync_fingerprint' => $ctx->syncFingerprint,
             ]);
 
-            if ($ctx->useTenders) {
-                $transaction->tenders()->createMany($tenders);
-            }
+            if ($ctx->useTenders) { $transaction->tenders()->createMany($tenders); }
+            if (!$ctx->isPayLater && $paymentStatus==='paid') { app(MoneyLedgerService::class)->record(['idempotency_key'=>'sale:'.$transaction->id,'account_type'=>$paymentMethod==='cash'?'cash':'bank','account_id'=>$tenderBankAccountId,'warehouse_id'=>$activeShift->warehouse_id,'document_type'=>'sale','document_id'=>$transaction->id,'amount_cents'=>(int)round($grandTotal*100),'method'=>$paymentMethod,'created_by'=>$ctx->userId]); }
 
             $this->processCartItems($transaction, $carts, $pricingPreview, $ctx->outlet, $subtotalAfterPromo, $appliedManualDiscount, $activeShift->warehouse_id, $ctx->userId);
 

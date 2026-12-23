@@ -341,7 +341,7 @@ class CashierShiftService
         User $actor,
         int $actualCash,
         ?string $closeNotes = null,
-        bool $forceClose = false
+        bool $forceClose = false, ?array $closingDenominations = null
     ): CashierShift {
         if (! $shift->isOpen()) {
             throw ValidationException::withMessages([
@@ -349,7 +349,7 @@ class CashierShiftService
             ]);
         }
 
-        return DB::transaction(function () use ($shift, $actor, $actualCash, $closeNotes, $forceClose) {
+        return DB::transaction(function () use ($shift, $actor, $actualCash, $closeNotes, $forceClose, $closingDenominations) {
             $lockedShift = CashierShift::query()->lockForUpdate()->findOrFail($shift->id);
 
             if (! $lockedShift->isOpen()) {
@@ -358,6 +358,7 @@ class CashierShiftService
                 ]);
             }
 
+            if($closingDenominations!==null){ $actualCash=(int)round(app(ErpOperationsService::class)->denominationTotalCents($closingDenominations)/100); }
             $summary = $this->calculateSummary($lockedShift);
             $cashDifference = $actualCash - $summary['expected_cash'];
 
@@ -374,7 +375,7 @@ class CashierShiftService
                 'closed_at' => now(),
                 'closed_by' => $actor->id,
                 'close_notes' => $closeNotes,
-                'status' => $forceClose
+                'closing_denominations' => $closingDenominations, 'blind_close' => true, 'status' => $forceClose
                     ? CashierShift::STATUS_FORCE_CLOSED
                     : CashierShift::STATUS_CLOSED,
             ]);

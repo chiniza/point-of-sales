@@ -176,18 +176,13 @@ class GoodsReceivingService
             $total = $order->items()->sum(\DB::raw('qty_ordered * unit_price'));
         }
 
-        $payable = Payable::updateOrCreate(
-            ['purchase_order_id' => $order->id],
-            [
-                'supplier_id' => $order->supplier_id,
-                'document_number' => $receiving->document_number,
-                'total' => $total,
-                'paid' => 0,
-                'due_date' => now()->addDays(30),
-                'status' => 'unpaid',
-                'note' => 'Automática por recepción de la orden de compra '.$order->document_number,
-            ]
-        );
+        $payable = Payable::where('purchase_order_id', $order->id)->lockForUpdate()->first();
+        $receivedTotal = $order->items()->sum(\DB::raw('qty_received * unit_price'));
+        if (! $payable) {
+            $payable = Payable::create(['purchase_order_id'=>$order->id,'supplier_id'=>$order->supplier_id,'warehouse_id'=>$order->warehouse_id,'document_number'=>$receiving->document_number,'total'=>$receivedTotal,'paid'=>0,'due_date'=>now()->addDays(30),'status'=>'unpaid','match_status'=>'pending_invoice','note'=>'Automática por recepción de la orden de compra '.$order->document_number]);
+        } else {
+            $payable->forceFill(['total'=>max((float)$payable->total,(float)$receivedTotal),'status'=>(float)$payable->paid >= (float)$receivedTotal && $receivedTotal>0 ? 'paid' : ((float)$payable->paid>0?'partial':'unpaid')])->save();
+        }
 
         if ($payable->wasRecentlyCreated) {
             $this->auditLogService->log(

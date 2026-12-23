@@ -92,6 +92,7 @@ class SupplierReturnService
     public function complete(SupplierReturn $return, int $userId): void
     {
         DB::transaction(function () use ($return, $userId) {
+            $return=SupplierReturn::whereKey($return->id)->lockForUpdate()->firstOrFail(); if(($return->status->value??$return->status)!=='draft') throw ValidationException::withMessages(['status'=>'Solo borrador se completa.']);
             if ($return->warehouse_id) {
                 $this->ensureWarehouseAccess($userId, $return->warehouse_id);
             }
@@ -183,7 +184,7 @@ class SupplierReturnService
     public function cancel(SupplierReturn $return): void
     {
         DB::transaction(function () use ($return) {
-            $return->update(['status' => 'cancelled']);
+            $return=SupplierReturn::whereKey($return->id)->lockForUpdate()->firstOrFail(); if(($return->status->value??$return->status)==='completed') throw ValidationException::withMessages(['status'=>'Completada no se cancela.']); $return->update(['status' => 'cancelled']);
 
             $this->auditLogService->log(
                 event: 'supplier_return.cancelled',

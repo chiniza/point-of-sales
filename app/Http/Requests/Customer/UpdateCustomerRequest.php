@@ -28,6 +28,7 @@ class UpdateCustomerRequest extends FormRequest
             'regency_id' => 'nullable|string',
             'district_id' => 'nullable|string',
             'village_id' => 'nullable|string',
+            'tipo_persona' => ['nullable','string','in:F,M'],
             'rfc' => ['nullable', 'string', 'max:13', 'regex:/^[A-Za-zÑñ&]{3,4}[0-9]{6}[A-Za-z0-9]{3}$/u'],
             'razon_social' => 'nullable|string|max:300',
             'regimen_fiscal' => ['nullable', 'string', 'in:'.implode(',', array_keys(CfdiCatalogs::REGIMENES))],
@@ -39,4 +40,6 @@ class UpdateCustomerRequest extends FormRequest
             'credit_limit' => 'nullable|integer|min:0',
         ];
     }
+
+    public function withValidator($validator): void { $validator->after(function($v){ foreach(app(\App\Services\ErpOperationsService::class)->fiscalErrors($this->all()) as $k=>$msg) $v->errors()->add($k,$msg); }); }
 }

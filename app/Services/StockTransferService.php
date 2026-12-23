@@ -156,9 +156,9 @@ class StockTransferService
         });
     }
 
-    public function receive(StockTransfer $transfer, int $userId): void
+    public function receive(StockTransfer $transfer, int $userId, ?array $counts=null): void
     {
-        DB::transaction(function () use ($transfer, $userId) {
+        DB::transaction(function () use ($transfer, $userId, $counts) {
             // ponytail: lock the transfer row and re-check status inside the transaction (prevents double-receive)
             $transfer = StockTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
             $this->ensureWarehouseAccess($userId, $transfer->destination_warehouse_id);
@@ -172,8 +172,13 @@ class StockTransferService
             $transfer->load('items.product');
             $before = $transfer->replicate();
 
-            // Increment destination warehouse stock + legacy stock
+            $hasDifference=false;
             foreach ($transfer->items as $item) {
+                $receivedQty=$counts===null?(int)$item->qty:(int)($counts[$item->id]??$counts[$item->product_id]??0);
+                if($receivedQty<0||$receivedQty>(int)$item->qty) throw ValidationException::withMessages(['items'=>'Cantidad recibida inválida.']);
+                $item->forceFill(['received_qty'=>$receivedQty,'difference_reason'=>$receivedQty<(int)$item->qty?'Recepción parcial contada':null])->save();
+                if($receivedQty<(int)$item->qty) $hasDifference=true;
+                $item->qty=$receivedQty;
                 $product = $item->product;
                 $stockBefore = (int) $product->stock;
 
@@ -199,10 +204,7 @@ class StockTransferService
                 );
             }
 
-            $transfer->update([
-                'status' => 'completed',
-                'completed_at' => now(),
-            ]);
+            $transfer->forceFill(['status'=>$hasDifference?'in_transit':'completed','completed_at'=>$hasDifference?null:now(),'received_by'=>$userId,'discrepancy_status'=>$hasDifference?'partial_received':null])->save();
 
             $this->auditLogService->log(
                 event: 'stock_transfer.received',

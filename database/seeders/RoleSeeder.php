@@ -190,7 +190,7 @@ class RoleSeeder extends Seeder
 
     private function createRoleWithPermissions($roleName, $permissionNamePattern)
     {
-        $permissions = Permission::where('name', 'like', $permissionNamePattern)->get();
+        $permissions = Permission::where('name', $roleName)->get(); // *-access nunca entrega todo el módulo
         $role = Role::firstOrCreate(['name' => $roleName]);
         $role->syncPermissions($permissions);
     }

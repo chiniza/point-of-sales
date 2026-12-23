@@ -13,7 +13,7 @@ class StockTransferItem extends Model
     protected $fillable = [
         'stock_transfer_id',
         'product_id',
-        'qty',
+        'qty','received_qty','difference_reason',
     ];
 
     protected function casts(): array

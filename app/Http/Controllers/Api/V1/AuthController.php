@@ -184,11 +184,7 @@ class AuthController extends Controller
             'password' => Hash::make($request->string('password')->toString()),
         ]);
 
-        // Default role: cashier
-        $cashierRole = Role::findByName('cashier', 'web');
-        if ($cashierRole) {
-            $user->assignRole($cashierRole);
-        }
+        // Registro público sin rol.
 
         $this->auditLogService->log(
             event: 'api.auth.register',

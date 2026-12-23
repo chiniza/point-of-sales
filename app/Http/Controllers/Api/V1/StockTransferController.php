@@ -86,7 +86,7 @@ class StockTransferController extends Controller
     {
         $this->stockTransferQuery->ensureCanReceive($request->user(), $stockTransfer);
 
-        $this->stockTransferService->receive($stockTransfer, $request->user()->id);
+        $this->stockTransferService->receive($stockTransfer, $request->user()->id, $request->input("counts"));
 
         return $this->ok($this->stockTransferQuery->transferDetail($stockTransfer->fresh()), 'Traspaso de existencia se recibió correctamente.');
     }

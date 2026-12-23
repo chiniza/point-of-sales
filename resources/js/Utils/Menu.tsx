@@ -56,7 +56,7 @@ export default function Menu() {
     // define menu navigations
     const menuNavigation = [
         {
-            title: t("sidebar.sections.overview"),
+            title: "Inicio",
             details: [
                 {
                     title: t("sidebar.items.dashboard"),
@@ -67,7 +67,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.masterData"),
+            title: "Inventario",
             details: [
                 {
                     title: t("sidebar.items.categories"),
@@ -96,7 +96,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.sales"),
+            title: "Ventas",
             details: [
                 {
                     title: t("sidebar.items.transactions"),
@@ -149,7 +149,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.approval"),
+            title: "Aprobaciones",
             details: [
                 {
                     title: t("sidebar.items.discountApproval"),
@@ -166,7 +166,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.inventory"),
+            title: "Inventario",
             details: [
                 {
                     title: t("sidebar.items.stockOpname"),
@@ -189,7 +189,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.procurement"),
+            title: "Compras",
             details: [
                 {
                     title: t("sidebar.items.purchaseOrders"),
@@ -218,7 +218,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.crmPricing"),
+            title: "Comercial",
             details: [
                 {
                     title: t("sidebar.items.members"),
@@ -259,7 +259,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.reports"),
+            title: "Reportes/Control",
             details: [
                 {
                     title: t("sidebar.items.salesReport"),
@@ -288,7 +288,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.operations"),
+            title: "Dinero",
             details: [
                 {
                     title: t("sidebar.items.cashierShifts"),
@@ -305,7 +305,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.userManagement"),
+            title: "Configuración/Admin",
             details: [
                 {
                     title: t("sidebar.items.permissions"),
@@ -341,7 +341,7 @@ export default function Menu() {
             ],
         },
         {
-            title: t("sidebar.sections.settings"),
+            title: "Configuración/Admin",
             details: [
                 {
                     title: t("sidebar.items.paymentGateway"),
@@ -371,7 +371,7 @@ export default function Menu() {
                     title: t("sidebar.items.courier"),
                     href: route("settings.courier"),
                     icon: <IconTruckDelivery size={20} strokeWidth={1.5} />,
-                    permissions: checkPermission(["store-settings-access"]),
+                    permissions: feature("delivery_intel") && checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.salesTarget"),

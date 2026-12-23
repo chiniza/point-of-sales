@@ -49,7 +49,7 @@ class RegisteredUserController extends Controller
         // Assign default role to new user
         // Try 'cashier' first, if not exists try 'user', otherwise no role
         if (Role::where('name', 'cashier')->exists()) {
-            $user->assignRole('cashier');
+            // Registro público sin rol: admin asigna plantilla y sucursal.
         } elseif (Role::where('name', 'user')->exists()) {
             $user->assignRole('user');
         }

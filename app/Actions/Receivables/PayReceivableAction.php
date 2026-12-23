@@ -89,7 +89,7 @@ class PayReceivableAction
     public function approve(ReceivablePayment $payment, User $actor, ?string $note = null): ReceivablePayment
     {
         return DB::transaction(function () use ($payment, $actor, $note): ReceivablePayment {
-            $receivable = Receivable::whereKey($payment->receivable_id)->lockForUpdate()->firstOrFail();
+            $payment=ReceivablePayment::whereKey($payment->id)->lockForUpdate()->firstOrFail(); if(($payment->approval_status->value??$payment->approval_status)!=='pending') throw ValidationException::withMessages(['status'=>'Solo pago pendiente se aprueba.']); $receivable = Receivable::whereKey($payment->receivable_id)->lockForUpdate()->firstOrFail();
 
             if ($payment->paid + $this->appliedSum($receivable) > $receivable->total + 0.001) {
                 throw ValidationException::withMessages([
@@ -104,7 +104,7 @@ class PayReceivableAction
                 'approval_note' => $note,
             ]);
 
-            $this->applyToReceivable($receivable->refresh());
+            $this->ledger->record(['idempotency_key'=>'receivable-payment-approved:'.$payment->id,'account_type'=>'cash','warehouse_id'=>$receivable->warehouse_id??null,'document_type'=>'receivable_payment','document_id'=>$payment->id,'amount_cents'=>(int)round($payment->paid*100),'method'=>$payment->method??null,'created_by'=>$actor->id,'due_date'=>$receivable->due_date]); $this->applyToReceivable($receivable->refresh());
 
             $this->auditLogService->log(
                 event: 'receivable_payment.approved',
@@ -121,7 +121,7 @@ class PayReceivableAction
     public function deny(ReceivablePayment $payment, User $actor, ?string $note = null): ReceivablePayment
     {
         return DB::transaction(function () use ($payment, $actor, $note): ReceivablePayment {
-            $payment->update([
+            $payment=ReceivablePayment::whereKey($payment->id)->lockForUpdate()->firstOrFail(); if(($payment->approval_status->value??$payment->approval_status)!=='pending') throw ValidationException::withMessages(['status'=>'Solo pago pendiente se rechaza.']); $payment->update([
                 'approval_status' => PaymentApprovalStatus::Denied->value,
                 'approved_by' => $actor->id,
                 'approved_at' => now(),
