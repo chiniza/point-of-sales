@@ -1,0 +1,3 @@
+<?php
+use Illuminate\Database\Migrations\Migration;use Illuminate\Database\Schema\Blueprint;use Illuminate\Support\Facades\Schema;use Illuminate\Support\Facades\DB;use App\Services\CustomerIdentityService;
+return new class extends Migration{public function up():void{Schema::table('customers',fn(Blueprint $t)=>$t->string('phone_e164',20)->nullable()->unique());foreach(DB::table('customers')->select('id','no_telp')->get() as $c){$e=CustomerIdentityService::e164($c->no_telp);if($e&&!DB::table('customers')->where('phone_e164',$e)->exists())DB::table('customers')->where('id',$c->id)->update(['phone_e164'=>$e]);}}public function down():void{Schema::table('customers',fn(Blueprint $t)=>$t->dropColumn('phone_e164'));}};

@@ -30,7 +30,7 @@ class Customer extends Model
      */
     protected $fillable = [
         'name',
-        'no_telp',
+        'no_telp','phone_e164',
         'address',
         'is_loyalty_member',
         'member_code',

@@ -55,7 +55,7 @@ export default function CustomerSelect({
             String(customer.no_telp ?? "")
                 .toLowerCase()
                 .includes(search.toLowerCase()) ||
-            String(customer.member_code ?? "")
+            String(customer.email_facturacion ?? customer.rfc ?? customer.member_code ?? "")
                 .toLowerCase()
                 .includes(search.toLowerCase())
     );

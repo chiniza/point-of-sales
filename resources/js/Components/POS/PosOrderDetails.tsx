@@ -170,7 +170,7 @@ export default function PosOrderDetails({
                             ...(deliveryType==="parcel" ? [["delivery_estado", t("transactions.deliveryEstado")],["delivery_cp", t("transactions.deliveryCp")]] : []),
                         ].map(([key,label])=>(
                             <Field key={key} label={label}>
-                                <Input value={delivery[key]||""} onChange={(e)=>setDelivery({...delivery,[key]:e.target.value})} />
+                                <Input value={delivery[key]||""} onChange={(e)=>setDelivery({...delivery,[key]:e.target.value})} onBlur={key==="recipient_phone"?async(e)=>{const phone=e.target.value.trim();if(phone.replace(/\D/g,"").length<10)return;try{const r=await fetch(route("customers.lookup")+"?phone="+encodeURIComponent(phone),{headers:{Accept:"application/json"}});const j=await r.json();if(j.customer){setDelivery((d:any)=>({...d,...(j.customer.delivery||{}),recipient_name:j.customer.name||d.recipient_name,recipient_phone:j.customer.phone_e164||phone}));toast.success(`Cliente recurrente: ${j.customer.name} · ${j.customer.transactions_count} compras`);}}catch{}}:undefined} />
                             </Field>
                         ))}
                         {deliveryType==="parcel" && (<>

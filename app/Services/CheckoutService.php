@@ -36,6 +36,7 @@ class CheckoutService
     public function execute(CheckoutContext $ctx): CheckoutResult
     {
         $result = DB::transaction(function () use ($ctx) {
+            $customer = $ctx->orderType==='delivery' ? app(CustomerIdentityService::class)->upsertDelivery($ctx->delivery,$customer) : $customer;
             $activeShift = $this->cashierShiftService->requireActiveShiftForUser(
                 $ctx->userId,
                 lockForUpdate: true,
@@ -61,17 +62,17 @@ class CheckoutService
             // manual distinto en el request se ignora en esta venta.
             $quotation = $this->quotationService->lockAndValidateForCheckout(
                 $carts,
-                $ctx->customer,
+                $customer,
                 $activeShift->warehouse_id,
             );
             $manualDiscount = $quotation
                 ? (int) $quotation->discount
                 : max(0, $ctx->manualDiscount);
 
-            $pricingPreview = $this->pricingService->previewCart($carts, $ctx->customer, null, $ctx->outlet);
+            $pricingPreview = $this->pricingService->previewCart($carts, $customer, null, $ctx->outlet);
             $checkoutPreview = $this->loyaltyService->previewCheckout(
                 $pricingPreview,
-                $ctx->customer,
+                $customer,
                 [
                     'manual_discount' => $manualDiscount,
                     'shipping_cost' => ($ctx->delivery['delivery_type'] ?? null) === 'local' ? 0 : $ctx->shippingCost,
@@ -113,19 +114,19 @@ class CheckoutService
             );
 
             if ($ctx->isPayLater) {
-                if (! $ctx->customer || ! $ctx->customer->allowsCredit()) {
+                if (! $customer || ! $customer->allowsCredit()) {
                     throw ValidationException::withMessages([
                         'customer_id' => 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.',
                     ]);
                 }
-                if ($ctx->customer->credit_limit === null || (int) $ctx->customer->credit_limit <= 0) {
+                if ($customer->credit_limit === null || (int) $customer->credit_limit <= 0) {
                     throw ValidationException::withMessages([
                         'customer_id' => 'El cliente no tiene límite de crédito capturado en su ficha. Sin límite no hay crédito.',
                     ]);
                 }
-                if ($ctx->customer->outstandingCredit() + $grandTotal > (int) $ctx->customer->credit_limit) {
+                if ($customer->outstandingCredit() + $grandTotal > (int) $customer->credit_limit) {
                     throw ValidationException::withMessages([
-                        'customer_id' => 'El cliente supera su límite de crédito de $'.number_format((int) $ctx->customer->credit_limit).'. Saldo actual: $'.number_format($ctx->customer->outstandingCredit()).'.',
+                        'customer_id' => 'El cliente supera su límite de crédito de $'.number_format((int) $customer->credit_limit).'. Saldo actual: $'.number_format($customer->outstandingCredit()).'.',
                     ]);
                 }
             }
@@ -158,7 +159,7 @@ class CheckoutService
                 'cashier_shift_id' => $activeShift->id,
                 'warehouse_id' => $activeShift->warehouse_id,
                 'cash_register_id' => $activeShift->cash_register_id,
-                'customer_id' => $ctx->customer?->id,
+                'customer_id' => $customer?->id,
                 // Folio de la serie de ticket de venta de la caja del
                 // turno (sin caja, la de la sucursal; atómico, con lock,
                 // dentro de esta misma transacción). Sin sucursal:
@@ -198,8 +199,8 @@ class CheckoutService
                 'note' => $ctx->note,
                 'tax_rate' => data_get($checkoutPreview, 'summary.tax_rate'),
                 'tax_total' => data_get($checkoutPreview, 'summary.tax_total', 0),
-                'customer_npwp' => $ctx->customerNpwp,
-                'price_list_id' => $this->priceListService->getApplicablePriceList($ctx->customer, $ctx->outlet)?->id,
+                'customer_npwp' => $customerNpwp,
+                'price_list_id' => $this->priceListService->getApplicablePriceList($customer, $ctx->outlet)?->id,
                 'client_uuid' => $ctx->clientUuid,
                 'sync_fingerprint' => $ctx->syncFingerprint,
             ]);
@@ -218,11 +219,11 @@ class CheckoutService
                 ->when($ctx->onlyCartIds, fn ($q, $ids) => $q->whereIn('id', $ids))
                 ->delete();
 
-            $this->loyaltyService->finalizeTransaction($transaction, $ctx->customer, $checkoutPreview);
+            $this->loyaltyService->finalizeTransaction($transaction, $customer, $checkoutPreview);
 
             if ($ctx->isPayLater) {
                 Receivable::create([
-                    'customer_id' => $ctx->customer?->id,
+                    'customer_id' => $customer?->id,
                     'transaction_id' => $transaction->id,
                     'warehouse_id' => $activeShift->warehouse_id,
                     'invoice' => $transaction->invoice,

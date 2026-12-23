@@ -53,11 +53,7 @@ class CustomerController extends Controller
         // get customers
         $customers = Customer::when(request()->search, function ($customers) {
             $search = request()->search;
-            $customers = $customers->where(function ($query) use ($search) {
-                $query
-                    ->where('name', 'like', '%'.$search.'%')
-                    ->orWhere('member_code', 'like', '%'.$search.'%');
-            });
+            $customers = app(\App\Services\CustomerIdentityService::class)->search($customers,$search)->orWhere('member_code','like','%'.$search.'%');
         })->with('priceList:id,name')->latest()->paginate($this->perPage())->withQueryString();
 
         // return inertia
@@ -71,6 +67,7 @@ class CustomerController extends Controller
      *
      * @return Response
      */
+    public function lookup(Request $request){$svc=app(\App\Services\CustomerIdentityService::class);$c=$request->filled('phone')?$svc->findByPhone($request->phone):null;if(!$c&&$request->filled('search'))$c=$svc->search(Customer::query(),$request->search)->first();return response()->json(['customer'=>$c?$svc->payload($c):null]);}
     public function create()
     {
         $provinces = Province::select('code', 'name')->orderBy('name')->get();
