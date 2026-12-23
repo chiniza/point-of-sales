@@ -113,6 +113,7 @@ class Transaction extends Model
         'salesperson_id',
         'cashier_shift_id',
         'warehouse_id',
+        'cash_register_id',
         'customer_id',
         'invoice',
         'client_uuid',
@@ -333,6 +334,11 @@ class Transaction extends Model
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function cashRegister()
+    {
+        return $this->belongsTo(CashRegister::class);
     }
 
     /**

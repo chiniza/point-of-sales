@@ -162,6 +162,8 @@ class TransactionIndexQuery
             'defaultPaymentGateway' => $defaultGateway,
             'bankAccounts' => $bankAccounts,
             'warehouses' => $this->outletAccessService->salesWarehousesFor($user)->values(),
+            'cashRegisters' => app(\App\Services\CashRegisterService::class)
+                ->availableForWarehouses($this->outletAccessService->salesWarehousesFor($user)->pluck('id')),
             'shiftSummary' => $this->cashierShiftService->summarizeForDisplay($activeShift),
             'loyaltyTierOptions' => $this->loyaltyService->tierOptions(),
             // Precios por lista para que el catálogo POS muestre la lista

@@ -8,6 +8,7 @@ use App\Http\Requests\CashierShift\StoreCashierShiftRequest;
 use App\Http\Requests\CashierShift\StoreCashMovementRequest;
 use App\Http\Traits\ApiResponder;
 use App\Models\CashierShift;
+use App\Models\CashRegister;
 use App\Models\Warehouse;
 use App\Queries\CashierShifts\CashierShiftQuery;
 use App\Services\AuditLogService;
@@ -55,7 +56,9 @@ class CashierShiftController extends Controller
     {
         $warehouse = $request->validated('warehouse_id')
             ? Warehouse::find($request->validated('warehouse_id'))
-            : $this->outletAccessService->salesWarehousesFor($request->user())->first();
+            : ($request->validated('cash_register_id')
+                ? CashRegister::find($request->validated('cash_register_id'))?->warehouse
+                : $this->outletAccessService->salesWarehousesFor($request->user())->first());
 
         if (! $this->outletAccessService->canSellAtWarehouse($request->user(), $warehouse)) {
             return $this->forbidden('Esta sucursal no puede ser usada por este usuario.');
@@ -67,6 +70,7 @@ class CashierShiftController extends Controller
             openingCash: (int) $request->validated('opening_cash'),
             notes: $request->validated('notes'),
             warehouseId: $warehouse?->id,
+            cashRegisterId: $request->validated('cash_register_id') ? (int) $request->validated('cash_register_id') : null,
         );
 
         $this->auditLogService->log(
@@ -81,7 +85,7 @@ class CashierShiftController extends Controller
             ],
         );
 
-        return $this->created($this->cashierShiftQuery->transform($shift->load('warehouse')), 'Turno de caja se abrió correctamente.');
+        return $this->created($this->cashierShiftQuery->transform($shift->load(['warehouse', 'cashRegister'])), 'Turno de caja se abrió correctamente.');
     }
 
     /**

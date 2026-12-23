@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashRegister;
 use App\Models\Outlet;
 use App\Models\Setting;
 use Illuminate\Support\Facades\Log;
@@ -22,30 +23,31 @@ class NetworkPrintService
     /**
      * Whether a network printer is configured and reachable for the given outlet.
      */
-    public function isConfigured(?Outlet $outlet = null): bool
+    public function isConfigured(?Outlet $outlet = null, ?CashRegister $register = null): bool
     {
-        return $this->mode($outlet) === 'network'
-            && filled($this->host($outlet))
-            && $this->port($outlet) > 0;
+        return $this->mode($outlet, $register) === 'network'
+            && filled($this->host($outlet, $register))
+            && $this->port($outlet, $register) > 0;
     }
 
-    public function mode(?Outlet $outlet = null): string
+    /** Modo/host/puerto: los de la caja si los trae, si no los de la sucursal. */
+    public function mode(?Outlet $outlet = null, ?CashRegister $register = null): string
     {
-        $mode = Setting::getForOutlet('printer_mode', $outlet, 'usb');
+        $mode = $register?->printer_mode ?: Setting::getForOutlet('printer_mode', $outlet, 'usb');
 
         return $mode === 'network' ? 'network' : 'usb';
     }
 
-    public function host(?Outlet $outlet = null): ?string
+    public function host(?Outlet $outlet = null, ?CashRegister $register = null): ?string
     {
-        $host = Setting::getForOutlet('printer_host', $outlet);
+        $host = $register?->printer_host ?: Setting::getForOutlet('printer_host', $outlet);
 
         return filled($host) ? trim((string) $host) : null;
     }
 
-    public function port(?Outlet $outlet = null): int
+    public function port(?Outlet $outlet = null, ?CashRegister $register = null): int
     {
-        return (int) Setting::getForOutlet('printer_port', $outlet, 9100);
+        return (int) ($register?->printer_port ?: Setting::getForOutlet('printer_port', $outlet, 9100));
     }
 
     /**
@@ -56,10 +58,10 @@ class NetworkPrintService
     /**
      * $options: auto_cut (bool, default true), open_drawer (bool).
      */
-    public function send(string $text, ?Outlet $outlet = null, int $timeout = 5, array $options = []): bool
+    public function send(string $text, ?Outlet $outlet = null, int $timeout = 5, array $options = [], ?CashRegister $register = null): bool
     {
-        $host = $this->host($outlet);
-        $port = $this->port($outlet);
+        $host = $this->host($outlet, $register);
+        $port = $this->port($outlet, $register);
 
         if (! $host || $port <= 0) {
             throw new \RuntimeException('La impresora de red aún no está configurada (host/puerto vacío).');
@@ -113,10 +115,10 @@ class NetworkPrintService
     /**
      * Kick the cash drawer through the network printer (ESC p pulse).
      */
-    public function kickDrawer(?Outlet $outlet = null, int $timeout = 5): bool
+    public function kickDrawer(?Outlet $outlet = null, int $timeout = 5, ?CashRegister $register = null): bool
     {
-        $host = $this->host($outlet);
-        $port = $this->port($outlet);
+        $host = $this->host($outlet, $register);
+        $port = $this->port($outlet, $register);
 
         if (! $host || $port <= 0) {
             return false;

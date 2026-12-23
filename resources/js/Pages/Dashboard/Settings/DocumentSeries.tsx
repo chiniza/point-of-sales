@@ -20,30 +20,35 @@ export default function DocumentSeries({ warehouses = [], series = [] }: any) {
     const [saving, setSaving] = useState<string | null>(null);
 
     const rows = series.filter((s) => String(s.warehouse_id) === String(warehouseId));
+    const keyFor = (s) => `${s.warehouse_id}:${s.document_type}:${s.cash_register_id || 0}`;
     const draftFor = (s) =>
-        drafts[`${s.warehouse_id}:${s.document_type}`] || {
+        drafts[keyFor(s)] || {
             prefix: s.prefix,
             next_number: String(s.next_number),
         };
     const setDraft = (s, patch) =>
         setDrafts((d) => ({
             ...d,
-            [`${s.warehouse_id}:${s.document_type}`]: { ...draftFor(s), ...patch },
+            [keyFor(s)]: { ...draftFor(s), ...patch },
         }));
 
     const save = (s) => {
         const draft = draftFor(s);
-        setSaving(s.document_type);
+        setSaving(keyFor(s));
         router.put(
             route("settings.document-series.update", [s.warehouse_id, s.document_type]),
-            { prefix: draft.prefix, next_number: Number(draft.next_number) },
+            {
+                prefix: draft.prefix,
+                next_number: Number(draft.next_number),
+                cash_register_id: s.cash_register_id || undefined,
+            },
             {
                 preserveScroll: true,
                 onSuccess: () => {
                     toast.success(`Serie ${s.label} actualizada`);
                     setDrafts((d) => {
                         const next = { ...d };
-                        delete next[`${s.warehouse_id}:${s.document_type}`];
+                        delete next[keyFor(s)];
                         return next;
                     });
                 },
@@ -59,7 +64,7 @@ export default function DocumentSeries({ warehouses = [], series = [] }: any) {
             <Head title="Series y folios" />
             <PageHeader
                 title="Series y folios por sucursal"
-                description="Prefijo y siguiente número de cada documento. Nunca se repite un folio: si dos sucursales comparten prefijo, la segunda salta al siguiente número libre. Para secuencias limpias usa prefijo por sucursal, ej. REN-VH- y REN-CT-."
+                description="Prefijo y siguiente número de cada documento. El ticket de venta lleva además la serie propia de cada caja. Nunca se repite un folio: si dos series comparten prefijo, la segunda salta al siguiente número libre. Para secuencias limpias usa prefijo por sucursal/caja, ej. REN-VH- y TRX-C1-."
             />
 
             <div className="max-w-sm my-4">
@@ -91,7 +96,7 @@ export default function DocumentSeries({ warehouses = [], series = [] }: any) {
                             const draft = draftFor(s);
                             const preview = `${draft.prefix}${String(Number(draft.next_number) || 0).padStart(6, "0")}`;
                             return (
-                                <tr key={s.document_type} className="border-b last:border-0">
+                                <tr key={keyFor(s)} className="border-b last:border-0">
                                     <td className="p-3 font-semibold">{s.label}</td>
                                     <td className="pr-2 py-2">
                                         <Input
@@ -111,7 +116,7 @@ export default function DocumentSeries({ warehouses = [], series = [] }: any) {
                                     <td>{s.last_number ?? "—"}</td>
                                     <td className="font-mono">{preview}</td>
                                     <td className="p-3">
-                                        <Button size="sm" disabled={saving === s.document_type} onClick={() => save(s)}>
+                                        <Button size="sm" disabled={saving === keyFor(s)} onClick={() => save(s)}>
                                             Guardar
                                         </Button>
                                     </td>

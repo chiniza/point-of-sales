@@ -118,11 +118,65 @@ class WhatsAppService
         return $account['enabled'] && $account['service_url'] !== null;
     }
 
+    /**
+     * Causa en español cuando el gateway no responde bien, para que la UI
+     * diga qué pasa (token, servicio caído…) y no solo "no conectado".
+     *
+     * @return array{error_code: string, error: string}
+     */
+    private function gatewayError(?int $httpStatus = null, ?array $body = null): array
+    {
+        return match (true) {
+            $httpStatus === 401 => [
+                'error_code' => 'unauthorized',
+                'error' => 'El token de WhatsApp no coincide: revisa que WA_SERVICE_TOKEN sea el mismo en la app y en el servicio whatsapp de Dokploy, y redespliega.',
+            ],
+            $httpStatus === 503 && ($body['code'] ?? null) === 'token_not_configured' => [
+                'error_code' => 'token_not_configured',
+                'error' => 'El servicio de WhatsApp no tiene configurado WA_SERVICE_TOKEN: defínelo en Dokploy (el mismo valor en la app y en el servicio whatsapp) y redespliega.',
+            ],
+            $httpStatus === 503 => [
+                'error_code' => 'service_unavailable',
+                'error' => 'El servicio de WhatsApp no está disponible (503): revisa que el contenedor whatsapp esté corriendo en Dokploy.',
+            ],
+            $httpStatus !== null => [
+                'error_code' => 'gateway_error',
+                'error' => "El servicio de WhatsApp respondió con error {$httpStatus}: revisa los logs del contenedor whatsapp en Dokploy.",
+            ],
+            default => [
+                'error_code' => 'unreachable',
+                'error' => 'No se pudo contactar el servicio de WhatsApp: puede estar caído o la URL es incorrecta. Revisa el contenedor whatsapp en Dokploy.',
+            ],
+        };
+    }
+
+    /** Error de configuración local (sin URL o sin token) o null si se puede llamar. */
+    private function localConfigError(array $account): ?array
+    {
+        if (! $account['service_url']) {
+            return [
+                'error_code' => 'service_url_missing',
+                'error' => 'La URL del servicio de WhatsApp no está configurada (WA_SERVICE_URL). En Dokploy debe ser http://whatsapp:3001.',
+            ];
+        }
+
+        if (! $this->serviceToken()) {
+            return [
+                'error_code' => 'token_missing',
+                'error' => 'Falta WA_SERVICE_TOKEN en la app: defínelo en Dokploy con el mismo valor que en el servicio whatsapp y redespliega.',
+            ];
+        }
+
+        return null;
+    }
+
     public function status(?Outlet $outlet = null): array
     {
         $account = $this->accountFor($outlet);
-        if (! $account['service_url']) {
-            return ['connected' => false, 'phone' => null, 'qr' => null, 'starting' => false, 'session' => $account['session_id'], 'error' => 'service url not configured'];
+        $base = ['connected' => false, 'phone' => null, 'qr' => null, 'starting' => false, 'session' => $account['session_id']];
+
+        if ($error = $this->localConfigError($account)) {
+            return array_merge($base, $error);
         }
 
         try {
@@ -131,18 +185,19 @@ class WhatsAppService
             ]);
 
             return $res->successful()
-                ? array_merge(['connected' => false, 'phone' => null, 'qr' => null, 'starting' => false], $res->json() ?? [])
-                : ['connected' => false, 'phone' => null, 'qr' => null, 'starting' => false, 'session' => $account['session_id'], 'error' => 'unreachable'];
+                ? array_merge($base, ['error' => null, 'error_code' => null], $res->json() ?? [])
+                : array_merge($base, $this->gatewayError($res->status(), $res->json()));
         } catch (\Exception $e) {
-            return ['connected' => false, 'phone' => null, 'qr' => null, 'starting' => false, 'session' => $account['session_id'], 'error' => $e->getMessage()];
+            return array_merge($base, $this->gatewayError());
         }
     }
 
     public function start(?Outlet $outlet = null): array
     {
         $account = $this->accountFor($outlet);
-        if (! $account['service_url']) {
-            return ['status' => false, 'error' => 'service url not configured'];
+
+        if ($error = $this->localConfigError($account)) {
+            return array_merge(['status' => false, 'session' => $account['session_id']], $error);
         }
 
         try {
@@ -150,9 +205,11 @@ class WhatsAppService
                 'session' => $account['session_id'],
             ]);
 
-            return $res->successful() ? ($res->json() ?? ['status' => false]) : ['status' => false];
+            return $res->successful()
+                ? array_merge(['error' => null, 'error_code' => null], $res->json() ?? ['status' => false])
+                : array_merge(['status' => false, 'session' => $account['session_id']], $this->gatewayError($res->status(), $res->json()));
         } catch (\Exception $e) {
-            return ['status' => false, 'error' => $e->getMessage()];
+            return array_merge(['status' => false, 'session' => $account['session_id']], $this->gatewayError());
         }
     }
 

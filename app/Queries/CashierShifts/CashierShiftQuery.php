@@ -22,7 +22,7 @@ class CashierShiftQuery
     public function paginate(User $user, array $filters, int $perPage = 10): LengthAwarePaginator
     {
         $query = CashierShift::query()
-            ->with(['user:id,name', 'openedBy:id,name', 'closedBy:id,name', 'warehouse:id,code,name'])
+            ->with(['user:id,name', 'openedBy:id,name', 'closedBy:id,name', 'warehouse:id,code,name', 'cashRegister:id,code,name,paper_size,warehouse_id'])
             ->when($filters['cashier_id'], fn (Builder $builder, $cashierId) => $builder->where('user_id', $cashierId))
             ->when($filters['status'], fn (Builder $builder, $status) => $builder->where('status', $status))
             ->when($filters['opened_from'], fn (Builder $builder, $date) => $builder->whereDate('opened_at', '>=', $date))
@@ -66,7 +66,7 @@ class CashierShiftQuery
     public function resolveVisible(User $user, CashierShift $cashierShift): CashierShift
     {
         $cashierShift = CashierShift::query()
-            ->with(['user:id,name', 'openedBy:id,name', 'closedBy:id,name', 'warehouse:id,code,name'])
+            ->with(['user:id,name', 'openedBy:id,name', 'closedBy:id,name', 'warehouse:id,code,name', 'cashRegister:id,code,name,paper_size,warehouse_id'])
             ->whereKey($cashierShift->id)
             ->firstOrFail();
 
@@ -119,6 +119,13 @@ class CashierShiftQuery
                 'code' => $shift->warehouse->code,
                 'name' => $shift->warehouse->name,
             ] : null,
+            'cash_register_id' => $shift->cash_register_id ? (int) $shift->cash_register_id : null,
+            'cash_register' => $shift->cashRegister ? [
+                'id' => $shift->cashRegister->id,
+                'code' => $shift->cashRegister->code,
+                'name' => $shift->cashRegister->name,
+                'paper_size' => (int) $shift->cashRegister->paper_size,
+            ] : null,
             'user' => $shift->user ? [
                 'id' => $shift->user->id,
                 'name' => $shift->user->name,
@@ -142,6 +149,7 @@ class CashierShiftQuery
             'expected_cash' => (int) ($shift->expected_cash ?? $shift->opening_cash),
             'actual_cash' => $shift->actual_cash !== null ? (int) $shift->actual_cash : null,
             'cash_difference' => $shift->cash_difference !== null ? (int) $shift->cash_difference : null,
+            'cash_register_id' => $shift->cash_register_id ? (int) $shift->cash_register_id : null,
             'transactions_count' => (int) ($shift->transactions_count ?? 0),
             'sales_returns_count' => (int) ($shift->sales_returns_count ?? 0),
         ];

@@ -44,6 +44,7 @@ export default function Index({
     defaultPaymentGateway = "cash",
     bankAccounts = [],
     warehouses = [],
+    cashRegisters = [],
     loyaltyTierOptions = [],
     dineTables = [],
     dineSessions = [],
@@ -271,6 +272,7 @@ export default function Index({
         return (
             <PosShiftGate
                 warehouses={warehouses}
+                cashRegisters={cashRegisters}
                 errors={errors}
                 canOpenShift={canOpenShift}
             />

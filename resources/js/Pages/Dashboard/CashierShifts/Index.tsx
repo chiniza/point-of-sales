@@ -22,6 +22,7 @@ import {
     IconUser,
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
+import CashRegisterSelect from "@/Components/POS/CashRegisterSelect";
 
 export default function Index({
     shifts,
@@ -29,6 +30,7 @@ export default function Index({
     cashiers = [],
     activeShift = null,
     warehouses = [],
+    cashRegisters = [],
 }) {
     const { t } = useTranslation();
     const { auth, errors } = usePage().props;
@@ -36,6 +38,7 @@ export default function Index({
     const [openingCash, setOpeningCash] = useState("");
     const [notes, setNotes] = useState("");
     const [warehouseId, setWarehouseId] = useState(warehouses.length > 0 ? warehouses[0].id : "");
+    const [cashRegisterId, setCashRegisterId] = useState("");
     const [cashModal, setCashModal] = useState(null); // 'in' | 'out' | null
     const [cashAmount, setCashAmount] = useState("");
     const [cashNote, setCashNote] = useState("");
@@ -69,12 +72,15 @@ export default function Index({
     const handleOpenShift = (event) => {
         event.preventDefault();
 
-        const payload: { opening_cash: number; notes: string; warehouse_id?: number } = {
+        const payload: { opening_cash: number; notes: string; warehouse_id?: number; cash_register_id?: number } = {
             opening_cash: Number(openingCash || 0),
             notes,
         };
         if (warehouseId) {
             payload.warehouse_id = warehouseId;
+        }
+        if (cashRegisterId) {
+            payload.cash_register_id = Number(cashRegisterId);
         }
 
         router.post(route("cashier-shifts.store"), payload);
@@ -155,6 +161,13 @@ export default function Index({
                                     ))}
                                 </Select>
                             </Field>
+                            <CashRegisterSelect
+                                registers={cashRegisters}
+                                warehouseId={warehouseId}
+                                value={cashRegisterId}
+                                onChange={setCashRegisterId}
+                                error={errors?.cash_register_id}
+                            />
                             <Field label={t("cashierShifts.notes")} className="md:col-span-2">
                                 <Input
                                     type="text"

@@ -7,6 +7,7 @@ use App\Http\Requests\Pos\CloseShiftRequest;
 use App\Http\Requests\Pos\OpenShiftRequest;
 use App\Http\Resources\CashierShiftResource;
 use App\Http\Traits\ApiResponder;
+use App\Models\CashRegister;
 use App\Models\Warehouse;
 use App\Services\CashierShiftService;
 use App\Services\OutletAccessService;
@@ -26,9 +27,19 @@ class ShiftController extends Controller
     public function currentShift(Request $request): JsonResponse
     {
         $shift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
+        $warehouses = $this->outletAccessService->salesWarehousesFor($request->user());
 
         return $this->ok([
-            'shift' => $shift ? new CashierShiftResource($shift->load('warehouse')) : null,
+            'shift' => $shift ? new CashierShiftResource($shift->load(['warehouse', 'cashRegister'])) : null,
+            // Cajas elegibles al abrir turno (con su turno abierto si lo hay).
+            'cash_registers' => app(\App\Services\CashRegisterService::class)
+                ->availableForWarehouses($warehouses->pluck('id')),
+            'warehouses' => $warehouses->map(fn ($warehouse) => [
+                'id' => $warehouse->id,
+                'code' => $warehouse->code,
+                'name' => $warehouse->name,
+                'outlet_id' => $warehouse->outlet_id,
+            ])->values(),
         ]);
     }
 
@@ -37,6 +48,9 @@ class ShiftController extends Controller
         $validated = $request->validated();
 
         $warehouseId = $validated['warehouse_id'] ?? null;
+        if (! $warehouseId && ! empty($validated['cash_register_id'])) {
+            $warehouseId = CashRegister::find($validated['cash_register_id'])?->warehouse_id;
+        }
         if (! $warehouseId) {
             $warehouse = $this->outletAccessService->salesWarehousesFor($request->user())->first();
             $warehouseId = $warehouse?->id;
@@ -56,13 +70,14 @@ class ShiftController extends Controller
                 openingCash: (int) $validated['opening_cash'],
                 notes: $validated['notes'] ?? null,
                 warehouseId: $warehouseId,
+                cashRegisterId: ! empty($validated['cash_register_id']) ? (int) $validated['cash_register_id'] : null,
             );
         } catch (ValidationException $e) {
             return $this->validationError($e->errors(), $e->getMessage());
         }
 
         return $this->created(
-            new CashierShiftResource($shift->load('warehouse')),
+            new CashierShiftResource($shift->load(['warehouse', 'cashRegister'])),
             'Turno de caja se abrió correctamente'
         );
     }
@@ -89,7 +104,7 @@ class ShiftController extends Controller
         }
 
         return $this->ok(
-            new CashierShiftResource($closed->load('warehouse')),
+            new CashierShiftResource($closed->load(['warehouse', 'cashRegister'])),
             'Turno de caja se cerró correctamente'
         );
     }

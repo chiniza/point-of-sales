@@ -9,6 +9,7 @@ use App\Http\Controllers\Apps\AppearanceController;
 use App\Http\Controllers\Apps\AuditLogController;
 use App\Http\Controllers\Apps\BankAccountController;
 use App\Http\Controllers\Apps\CashierShiftController;
+use App\Http\Controllers\Apps\CashRegisterController;
 use App\Http\Controllers\Apps\CategoryController;
 use App\Http\Controllers\Apps\CfdiInvoiceController;
 use App\Http\Controllers\Apps\CrmCampaignController;
@@ -407,6 +408,13 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
     // Series/folios por sucursal: prefijo + siguiente número por tipo
     Route::get('/settings/document-series', [DocumentSeriesController::class, 'index'])->middleware('permission:store-settings-access')->name('settings.document-series.index');
     Route::put('/settings/document-series/{warehouse}/{type}', [DocumentSeriesController::class, 'update'])->middleware('permission:store-settings-update')->name('settings.document-series.update');
+    // Cajas por sucursal: papel 58/80, impresora y serie propia por caja
+    Route::get('/settings/cash-registers', [CashRegisterController::class, 'index'])->middleware('permission:store-settings-access')->name('settings.cash-registers.index');
+    Route::post('/settings/cash-registers', [CashRegisterController::class, 'store'])->middleware('permission:store-settings-update')->name('settings.cash-registers.store');
+    Route::put('/settings/cash-registers/{cashRegister}', [CashRegisterController::class, 'update'])->middleware('permission:store-settings-update')->name('settings.cash-registers.update');
+    Route::patch('/settings/cash-registers/{cashRegister}', [CashRegisterController::class, 'update'])->middleware('permission:store-settings-update')->name('settings.cash-registers.patch');
+    Route::patch('/settings/cash-registers/{cashRegister}/toggle', [CashRegisterController::class, 'toggle'])->middleware('permission:store-settings-update')->name('settings.cash-registers.toggle');
+    Route::delete('/settings/cash-registers/{cashRegister}', [CashRegisterController::class, 'destroy'])->middleware('permission:store-settings-update')->name('settings.cash-registers.destroy');
 
     // settings whatsapp
     Route::get('/settings/whatsapp', [SettingController::class, 'whatsapp'])->middleware('permission:whatsapp-settings-access')->name('settings.whatsapp');

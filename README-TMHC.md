@@ -16,8 +16,12 @@ Español + impuestos + **facturación CFDI 4.0 con PAC pendiente** (sin timbrar)
   (total cobrado intacto). Detalle en `docs/tmhc-mexico.md`.
 - **Moneda MXN** formato es-MX (`$599`, `$150,000`), 0 decimales.
 - **Pagos indonesios apagados**: Midtrans/Xendit/QRIS nacen deshabilitados y
-  sin llaves; WhatsApp sin servicio. El POS cobra efectivo/tarjeta/
-  transferencia. `RegionSeeder` (regiones de Indonesia) desactivado.
+  sin llaves. El POS cobra efectivo/tarjeta/transferencia.
+  `RegionSeeder` (regiones de Indonesia) desactivado.
+- **WhatsApp por sucursal encendido**: servicio interno `whatsapp` en el
+  compose (Node + Chromium, whatsapp-web.js no oficial, sin puerto
+  publicado); cada sucursal vincula su número escaneando su QR en
+  Configuración > WhatsApp. Sesiones en el volumen `whatsapp-sessions`.
 
 ## Instalación en Dokploy (sin dominio)
 
@@ -31,9 +35,12 @@ Servicio ya creado: proyecto **Dikasir**, compose **dikasir**
    - `APP_URL` → `http://82.25.84.84:8080` (IP:puerto que publiques)
    - `APP_PORT` → `8080` (cámbialo si choca)
    - `DB_PASSWORD` y `MYSQL_ROOT_PASSWORD` → contraseñas fuertes
+   - `WA_SERVICE_TOKEN` → secreto compartido app ↔ servicio whatsapp
+     (si no lo defines se usa un placeholder conocido: cámbialo)
 3. Pega `docker-compose.dokploy.yml` en el servicio y despliega.
    El entrypoint espera MySQL, corre migraciones y, solo en instalación
-   nueva, los seeders mínimos. Volúmenes: `app-storage`, `mysql-data`.
+   nueva, los seeders mínimos. Volúmenes: `app-storage`, `mysql-data`,
+   `whatsapp-sessions` (sesiones de WhatsApp por sucursal; no borrarlo).
 4. Abre `APP_URL`: redirige a `/setup` para crear el admin y la tienda
    (no hay usuarios por defecto). Elige modo multi-sucursal para
    Vista Hermosa + Contry.

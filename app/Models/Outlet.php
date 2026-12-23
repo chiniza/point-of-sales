@@ -35,6 +35,11 @@ class Outlet extends Model
         return $this->hasMany(Warehouse::class);
     }
 
+    public function cashRegisters(): HasMany
+    {
+        return $this->hasMany(CashRegister::class);
+    }
+
     public function users(): BelongsToMany
     {
         return $this->belongsToMany(User::class, 'user_outlets')->withPivot('is_default')->withTimestamps();

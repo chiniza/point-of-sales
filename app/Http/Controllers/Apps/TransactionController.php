@@ -645,6 +645,7 @@ class TransactionController extends Controller
             'receivable',
             'bankAccount',
             'tenders',
+            'cashRegister:id,code,name,paper_size,warehouse_id',
         ]);
         abort_unless($transaction, 404);
         $this->ensureTransactionAccess($request, $transaction, 'print');
@@ -666,6 +667,7 @@ class TransactionController extends Controller
             'cashier',
             'customer',
             'warehouse.outlet',
+            'cashRegister',
         ]);
         abort_unless($transaction, 404);
         $this->ensureTransactionAccess($request, $transaction, 'print');
@@ -673,7 +675,7 @@ class TransactionController extends Controller
         $outlet = $transaction->warehouse?->outlet;
         // La caja (perfil de formato) la manda el navegador que imprime.
         $caja = $request->validate(['caja' => ['nullable', 'string', 'max:60']])['caja'] ?? null;
-        $format = app(TicketFormatService::class)->forOutlet($outlet, $caja);
+        $format = app(TicketFormatService::class)->forRegister($outlet, $transaction->cashRegister, $caja);
         $isCash = ($transaction->payment_method ?? 'cash') === 'cash'
             || $transaction->tenders()->where('method', 'cash')->exists();
 
@@ -683,7 +685,7 @@ class TransactionController extends Controller
                 'auto_cut' => $format['auto_cut'],
                 'open_drawer' => $format['open_drawer'] === 'always'
                     || ($format['open_drawer'] === 'cash' && $isCash),
-            ]);
+            ], $transaction->cashRegister);
 
             return response()->json(['printed' => true, 'mode' => 'network']);
         } catch (\RuntimeException $e) {

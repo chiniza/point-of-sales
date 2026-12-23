@@ -9,7 +9,7 @@ class DocumentSeries extends Model
     protected $table = 'document_series';
 
     protected $fillable = [
-        'warehouse_id', 'document_type', 'prefix',
+        'warehouse_id', 'cash_register_id', 'document_type', 'prefix',
         'next_number', 'last_number', 'padding',
     ];
 
@@ -22,6 +22,11 @@ class DocumentSeries extends Model
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function cashRegister()
+    {
+        return $this->belongsTo(CashRegister::class);
     }
 
     public function allocations()

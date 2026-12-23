@@ -43,6 +43,11 @@ class Warehouse extends Model
         return $this->belongsTo(Outlet::class);
     }
 
+    public function cashRegisters()
+    {
+        return $this->hasMany(CashRegister::class)->orderBy('sort_order')->orderBy('code');
+    }
+
     public function scopeActive($query)
     {
         return $query->where('is_active', true);

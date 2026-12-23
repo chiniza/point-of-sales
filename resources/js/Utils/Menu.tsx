@@ -29,6 +29,7 @@ import {
 IconRulerMeasure,
     IconCurrencyDollar,
     IconWallet,
+    IconCashRegister,
     IconFileSearch,
     IconTruckDelivery,
     IconTruckReturn,
@@ -388,6 +389,12 @@ export default function Menu() {
                     href: route("settings.outlets.index"),
                     icon: <IconBuildingStore size={20} strokeWidth={1.5} />,
                     permissions: checkPermission(["outlets-access", "warehouses-access"]),
+                },
+                {
+                    title: t("sidebar.items.cashRegisters"),
+                    href: route("settings.cash-registers.index"),
+                    icon: <IconCashRegister size={20} strokeWidth={1.5} />,
+                    permissions: checkPermission(["store-settings-access"]),
                 },
                 {
                     title: t("sidebar.items.documentSeries"),

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashRegister;
 use App\Models\Outlet;
 use App\Models\Setting;
 
@@ -9,11 +10,12 @@ use App\Models\Setting;
  * Formato de ticket térmico por sucursal y por caja.
  *
  * Se guarda como JSON en el setting `ticket_format` de la sucursal:
- * {"default": {...}, "cajas": {"Caja 1": {...}}}. La caja no es una
- * entidad del sistema: cada computadora de caja se identifica con un
- * nombre (localStorage en el navegador) y usa su perfil si existe; si
- * no, el predeterminado de la sucursal. Sin formato guardado se usan
- * los defaults (papel heredado de `printer_paper_size`).
+ * {"default": {...}, "cajas": {"Caja 1": {...}}}. El perfil se busca por
+ * nombre de caja (el de la entidad CashRegister de la venta/turno, o el
+ * nombre libre que la computadora guarda en localStorage); si no existe
+ * se usa el predeterminado de la sucursal. Sin formato guardado se usan
+ * los defaults (papel heredado de `printer_paper_size`). Con caja
+ * entidad, su paper_size 58/80 manda sobre el papel del perfil.
  */
 class TicketFormatService
 {
@@ -123,6 +125,27 @@ class TicketFormatService
         return $caja !== '' && isset($all['cajas'][$caja])
             ? $all['cajas'][$caja]
             : $all['default'];
+    }
+
+    /**
+     * Formato efectivo de una venta/turno con caja entidad: perfil por
+     * nombre de la caja (o el nombre libre del navegador si se pasa) y
+     * papel 58/80 de la propia caja por defecto.
+     */
+    public function forRegister(?Outlet $outlet, ?CashRegister $register, ?string $caja = null): array
+    {
+        $format = $this->forOutlet($outlet, $caja ?? $register?->name);
+
+        if ($register) {
+            $paper = $register->paperSizeLabel();
+            if ($format['paper_size'] !== $paper) {
+                $format['paper_size'] = $paper;
+                // El ancho en caracteres del perfil era para otro papel.
+                $format['chars_per_line'] = 0;
+            }
+        }
+
+        return $format;
     }
 
     /**

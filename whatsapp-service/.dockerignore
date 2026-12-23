@@ -1,0 +1,5 @@
+node_modules
+session
+.wwebjs_cache
+*.test.js
+README.md

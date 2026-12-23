@@ -34,6 +34,55 @@ function localAuthClientId(sessionId) {
 }
 
 /**
+ * Id de sesión a partir del nombre de su carpeta en WA_SESSIONS_PATH
+ * ("session" -> default, "session-outlet-2" -> "outlet-2"). Null si la
+ * carpeta no es de una sesión válida (archivos sueltos, .wwebjs_cache, …).
+ */
+function sessionIdFromDirName(dirName) {
+    if (dirName === 'session') return DEFAULT_SESSION;
+    if (typeof dirName !== 'string' || !dirName.startsWith('session-')) return null;
+    return sanitizeSessionId(dirName.slice('session-'.length));
+}
+
+/** Sesiones ya vinculadas según las carpetas existentes (para reconectar al arrancar). */
+function linkedSessionIds(dirNames) {
+    const ids = [];
+    for (const dirName of dirNames || []) {
+        const id = sessionIdFromDirName(dirName);
+        if (id && !ids.includes(id)) ids.push(id);
+    }
+    return ids;
+}
+
+/**
+ * Chromium del sistema (contenedor): PUPPETEER_EXECUTABLE_PATH manda,
+ * CHROMIUM_PATH es el alias. Sin ninguna, Puppeteer usa el suyo (dev local).
+ */
+function chromiumExecutablePath(env = {}) {
+    const value = env.PUPPETEER_EXECUTABLE_PATH || env.CHROMIUM_PATH || '';
+    return String(value).trim() || undefined;
+}
+
+/** Opciones de Puppeteer seguras en contenedor (sin sandbox ni /dev/shm grande). */
+function puppeteerLaunchOptions(env = {}) {
+    const options = {
+        headless: true,
+        args: [
+            '--no-sandbox',
+            '--disable-setuid-sandbox',
+            '--disable-dev-shm-usage',
+            '--disable-gpu',
+            '--no-first-run',
+            '--no-zygote',
+            '--disable-extensions',
+        ],
+    };
+    const executablePath = chromiumExecutablePath(env);
+    if (executablePath) options.executablePath = executablePath;
+    return options;
+}
+
+/**
  * Normaliza un teléfono a dígitos internacionales (México por defecto):
  *  - 10 dígitos            -> 52 + número
  *  - 52 + 10 dígitos       -> igual
@@ -62,5 +111,9 @@ module.exports = {
     sanitizeSessionId,
     sessionDirName,
     localAuthClientId,
+    sessionIdFromDirName,
+    linkedSessionIds,
+    chromiumExecutablePath,
+    puppeteerLaunchOptions,
     normalizePhone,
 };

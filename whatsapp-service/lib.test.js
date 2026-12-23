@@ -6,6 +6,10 @@ const {
     sanitizeSessionId,
     sessionDirName,
     localAuthClientId,
+    sessionIdFromDirName,
+    linkedSessionIds,
+    chromiumExecutablePath,
+    puppeteerLaunchOptions,
     normalizePhone,
 } = require('./lib');
 
@@ -41,4 +45,31 @@ test('teléfonos inválidos devuelven null', () => {
     assert.equal(normalizePhone('123'), null);
     assert.equal(normalizePhone(''), null);
     assert.equal(normalizePhone(null), null);
+});
+
+test('al arrancar solo se reconectan sesiones con carpeta existente', () => {
+    assert.equal(sessionIdFromDirName('session'), 'default');
+    assert.equal(sessionIdFromDirName('session-outlet-2'), 'outlet-2');
+    assert.equal(sessionIdFromDirName('.wwebjs_cache'), null);
+    assert.equal(sessionIdFromDirName('session-../etc'), null);
+    assert.deepEqual(
+        linkedSessionIds(['session', 'session-outlet-1', 'session-outlet-2', 'basura', 'session-outlet-1']),
+        ['default', 'outlet-1', 'outlet-2'],
+    );
+    assert.deepEqual(linkedSessionIds([]), []);
+});
+
+test('Chromium del sistema: PUPPETEER_EXECUTABLE_PATH manda sobre CHROMIUM_PATH', () => {
+    assert.equal(chromiumExecutablePath({}), undefined);
+    assert.equal(chromiumExecutablePath({ CHROMIUM_PATH: '/usr/bin/chromium' }), '/usr/bin/chromium');
+    assert.equal(
+        chromiumExecutablePath({ CHROMIUM_PATH: '/usr/bin/chromium', PUPPETEER_EXECUTABLE_PATH: '/opt/chrome' }),
+        '/opt/chrome',
+    );
+    const options = puppeteerLaunchOptions({ CHROMIUM_PATH: '/usr/bin/chromium' });
+    assert.equal(options.executablePath, '/usr/bin/chromium');
+    assert.equal(options.headless, true);
+    assert.ok(options.args.includes('--no-sandbox'));
+    assert.ok(options.args.includes('--disable-dev-shm-usage'));
+    assert.equal(puppeteerLaunchOptions({}).executablePath, undefined);
 });

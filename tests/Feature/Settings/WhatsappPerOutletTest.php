@@ -15,6 +15,7 @@ use App\Services\CrmAutomationService;
 use App\Services\WhatsAppNotificationService;
 use App\Services\WhatsAppService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -310,5 +311,93 @@ class WhatsappPerOutletTest extends TestCase
         $job = new SendWhatsAppMessage('8112345678', 'hola', $this->vistaHermosa->id);
         $job->handle(app(WhatsAppService::class), app(CrmAutomationService::class));
         Http::assertNothingSent();
+    }
+
+    private function configureGateway(string $token = 'secreto-prueba'): void
+    {
+        Setting::set('wa_service_url', 'http://wa.test');
+        config(['services.whatsapp.service_token' => $token]);
+    }
+
+    public function test_status_and_start_explain_token_mismatch_on_401(): void
+    {
+        $this->configureGateway();
+        Http::fake(['http://wa.test/*' => Http::response(['status' => false, 'code' => 'unauthorized'], 401)]);
+
+        $service = app(WhatsAppService::class);
+        $status = $service->status($this->contry);
+        $this->assertFalse($status['connected']);
+        $this->assertSame('unauthorized', $status['error_code']);
+        $this->assertStringContainsString('WA_SERVICE_TOKEN', $status['error']);
+        $this->assertStringContainsString('no coincide', $status['error']);
+
+        $start = $service->start($this->contry);
+        $this->assertFalse($start['status']);
+        $this->assertSame('unauthorized', $start['error_code']);
+        $this->assertStringContainsString('no coincide', $start['error']);
+    }
+
+    public function test_status_explains_gateway_without_token_on_503(): void
+    {
+        $this->configureGateway();
+        Http::fake(['http://wa.test/*' => Http::response(['status' => false, 'code' => 'token_not_configured'], 503)]);
+
+        $status = app(WhatsAppService::class)->status($this->contry);
+        $this->assertSame('token_not_configured', $status['error_code']);
+        $this->assertStringContainsString('no tiene configurado WA_SERVICE_TOKEN', $status['error']);
+    }
+
+    public function test_status_explains_unavailable_gateway_on_generic_503(): void
+    {
+        $this->configureGateway();
+        Http::fake(['http://wa.test/*' => Http::response('Service Unavailable', 503)]);
+
+        $status = app(WhatsAppService::class)->status($this->contry);
+        $this->assertSame('service_unavailable', $status['error_code']);
+        $this->assertStringContainsString('contenedor whatsapp', $status['error']);
+    }
+
+    public function test_status_and_start_explain_unreachable_gateway(): void
+    {
+        $this->configureGateway();
+        Http::fake(fn () => throw new ConnectionException('cURL error 7: Failed to connect'));
+
+        $service = app(WhatsAppService::class);
+        $status = $service->status($this->contry);
+        $this->assertSame('unreachable', $status['error_code']);
+        $this->assertStringContainsString('No se pudo contactar el servicio de WhatsApp', $status['error']);
+
+        $start = $service->start($this->contry);
+        $this->assertFalse($start['status']);
+        $this->assertSame('unreachable', $start['error_code']);
+    }
+
+    public function test_status_explains_missing_local_token_without_calling_gateway(): void
+    {
+        $this->configureGateway('');
+        Http::fake();
+
+        $status = app(WhatsAppService::class)->status($this->contry);
+        $this->assertSame('token_missing', $status['error_code']);
+        $this->assertStringContainsString('Falta WA_SERVICE_TOKEN en la app', $status['error']);
+        Http::assertNothingSent();
+    }
+
+    public function test_status_passes_through_session_error_from_gateway(): void
+    {
+        $this->configureGateway();
+        Http::fake(['http://wa.test/*' => Http::response([
+            'session' => 'outlet-'.$this->contry->id,
+            'connected' => false,
+            'phone' => null,
+            'qr' => null,
+            'starting' => false,
+            'linked' => true,
+            'error' => 'Falló la autenticación de WhatsApp de esta sucursal: hay que volver a escanear el QR.',
+        ])]);
+
+        $status = app(WhatsAppService::class)->status($this->contry);
+        $this->assertFalse($status['connected']);
+        $this->assertStringContainsString('volver a escanear el QR', $status['error']);
     }
 }

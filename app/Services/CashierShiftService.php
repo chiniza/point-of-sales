@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Enums\SalesReturnStatus;
 use App\Models\CashierShift;
+use App\Models\CashRegister;
 use App\Models\Outlet;
 use App\Models\SalesReturn;
 use App\Models\ShiftCashMovement;
@@ -11,6 +12,7 @@ use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -22,7 +24,7 @@ class CashierShiftService
     public function getActiveShiftForUser(int $userId): ?CashierShift
     {
         return CashierShift::query()
-            ->with(['user:id,name', 'openedBy:id,name'])
+            ->with(['user:id,name', 'openedBy:id,name', 'cashRegister:id,code,name,paper_size,warehouse_id'])
             ->open()
             ->where('user_id', $userId)
             ->latest('opened_at')
@@ -51,8 +53,61 @@ class CashierShiftService
         return $shift;
     }
 
-    public function openShift(User $cashier, User $actor, int $openingCash, ?string $notes = null, ?int $warehouseId = null): CashierShift
+    /**
+     * Abre el turno del cajero. Con cajas configuradas en la sucursal la
+     * caja es obligatoria (cada caja, un turno abierto); sin cajas se
+     * conserva el comportamiento legado (turno solo por cajero).
+     *
+     * Concurrencia: dentro de una transacción se bloquea la fila del
+     * cajero y la de la caja (en ese orden siempre) antes de revisar
+     * turnos abiertos, así dos aperturas simultáneas del mismo cajero o
+     * de la misma caja se serializan y la segunda se rechaza.
+     */
+    public function openShift(User $cashier, User $actor, int $openingCash, ?string $notes = null, ?int $warehouseId = null, ?int $cashRegisterId = null): CashierShift
     {
+        $open = fn () => $this->openShiftLocked($cashier, $actor, $openingCash, $notes, $warehouseId, $cashRegisterId);
+
+        if (DB::transactionLevel() > 0) {
+            return $open();
+        }
+
+        return retry(3, fn () => DB::transaction($open), 100,
+            fn ($e) => $e instanceof QueryException);
+    }
+
+    private function openShiftLocked(User $cashier, User $actor, int $openingCash, ?string $notes, ?int $warehouseId, ?int $cashRegisterId): CashierShift
+    {
+        // Lock del cajero: un solo turno abierto por cajero, aunque abra
+        // en dos cajas a la vez.
+        User::query()->whereKey($cashier->id)->lockForUpdate()->first();
+
+        $register = null;
+        if ($cashRegisterId) {
+            // Lock de la caja: un solo turno abierto por caja.
+            $register = CashRegister::query()->whereKey($cashRegisterId)->lockForUpdate()->first();
+            if (! $register) {
+                throw ValidationException::withMessages([
+                    'cash_register_id' => 'La caja seleccionada no existe.',
+                ]);
+            }
+            if (! $register->is_active) {
+                throw ValidationException::withMessages([
+                    'cash_register_id' => 'La caja seleccionada está inactiva.',
+                ]);
+            }
+            if ($warehouseId && (int) $register->warehouse_id !== $warehouseId) {
+                throw ValidationException::withMessages([
+                    'cash_register_id' => 'La caja no pertenece a la sucursal del turno.',
+                ]);
+            }
+            $warehouseId ??= (int) $register->warehouse_id;
+        } elseif ($warehouseId && CashRegister::query()
+            ->where('warehouse_id', $warehouseId)->active()->exists()) {
+            throw ValidationException::withMessages([
+                'cash_register_id' => 'Elige la caja en la que vas a abrir el turno.',
+            ]);
+        }
+
         $existing = CashierShift::query()
             ->open()
             ->where('user_id', $cashier->id)
@@ -64,7 +119,16 @@ class CashierShiftService
             ]);
         }
 
-        return CashierShift::create([
+        if ($register && CashierShift::query()
+            ->open()
+            ->where('cash_register_id', $register->id)
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'cash_register_id' => 'Esta caja ya tiene un turno abierto.',
+            ]);
+        }
+
+        $shift = CashierShift::create([
             'user_id' => $cashier->id,
             'opened_by' => $actor->id,
             'opened_at' => now(),
@@ -72,8 +136,11 @@ class CashierShiftService
             'expected_cash' => $openingCash,
             'notes' => $notes,
             'warehouse_id' => $warehouseId,
+            'cash_register_id' => $register?->id,
             'status' => CashierShift::STATUS_OPEN,
         ]);
+
+        return $shift->load('cashRegister:id,code,name,paper_size,warehouse_id');
     }
 
     public function calculateSummary(CashierShift $shift): array
@@ -303,7 +370,7 @@ class CashierShiftService
                     : CashierShift::STATUS_CLOSED,
             ]);
 
-            return $lockedShift->fresh(['user:id,name', 'openedBy:id,name', 'closedBy:id,name']);
+            return $lockedShift->fresh(['user:id,name', 'openedBy:id,name', 'closedBy:id,name', 'cashRegister:id,code,name,paper_size,warehouse_id']);
         });
     }
 
@@ -325,6 +392,13 @@ class CashierShiftService
                 'id' => $shift->warehouse->id,
                 'code' => $shift->warehouse->code,
                 'name' => $shift->warehouse->name,
+            ] : null,
+            'cash_register_id' => $shift->cash_register_id ? (int) $shift->cash_register_id : null,
+            'cash_register' => $shift->cashRegister ? [
+                'id' => $shift->cashRegister->id,
+                'code' => $shift->cashRegister->code,
+                'name' => $shift->cashRegister->name,
+                'paper_size' => (int) $shift->cashRegister->paper_size,
             ] : null,
             'user' => $shift->user ? [
                 'id' => $shift->user->id,

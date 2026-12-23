@@ -59,7 +59,7 @@ class SharedProps
             'receivableAgingSummary' => $user ? $this->receivableService->getAgingSummary($warehouseIds) : null,
             'activeCashierShift' => $this->activeCashierShift($activeShift),
             'storeProfile' => $this->storeProfile($storeOutlet),
-            'printerSettings' => $this->printerSettings($storeOutlet),
+            'printerSettings' => $this->printerSettings($storeOutlet, $activeShift?->cashRegister),
             'courierSettings' => $this->courierSettings($storeOutlet),
             'pendingApprovalCount' => $user ? $this->pendingApprovalCount($user, $warehouseIds, $includeLegacy) : 0,
             'appVersion' => config('app.version'),
@@ -95,7 +95,7 @@ class SharedProps
     private function activeShift(User $user): ?CashierShift
     {
         return CashierShift::query()
-            ->with('user:id,name', 'warehouse:id,code,name,outlet_id', 'warehouse.outlet')
+            ->with('user:id,name', 'warehouse:id,code,name,outlet_id', 'warehouse.outlet', 'cashRegister:id,code,name,paper_size,warehouse_id,printer_name,printer_mode,printer_host,printer_port')
             ->open()
             ->where('user_id', $user->id)
             ->latest('opened_at')
@@ -291,7 +291,7 @@ class SharedProps
         ];
     }
 
-    private function printerSettings(?Outlet $outlet): array
+    private function printerSettings(?Outlet $outlet, ?\App\Models\CashRegister $register = null): array
     {
         if (! Schema::hasTable('settings')) {
             return [
@@ -304,17 +304,28 @@ class SharedProps
         }
 
         $ticketFormats = app(TicketFormatService::class)->allForOutlet($outlet);
+        // Con turno abierto manda la caja del turno: su papel 58/80 y,
+        // si los trae, su modo/host/puerto de impresora.
+        $effectiveFormat = app(TicketFormatService::class)->forRegister($outlet, $register);
 
         return [
             'autoPrint' => Setting::getBoolForOutlet('printer_auto_print', $outlet, false),
-            'paperSize' => $ticketFormats['default']['paper_size'],
-            'mode' => Setting::getForOutlet('printer_mode', $outlet, 'usb'),
-            'host' => Setting::getForOutlet('printer_host', $outlet),
-            'port' => (int) Setting::getForOutlet('printer_port', $outlet, 9100),
+            'paperSize' => $effectiveFormat['paper_size'],
+            'mode' => $register?->printer_mode ?: Setting::getForOutlet('printer_mode', $outlet, 'usb'),
+            'host' => $register?->printer_host ?: Setting::getForOutlet('printer_host', $outlet),
+            'port' => (int) ($register?->printer_port ?: Setting::getForOutlet('printer_port', $outlet, 9100)),
             'outletId' => $outlet?->id,
             'outletName' => $outlet?->name,
-            // El navegador resuelve el perfil de SU caja (localStorage).
-            'ticketFormat' => $ticketFormats['default'],
+            'cashRegister' => $register ? [
+                'id' => $register->id,
+                'code' => $register->code,
+                'name' => $register->name,
+                'paper_size' => (int) $register->paper_size,
+                'printer_name' => $register->printer_name,
+            ] : null,
+            // El navegador resuelve el perfil de SU caja (localStorage);
+            // con caja de turno, ticketFormat ya trae su papel.
+            'ticketFormat' => $effectiveFormat,
             'ticketFormats' => $ticketFormats,
         ];
     }

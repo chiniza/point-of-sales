@@ -19,7 +19,8 @@ class ThermalPrintService
     {
         $outlet = $transaction->warehouse?->outlet;
         $formats = app(TicketFormatService::class);
-        $format = $formats->forOutlet($outlet, $caja);
+        // Papel 58/80 de la caja de la venta por defecto.
+        $format = $formats->forRegister($outlet, $transaction->cashRegister, $caja);
         if ($paperSize !== null) {
             $format['paper_size'] = $paperSize === '58mm' ? '58mm' : '80mm';
             $format['chars_per_line'] = 0;
@@ -50,6 +51,9 @@ class ThermalPrintService
         $lines[] = $this->center('REMISIÓN', $maxWidth);
         $lines[] = $this->left('Remisión: '.($transaction->invoice ?? ''), $maxWidth);
         $lines[] = $this->left('Fecha: '.($transaction->created_at?->format('d/m/Y H:i') ?? ''), $maxWidth);
+        if ($transaction->cashRegister) {
+            $lines[] = $this->left('Caja: '.$transaction->cashRegister->name, $maxWidth);
+        }
         if ($format['show_seller']) {
             $lines[] = $this->left('Vendedor: '.($transaction->cashier?->name ?? '-'), $maxWidth);
         }
@@ -156,15 +160,18 @@ class ThermalPrintService
 
     public function generateReceiptHtml(Transaction $transaction, ?string $caja = null): string
     {
-        $format = app(TicketFormatService::class)->forOutlet($transaction->warehouse?->outlet, $caja);
+        $format = app(TicketFormatService::class)
+            ->forRegister($transaction->warehouse?->outlet, $transaction->cashRegister, $caja);
         $text = $this->generateReceiptText($transaction, null, $caja);
         $width = $format['paper_size'] === '58mm' ? '58mm' : '80mm';
 
         return '<pre style="font-family:monospace;font-size:12px;line-height:1.4;width:'.$width.';margin:0;padding:4mm;">'.e($text).'</pre>';
     }
 
-    public function generateShiftReportText(CashierShift $shift, string $paperSize = '80mm', string $reportType = 'X'): string
+    public function generateShiftReportText(CashierShift $shift, ?string $paperSize = null, string $reportType = 'X'): string
     {
+        // Sin papel explícito manda el de la caja del turno (58/80).
+        $paperSize ??= $shift->cashRegister?->paperSizeLabel() ?? '80mm';
         $outlet = $shift->warehouse?->outlet;
         $storeName = Setting::getForOutlet('store_name', $outlet, 'Tienda');
         $storeAddress = Setting::getForOutlet('store_address', $outlet, '');
@@ -184,6 +191,9 @@ class ThermalPrintService
         $lines[] = $this->center("REPORTE {$reportType} — TURNO #{$shift->id}", $maxWidth);
         $lines[] = $this->line($maxWidth);
         $lines[] = $this->left('Cajero: '.($shift->user?->name ?? '-'), $maxWidth);
+        if ($shift->cashRegister) {
+            $lines[] = $this->left('Caja: '.$shift->cashRegister->name.' ('.$shift->cashRegister->code.')', $maxWidth);
+        }
         $lines[] = $this->left('Almacén: '.($shift->warehouse?->name ?? '-'), $maxWidth);
         $lines[] = $this->left('Apertura: '.($shift->opened_at?->format('d/m/Y H:i') ?? '-'), $maxWidth);
 
@@ -245,9 +255,10 @@ class ThermalPrintService
 
     public function generateShiftReportHtml(CashierShift $shift, string $reportType = 'X'): string
     {
-        $text = $this->generateShiftReportText($shift, '80mm', $reportType);
+        $width = $shift->cashRegister?->paperSizeLabel() ?? '80mm';
+        $text = $this->generateShiftReportText($shift, $width, $reportType);
 
-        return '<pre style="font-family:monospace;font-size:12px;line-height:1.4;width:80mm;margin:0;padding:4mm;">'.e($text).'</pre>';
+        return '<pre style="font-family:monospace;font-size:12px;line-height:1.4;width:'.$width.';margin:0;padding:4mm;">'.e($text).'</pre>';
     }
 
     private function center(string $text, int $width): string

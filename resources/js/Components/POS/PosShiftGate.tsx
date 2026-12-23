@@ -7,20 +7,25 @@ import Field from "@/Components/UI/Field";
 import Input from "@/Components/UI/Input";
 import Select from "@/Components/UI/Select";
 import { IconWallet } from "@tabler/icons-react";
+import CashRegisterSelect from "@/Components/POS/CashRegisterSelect";
 
-export default function PosShiftGate({ warehouses, errors, canOpenShift }) {
+export default function PosShiftGate({ warehouses, cashRegisters = [], errors, canOpenShift }) {
     const { t } = useTranslation();
     const [openingCashInput, setOpeningCashInput] = useState("");
     const [shiftNotesInput, setShiftNotesInput] = useState("");
     const [shiftWarehouseId, setShiftWarehouseId] = useState(
         warehouses.length > 0 ? warehouses[0].id : ""
     );
+    const [shiftCashRegisterId, setShiftCashRegisterId] = useState("");
 
     const handleOpenShift = () => {
         router.post(route("cashier-shifts.store"), {
             opening_cash: Number(openingCashInput || 0),
             notes: shiftNotesInput,
             warehouse_id: shiftWarehouseId || undefined,
+            cash_register_id: shiftCashRegisterId
+                ? Number(shiftCashRegisterId)
+                : undefined,
             redirect_to: "transactions",
         });
     };
@@ -60,6 +65,15 @@ export default function PosShiftGate({ warehouses, errors, canOpenShift }) {
                             />
                         </Field>
                     </div>
+
+                    <CashRegisterSelect
+                        className="mt-4"
+                        registers={cashRegisters}
+                        warehouseId={shiftWarehouseId}
+                        value={shiftCashRegisterId}
+                        onChange={setShiftCashRegisterId}
+                        error={errors?.cash_register_id}
+                    />
 
                     {warehouses.length > 1 && (
                         <Field

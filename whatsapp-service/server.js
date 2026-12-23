@@ -14,9 +14,14 @@
  * Cada sesión vive en ./session/session-{id} y se vincula escaneando su QR
  * desde Configuración > WhatsApp eligiendo la sucursal.
  *
- * Ninguna sesión arranca sola al iniciar el proceso: se inicia con POST
- * /start (botón Conectar en la UI) o al primer envío de una sesión ya
- * vinculada. Sin sesión vinculada no se envía nada.
+ * Al arrancar el proceso se reconectan SOLO las sesiones ya vinculadas
+ * (carpetas existentes en WA_SESSIONS_PATH, ej. el volumen de Dokploy tras
+ * un redeploy), escalonadas para no disparar la RAM. Una sesión nueva nunca
+ * se activa sola: se vincula con POST /start (botón Conectar en la UI) y
+ * escaneando su QR. Sin sesión vinculada no se envía nada.
+ *
+ * GET /health no pide token (healthcheck de Docker/Dokploy); todo lo demás
+ * exige X-Service-Token == WA_SERVICE_TOKEN.
  */
 
 const express = require('express');
@@ -30,6 +35,9 @@ const {
     sanitizeSessionId,
     sessionDirName,
     localAuthClientId,
+    linkedSessionIds,
+    chromiumExecutablePath,
+    puppeteerLaunchOptions,
     normalizePhone,
 } = require('./lib');
 
@@ -48,20 +56,41 @@ function timingSafeEqual(a, b) {
 
 function requireServiceToken(req, res, next) {
     if (!SERVICE_TOKEN) {
-        return res.status(503).json({ status: false, reason: 'service token not configured' });
+        return res.status(503).json({
+            status: false,
+            code: 'token_not_configured',
+            reason: 'WA_SERVICE_TOKEN no está configurado en el servicio de WhatsApp: defínelo en Dokploy (el mismo valor en la app y en el servicio whatsapp) y redespliega.',
+        });
     }
 
     const provided = req.header('X-Service-Token') || '';
     if (!timingSafeEqual(provided, SERVICE_TOKEN)) {
-        return res.status(401).json({ status: false, reason: 'unauthorized' });
+        return res.status(401).json({
+            status: false,
+            code: 'unauthorized',
+            reason: 'Token de servicio inválido: WA_SERVICE_TOKEN no coincide entre la app y el servicio de WhatsApp.',
+        });
     }
 
     return next();
 }
 
+/** Salud sin token: para el healthcheck del contenedor. No expone sesiones ni números. */
+app.get('/health', (req, res) => {
+    if (!SERVICE_TOKEN) {
+        return res.status(503).json({
+            status: false,
+            service: 'whatsapp',
+            code: 'token_not_configured',
+            reason: 'WA_SERVICE_TOKEN no está configurado en el servicio de WhatsApp.',
+        });
+    }
+    return res.json({ status: true, service: 'whatsapp' });
+});
+
 app.use(requireServiceToken);
 
-/** @type {Map<string, {client: object|null, qr: string|null, connected: boolean, phone: string|null, starting: boolean}>} */
+/** @type {Map<string, {client: object|null, qr: string|null, connected: boolean, phone: string|null, starting: boolean, error: string|null}>} */
 const sessions = new Map();
 
 function getSession(sessionId) {
@@ -72,6 +101,7 @@ function getSession(sessionId) {
             connected: false,
             phone: null,
             starting: false,
+            error: null,
         });
     }
     return sessions.get(sessionId);
@@ -94,7 +124,20 @@ function publicStatus(sessionId) {
         qr: s.qr,
         starting: s.starting,
         linked: hasLinkedSession(sessionId),
+        error: s.connected ? null : s.error,
     };
+}
+
+/** Carpetas de sesiones ya vinculadas en WA_SESSIONS_PATH (volumen persistente). */
+function linkedSessionsOnDisk() {
+    try {
+        const dirNames = fs.readdirSync(DATA_PATH, { withFileTypes: true })
+            .filter((entry) => entry.isDirectory())
+            .map((entry) => entry.name);
+        return linkedSessionIds(dirNames);
+    } catch (e) {
+        return []; // aún no hay carpeta de sesiones: nada que reconectar
+    }
 }
 
 function createClient(sessionId) {
@@ -103,26 +146,38 @@ function createClient(sessionId) {
         try { s.client.destroy(); } catch (e) { /* ya destruido */ }
     }
 
+    const executablePath = chromiumExecutablePath(process.env);
+    if (executablePath && !fs.existsSync(executablePath)) {
+        s.error = `No se encontró Chromium en ${executablePath} (CHROMIUM_PATH/PUPPETEER_EXECUTABLE_PATH). Revisa la imagen del servicio whatsapp.`;
+        s.client = null;
+        s.starting = false;
+        console.error(`[wa:${sessionId}] ${s.error}`);
+        return s;
+    }
+
     const client = new Client({
         authStrategy: new LocalAuth({
             dataPath: DATA_PATH,
             clientId: localAuthClientId(sessionId),
         }),
-        puppeteer: { headless: true, args: ['--no-sandbox'] },
+        puppeteer: puppeteerLaunchOptions(process.env),
     });
     s.client = client;
     s.starting = true;
+    s.error = null;
 
     client.on('qr', async (qr) => {
         try { s.qr = await QRCode.toDataURL(qr); } catch (e) { s.qr = null; }
         s.connected = false;
         s.phone = null;
+        s.error = null;
     });
 
     client.on('ready', () => {
         s.connected = true;
         s.qr = null;
         s.starting = false;
+        s.error = null;
         const info = client.info || {};
         s.phone = info.wid?.user || info.me?.user || null;
         console.log(`[wa:${sessionId}] conectado ${s.phone || ''}`);
@@ -133,6 +188,7 @@ function createClient(sessionId) {
         s.phone = null;
         s.qr = null;
         s.starting = false;
+        s.error = 'Falló la autenticación de WhatsApp de esta sucursal: hay que volver a escanear el QR.';
         console.error(`[wa:${sessionId}] fallo de autenticación; hay que volver a escanear el QR`);
     });
 
@@ -141,11 +197,13 @@ function createClient(sessionId) {
         s.phone = null;
         s.qr = null;
         s.starting = false;
+        s.error = `WhatsApp de esta sucursal se desconectó${reason ? ` (${reason})` : ''}: vuelve a conectarlo y escanea el QR si lo pide.`;
         console.log(`[wa:${sessionId}] desconectado: ${reason || ''}`);
     });
 
     client.initialize().catch((e) => {
         s.starting = false;
+        s.error = `No pudo iniciar el navegador de WhatsApp de esta sucursal: ${e.message}`;
         console.error(`[wa:${sessionId}] no pudo iniciar: ${e.message}`);
     });
 
@@ -156,7 +214,7 @@ function resolveSessionId(req, res) {
     const raw = (req.body && req.body.session) || req.query.session || DEFAULT_SESSION;
     const sessionId = sanitizeSessionId(raw);
     if (!sessionId) {
-        res.status(400).json({ status: false, reason: 'invalid session' });
+        res.status(400).json({ status: false, code: 'invalid_session', reason: 'Sesión de WhatsApp inválida.' });
         return null;
     }
     return sessionId;
@@ -169,6 +227,9 @@ app.post('/start', (req, res) => {
     if (s.connected) return res.json({ status: true, message: 'already connected', ...publicStatus(sessionId) });
     if (s.starting) return res.json({ status: true, message: 'already starting', ...publicStatus(sessionId) });
     createClient(sessionId);
+    if (!s.starting && !s.connected && s.error) {
+        return res.json({ status: false, message: 'could not start', ...publicStatus(sessionId) });
+    }
     return res.json({ status: true, message: 'starting', ...publicStatus(sessionId) });
 });
 
@@ -180,14 +241,7 @@ app.get('/status', (req, res) => {
 
 /** Estado de todas las sesiones conocidas/vinculadas (para la lista de sucursales). */
 app.get('/sessions', (req, res) => {
-    const ids = new Set(sessions.keys());
-    try {
-        for (const entry of fs.readdirSync(DATA_PATH, { withFileTypes: true })) {
-            if (!entry.isDirectory()) continue;
-            if (entry.name === 'session') ids.add(DEFAULT_SESSION);
-            else if (entry.name.startsWith('session-')) ids.add(entry.name.slice('session-'.length));
-        }
-    } catch (e) { /* aún no hay carpeta de sesiones */ }
+    const ids = new Set([...sessions.keys(), ...linkedSessionsOnDisk()]);
 
     const result = {};
     for (const id of ids) {
@@ -202,12 +256,12 @@ app.post('/send', async (req, res) => {
 
     const { target, message } = req.body || {};
     if (!target || !message) {
-        return res.status(400).json({ status: false, reason: 'target and message required' });
+        return res.status(400).json({ status: false, code: 'missing_fields', reason: 'Faltan el número destino o el mensaje.' });
     }
 
     const phone = normalizePhone(target);
     if (!phone) {
-        return res.status(400).json({ status: false, reason: 'invalid target phone' });
+        return res.status(400).json({ status: false, code: 'invalid_phone', reason: 'El número destino no es válido.' });
     }
 
     const s = getSession(sessionId);
@@ -217,7 +271,7 @@ app.post('/send', async (req, res) => {
         if (!s.starting && hasLinkedSession(sessionId)) {
             createClient(sessionId);
         }
-        return res.status(409).json({ status: false, reason: 'not connected', session: sessionId });
+        return res.status(409).json({ status: false, code: 'not_connected', reason: s.error || 'El WhatsApp de esta sucursal no está conectado: conéctalo y escanea el QR en Configuración > WhatsApp.', session: sessionId });
     }
 
     try {
@@ -227,14 +281,14 @@ app.post('/send', async (req, res) => {
         if (typeof s.client.getNumberId === 'function') {
             const numberId = await s.client.getNumberId(phone);
             if (!numberId) {
-                return res.status(422).json({ status: false, reason: 'number not on whatsapp' });
+                return res.status(422).json({ status: false, code: 'number_not_on_whatsapp', reason: 'Ese número no tiene WhatsApp.' });
             }
             chatId = numberId._serialized;
         }
         await s.client.sendMessage(chatId, message);
         return res.json({ status: true, session: sessionId, from: s.phone });
     } catch (e) {
-        return res.status(500).json({ status: false, reason: e.message });
+        return res.status(500).json({ status: false, code: 'send_failed', reason: `No se pudo enviar el WhatsApp: ${e.message}` });
     }
 });
 
@@ -250,11 +304,71 @@ app.post('/disconnect', async (req, res) => {
     s.phone = null;
     s.qr = null;
     s.starting = false;
+    s.error = null;
     // Solo se borra la carpeta de ESTA sucursal, nunca las demás.
     fs.rmSync(sessionDir(sessionId), { recursive: true, force: true });
     return res.json({ status: true, session: sessionId });
 });
 
 const PORT = process.env.PORT || 3001;
+// En contenedor el compose pone HOST=0.0.0.0 (solo red interna, sin puerto
+// publicado); en dev local queda en 127.0.0.1.
 const HOST = process.env.HOST || '127.0.0.1';
-app.listen(PORT, HOST, () => console.log(`WA service (multi-sesión por sucursal) running on ${HOST}:${PORT}`));
+
+try {
+    fs.mkdirSync(DATA_PATH, { recursive: true });
+} catch (e) {
+    console.error(`[wa] no se pudo crear la carpeta de sesiones ${DATA_PATH}: ${e.message}. Revisa el volumen whatsapp-sessions y sus permisos.`);
+}
+if (!SERVICE_TOKEN) {
+    console.error('[wa] WA_SERVICE_TOKEN no está configurado: /health y todo el servicio responderán 503 hasta definirlo.');
+}
+const chromiumPath = chromiumExecutablePath(process.env);
+console.log(chromiumPath
+    ? `[wa] Chromium del sistema: ${chromiumPath}`
+    : '[wa] Sin CHROMIUM_PATH/PUPPETEER_EXECUTABLE_PATH: Puppeteer usará su Chromium descargado (dev local).');
+
+/**
+ * Reconecta al arrancar solo las sesiones ya vinculadas (carpeta existente
+ * en el volumen), escalonadas: cada una es un Chromium y arrancar todas a
+ * la vez dispara la RAM. Las sesiones nuevas NO se activan solas.
+ */
+function reconnectLinkedSessions() {
+    const ids = linkedSessionsOnDisk();
+    if (!ids.length) {
+        console.log('[wa] sin sesiones vinculadas previas: vincula cada sucursal escaneando su QR en Configuración > WhatsApp.');
+        return;
+    }
+    const delayMs = Number(process.env.WA_RECONNECT_DELAY_MS) || 3000;
+    ids.forEach((sessionId, index) => {
+        const timer = setTimeout(() => {
+            const s = getSession(sessionId);
+            if (s.connected || s.starting) return;
+            console.log(`[wa:${sessionId}] reconectando sesión ya vinculada…`);
+            createClient(sessionId);
+        }, index * delayMs);
+        if (timer.unref) timer.unref();
+    });
+}
+
+const server = app.listen(PORT, HOST, () => {
+    console.log(`WA service (multi-sesión por sucursal) running on ${HOST}:${PORT}`);
+    reconnectLinkedSessions();
+});
+
+// Cierre limpio en redeploy: destruir los Chromium para no corromper los
+// perfiles de sesión guardados en el volumen.
+let shuttingDown = false;
+for (const signal of ['SIGTERM', 'SIGINT']) {
+    process.on(signal, async () => {
+        if (shuttingDown) return;
+        shuttingDown = true;
+        console.log(`[wa] ${signal}: cerrando sesiones…`);
+        server.close();
+        await Promise.race([
+            Promise.allSettled([...sessions.values()].map((s) => (s.client ? s.client.destroy() : null))),
+            new Promise((resolve) => setTimeout(resolve, 10000)),
+        ]);
+        process.exit(0);
+    });
+}

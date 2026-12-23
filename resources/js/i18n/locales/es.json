@@ -514,7 +514,8 @@
       "commissionsReport": "Comisiones de vendedores",
       "quotations": "Cotizaciones",
       "rentals": "Rentas de equipo",
-      "documentSeries": "Series y folios"
+      "documentSeries": "Series y folios",
+      "cashRegisters": "Cajas"
     },
     "menu": {
       "overview": "Resumen",
@@ -1228,7 +1229,8 @@
     "deliveryData": "Datos de envío",
     "notIncludedInTotal": "no incluido en el total",
     "includedInTotal": "incluido en el total",
-    "tracking": "Guía"
+    "tracking": "Guía",
+    "cashRegister": "Caja"
   },
   "receivables": {
     "title": "Cuentas por cobrar",
@@ -1444,7 +1446,8 @@
     "shiftCashierTitle": "Turno de caja {{name}}",
     "activeShiftLower": "Turno activo",
     "openedAt": "Abierto {{date}}",
-    "closingDifference": "Diferencia de cierre"
+    "closingDifference": "Diferencia de cierre",
+    "cashRegister": "Caja"
   },
   "stock": {
     "opname": {
@@ -2376,7 +2379,8 @@
       "quotationDescription": "Enviar cotización automáticamente al crearla en esta sucursal",
       "disconnectWarning": "Desconectar borra la sesión vinculada de esta sucursal (habrá que escanear el QR otra vez). No afecta a las demás.",
       "noBranches": "No hay sucursales: se configura la cuenta global/respaldo.",
-      "connectedLabel": "Conectado"
+      "connectedLabel": "Conectado",
+      "gatewayError": "Problema con el servicio de WhatsApp"
     },
     "outlets": {
       "title": "Sucursales y almacenes",
@@ -2500,6 +2504,38 @@
       "defaultFeeHint": "Se llena automáticamente en el campo de envío de órdenes a domicilio.",
       "note": "La paquetería se registra por transacción; la etiqueta de envío imprime su nombre.",
       "saved": "Configuración de paquetería guardada"
+    },
+    "cashRegisters": {
+      "title": "Cajas por sucursal",
+      "subtitle": "Cada sucursal puede tener varias cajas. Cada caja abre su propio turno, imprime en su papel 58/80 y lleva su serie de ticket de venta.",
+      "add": "Nueva caja",
+      "edit": "Editar caja",
+      "name": "Nombre",
+      "code": "Código",
+      "codeHint": "Único por sucursal. La serie por defecto es TRX-{código}-.",
+      "branch": "Sucursal",
+      "paperSize": "Papel",
+      "printerName": "Nombre de impresora",
+      "printerMode": "Modo de impresora",
+      "printerModeNone": "Heredar de la sucursal",
+      "printerHost": "Host / IP",
+      "printerPort": "Puerto",
+      "seriesPrefix": "Prefijo de serie de venta",
+      "seriesNext": "Siguiente número",
+      "nextFolio": "Siguiente folio",
+      "active": "Activa",
+      "inactive": "Inactiva",
+      "activate": "Activar",
+      "deactivate": "Desactivar",
+      "openShift": "Turno abierto",
+      "openShiftBy": "Turno de {{name}}",
+      "free": "Libre",
+      "empty": "Todavía no hay cajas. Crea la primera para esta sucursal.",
+      "deleteTitle": "Eliminar caja",
+      "deleteConfirm": "Se eliminará la caja {{name}} y su serie. Solo se puede si nunca tuvo turnos ni ventas.",
+      "select": "Caja",
+      "selectPlaceholder": "Elige una caja",
+      "occupied": "ocupada"
     }
   },
   "reports": {

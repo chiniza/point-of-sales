@@ -133,6 +133,7 @@ return [
         'Dashboard/Settings/PriceListItems' => 'Themes/Modern/Pages/Dashboard/Settings/PriceListItems',
         'Dashboard/Settings/Webhooks' => 'Themes/Modern/Pages/Dashboard/Settings/Webhooks',
         'Dashboard/Settings/Outlets/Index' => 'Themes/Modern/Pages/Dashboard/Settings/Outlets/Index',
+        'Dashboard/Settings/CashRegisters' => 'Themes/Modern/Pages/Dashboard/Settings/CashRegisters',
     ],
 
 ];

@@ -38,6 +38,8 @@ class DocumentSeriesController extends Controller
         $data = $request->validate([
             'prefix' => ['present', 'nullable', 'string', 'max:30'],
             'next_number' => ['required', 'integer', 'min:1'],
+            // Serie de venta de una caja de esta sucursal (opcional).
+            'cash_register_id' => ['nullable', 'integer', 'exists:cash_registers,id'],
         ]);
 
         $series = $this->series->configure(
@@ -45,6 +47,7 @@ class DocumentSeriesController extends Controller
             $warehouse->id,
             (string) ($data['prefix'] ?? ''),
             (int) $data['next_number'],
+            ! empty($data['cash_register_id']) ? (int) $data['cash_register_id'] : null,
         );
 
         return $this->ok($this->series->payload($series), 'Serie actualizada.');

@@ -19,6 +19,7 @@ class CashierShift extends Model
     protected $fillable = [
         'user_id',
         'warehouse_id',
+        'cash_register_id',
         'opened_by',
         'closed_by',
         'opened_at',
@@ -66,6 +67,11 @@ class CashierShift extends Model
     public function warehouse()
     {
         return $this->belongsTo(Warehouse::class);
+    }
+
+    public function cashRegister()
+    {
+        return $this->belongsTo(CashRegister::class);
     }
 
     public function openedBy()

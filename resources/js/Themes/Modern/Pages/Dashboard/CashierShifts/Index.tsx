@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import DashboardLayout from '@/Themes/Modern/Layouts/DashboardLayout';
 import { Head, Link, router, usePage } from '@inertiajs/react';
 import PageHeader from '@/Themes/Modern/Components/UI/PageHeader';
@@ -32,6 +32,7 @@ export default function Index({
     cashiers = [],
     activeShift = null,
     warehouses = [],
+    cashRegisters = [],
 }) {
     const { t } = useTranslation();
     const { errors } = usePage().props;
@@ -39,6 +40,17 @@ export default function Index({
     const [openingCash, setOpeningCash] = useState('');
     const [notes, setNotes] = useState('');
     const [warehouseId, setWarehouseId] = useState(warehouses.length > 0 ? warehouses[0].id : '');
+    const [cashRegisterId, setCashRegisterId] = useState('');
+    const registerOptions = cashRegisters.filter(
+        (register) => String(register.warehouse_id) === String(warehouseId),
+    );
+    useEffect(() => {
+        if (!registerOptions.some((register) => String(register.id) === String(cashRegisterId))) {
+            const firstFree = registerOptions.find((register) => !register.open_shift);
+            setCashRegisterId(firstFree ? String(firstFree.id) : '');
+        }
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [warehouseId, cashRegisters]);
     const [cashModal, setCashModal] = useState(null);
     const [cashAmount, setCashAmount] = useState('');
     const [cashNote, setCashNote] = useState('');
@@ -62,12 +74,15 @@ export default function Index({
     const handleOpenShift = (event) => {
         event.preventDefault();
 
-        const payload: { opening_cash: number; notes: string; warehouse_id?: number } = {
+        const payload: { opening_cash: number; notes: string; warehouse_id?: number; cash_register_id?: number } = {
             opening_cash: Number(openingCash || 0),
             notes,
         };
         if (warehouseId) {
             payload.warehouse_id = Number(warehouseId);
+        }
+        if (cashRegisterId) {
+            payload.cash_register_id = Number(cashRegisterId);
         }
 
         router.post(route('cashier-shifts.store'), payload);
@@ -135,6 +150,21 @@ export default function Index({
                                         ))}
                                     </Select>
                                 </Field>
+                                {registerOptions.length > 0 && (
+                                    <Field label={t('settings.cashRegisters.select')} error={errors?.cash_register_id}>
+                                        <Select value={cashRegisterId} onChange={(event) => setCashRegisterId(event.target.value)}>
+                                            <option value="">{t('settings.cashRegisters.selectPlaceholder')}</option>
+                                            {registerOptions.map((register) => (
+                                                <option key={register.id} value={register.id} disabled={Boolean(register.open_shift)}>
+                                                    {register.name} ({register.code}) • {register.paper_size}mm
+                                                    {register.open_shift
+                                                        ? ` • ${t('settings.cashRegisters.occupied')}${register.open_shift.user_name ? `: ${register.open_shift.user_name}` : ''}`
+                                                        : ''}
+                                                </option>
+                                            ))}
+                                        </Select>
+                                    </Field>
+                                )}
                                 <Field label={t('cashierShifts.notes')} className="md:col-span-2">
                                     <Input
                                         type="text"

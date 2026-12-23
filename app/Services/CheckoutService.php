@@ -139,11 +139,13 @@ class CheckoutService
                 'salesperson_id' => $ctx->salespersonId,
                 'cashier_shift_id' => $activeShift->id,
                 'warehouse_id' => $activeShift->warehouse_id,
+                'cash_register_id' => $activeShift->cash_register_id,
                 'customer_id' => $ctx->customer?->id,
-                // Folio de la serie de ticket de venta de la sucursal
-                // del turno (atómico, con lock, dentro de esta misma
-                // transacción). Sin sucursal: folio aleatorio legado.
-                'invoice' => app(DocumentSeriesService::class)->allocate('venta', $activeShift->warehouse_id)
+                // Folio de la serie de ticket de venta de la caja del
+                // turno (sin caja, la de la sucursal; atómico, con lock,
+                // dentro de esta misma transacción). Sin sucursal:
+                // folio aleatorio legado.
+                'invoice' => app(DocumentSeriesService::class)->allocate('venta', $activeShift->warehouse_id, $activeShift->cash_register_id)
                     ?? 'TRX-'.strtoupper(Str::random(10)),
                 'cash' => $ctx->useTenders ? $tenderCash : $ctx->cashAmount,
                 'change' => $ctx->useTenders ? $tenderChange : max(0, $ctx->cashAmount - $grandTotal),

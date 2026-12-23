@@ -45,7 +45,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                 params: { outlet_id: selectedOutletId },
             });
             setStatus(res.data);
-            if (res.data.connected) setPolling(false);
+            if (res.data.connected || res.data.error) setPolling(false);
         } catch {
             return;
         }
@@ -53,9 +53,16 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
 
     const handleConnect = async () => {
         try {
-            await httpPost(route("settings.whatsapp.start"), { outlet_id: selectedOutletId });
+            const res = await httpPost(route("settings.whatsapp.start"), { outlet_id: selectedOutletId });
+            // El gateway puede responder 401/503/caído: Laravel lo traduce a
+            // res.data.error en español; no fingir "conectando".
+            if (res.data?.status === false || res.data?.error) {
+                setStatus((s) => ({ ...s, starting: false, error: res.data?.error || null }));
+                toast.error(res.data?.error || t("settings.whatsapp.connectFailed"));
+                return;
+            }
             setPolling(true);
-            setStatus((s) => ({ ...s, starting: true }));
+            setStatus((s) => ({ ...s, starting: true, error: null }));
         } catch {
             toast.error(t("settings.whatsapp.connectFailed"));
         }
@@ -65,7 +72,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
         if (!window.confirm(t("settings.whatsapp.disconnectWarning"))) return;
         try {
             await httpPost(route("settings.whatsapp.disconnect"), { outlet_id: selectedOutletId });
-            setStatus({ connected: false, phone: null, qr: null, starting: false });
+            setStatus({ connected: false, phone: null, qr: null, starting: false, error: null });
             setPolling(false);
             toast.success(t("settings.whatsapp.disconnected"));
         } catch {
@@ -186,6 +193,16 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                                     : t("settings.whatsapp.status.disconnected")}
                         </span>
                     </div>
+
+                    {!status.connected && status.error && (
+                        <div className="mb-4 flex gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+                            <IconAlertTriangle size={18} className="shrink-0 mt-0.5" />
+                            <p>
+                                <span className="font-semibold">{t("settings.whatsapp.gatewayError")}: </span>
+                                {status.error}
+                            </p>
+                        </div>
+                    )}
 
                     {phoneMismatch && (
                         <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">

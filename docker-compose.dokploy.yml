@@ -2,9 +2,14 @@
 # Acceso por IP:puerto, ej. http://82.25.84.84:8080  (cambia APP_PORT si choca)
 #
 # ANTES de desplegar, en Dokploy > Environment define como mínimo:
-#   APP_KEY       -> genera con:  echo "base64:$(openssl rand -base64 32)"
-#   APP_URL       -> http://TU_IP:8080   (el puerto que publiques)
-#   DB_PASSWORD   -> contraseña fuerte para MySQL (y MYSQL_ROOT_PASSWORD)
+#   APP_KEY           -> genera con:  echo "base64:$(openssl rand -base64 32)"
+#   APP_URL           -> http://TU_IP:8080   (el puerto que publiques)
+#   DB_PASSWORD       -> contraseña fuerte para MySQL (y MYSQL_ROOT_PASSWORD)
+#   WA_SERVICE_TOKEN  -> secreto compartido app <-> servicio whatsapp
+#                        (genera uno igual que APP_KEY). Si no lo defines se
+#                        usa el default CAMBIAR_TOKEN_WHATSAPP_COMPARTIDO de
+#                        abajo en AMBOS servicios: funciona, pero es un
+#                        placeholder conocido, CÁMBIALO en Dokploy.
 # Los valores CAMBIAR_* de abajo son placeholders, NO secretos reales.
 # Si no defines las variables, se usan esos placeholders (solo para prueba).
 #
@@ -13,8 +18,18 @@
 # solo en instalación nueva, los seeders mínimos.
 #
 # Pagos indonesios APAGADOS por defecto: Midtrans/Xendit/QRIS nacen
-# deshabilitados en BD (payment_settings) y sin llaves aquí; WhatsApp sin
-# servicio ni URL. El POS cobra efectivo/tarjeta/transferencia sin ellos.
+# deshabilitados en BD (payment_settings) y sin llaves aquí. El POS cobra
+# efectivo/tarjeta/transferencia sin ellos.
+#
+# WhatsApp por sucursal ENCENDIDO: servicio interno "whatsapp" (Node +
+# Chromium, whatsapp-web.js NO oficial) sin puerto publicado; la app lo
+# alcanza por http://whatsapp:3001. Tras desplegar, vincula cada sucursal
+# en Configuración > WhatsApp escaneando su QR con el teléfono de esa
+# sucursal. Las sesiones viven en el volumen whatsapp-sessions (persisten
+# entre redeploys y se reconectan solas al arrancar; NO borres ese volumen
+# o habrá que re-escanear todos los QR). Cada sucursal conectada es un
+# Chromium: calcula ~300-600 MB de RAM por sesión (2 sucursales ≈
+# 0.6-1.2 GB solo WhatsApp, además de app + MySQL).
 
 services:
   app:
@@ -66,14 +81,20 @@ services:
       MAIL_FROM_NAME: "${MAIL_FROM_NAME:-Tienda Médica Health Care}"
       # SSR de Inertia apagado: la imagen no trae runtime Node.
       INERTIA_SSR_ENABLED: "false"
-      # --- Pagos indonesios / WhatsApp: apagados (vacío = desactivado) ---
+      # --- Pagos indonesios: apagados (vacío = desactivado) ---
       MIDTRANS_SERVER_KEY: ""
       MIDTRANS_IS_PRODUCTION: "false"
       XENDIT_SECRET_KEY: ""
       XENDIT_CALLBACK_TOKEN: ""
       XENDIT_IS_PRODUCTION: "false"
-      WA_SERVICE_URL: ""
-      WA_SERVICE_TOKEN: ""
+      # --- WhatsApp por sucursal: servicio interno de este compose ---
+      # URL interna fija (DNS de Docker); no la pongas en Dokploy. En la UI
+      # deja la URL por sucursal vacía para heredar esta.
+      WA_SERVICE_URL: "http://whatsapp:3001"
+      # Mismo secreto que el servicio whatsapp (abajo): define
+      # WA_SERVICE_TOKEN en Dokploy > Environment; el default es solo un
+      # placeholder compartido para que arranque, cámbialo.
+      WA_SERVICE_TOKEN: "${WA_SERVICE_TOKEN:-CAMBIAR_TOKEN_WHATSAPP_COMPARTIDO}"
       # Facturación CFDI: llenar RFC emisor; PAC queda simulado hasta contratar
       CFDI_EMISOR_RFC: "${CFDI_EMISOR_RFC:-}"
       CFDI_EMISOR_NOMBRE: "${CFDI_EMISOR_NOMBRE:-Tienda Médica Health Care}"
@@ -102,6 +123,10 @@ services:
     depends_on:
       mysql:
         condition: service_healthy
+      # service_started (no healthy): si WhatsApp se cae, el POS sigue
+      # vendiendo; la UI de WhatsApp muestra la causa del fallo.
+      whatsapp:
+        condition: service_started
     healthcheck:
       test: ["CMD", "curl", "-fsS", "http://127.0.0.1/up"]
       interval: 30s
@@ -131,6 +156,38 @@ services:
       retries: 10
     # Sin puerto publicado: MySQL solo es accesible desde la red interna.
 
+  # Gateway de WhatsApp por sucursal (whatsapp-web.js NO oficial: riesgo de
+  # bloqueo del número por automatización; solo mensajes transaccionales).
+  # Sin puerto publicado: solo la app lo alcanza por la red interna, y todo
+  # (menos GET /health) exige X-Service-Token == WA_SERVICE_TOKEN.
+  whatsapp:
+    build:
+      context: ./whatsapp-service
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "3001"
+      WA_SESSIONS_PATH: /data/sessions
+      CHROMIUM_PATH: /usr/bin/chromium
+      PUPPETEER_EXECUTABLE_PATH: /usr/bin/chromium
+      # El MISMO secreto que la app (ver WA_SERVICE_TOKEN arriba).
+      WA_SERVICE_TOKEN: "${WA_SERVICE_TOKEN:-CAMBIAR_TOKEN_WHATSAPP_COMPARTIDO}"
+    volumes:
+      # Sesiones vinculadas por sucursal (outlet-{id}): persistentes entre
+      # redeploys; al arrancar se reconectan solas sin re-escanear QR.
+      - whatsapp-sessions:/data/sessions
+    # Chromium usa /dev/shm; con --disable-dev-shm-usage basta esto.
+    shm_size: "512m"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3001/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+    # Sin ports: WhatsApp solo es accesible desde la red interna.
+
 volumes:
   app-storage:
   mysql-data:
+  whatsapp-sessions:

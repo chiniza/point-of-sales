@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\CashRegister;
 use App\Models\DocumentFolioAllocation;
 use App\Models\DocumentSeries;
 use App\Models\Warehouse;
@@ -27,6 +28,11 @@ use Illuminate\Validation\ValidationException;
  *
  * Sin sucursal (warehouse_id null) allocate() devuelve null y el caller
  * conserva su folio legado: no se inventa una serie global.
+ *
+ * Serie por caja: solo el ticket de venta puede llevar cash_register_id
+ * (cada caja su prefijo, default TRX-{code}-); el resto de documentos
+ * siempre usa la serie de la sucursal (cash_register_id null), aunque el
+ * caller pase una caja.
  */
 class DocumentSeriesService
 {
@@ -65,28 +71,29 @@ class DocumentSeriesService
      * Folio siguiente de la serie, o null si no hay sucursal.
      * Seguro dentro de la transacción del documento (recomendado) o suelto.
      */
-    public function allocate(string $type, ?int $warehouseId): ?string
+    public function allocate(string $type, ?int $warehouseId, ?int $cashRegisterId = null): ?string
     {
         $this->assertType($type);
         if (! $warehouseId) {
             return null;
         }
+        $cashRegisterId = $this->registerIdFor($type, $cashRegisterId);
 
         if (DB::transactionLevel() > 0) {
-            return $this->allocateOnce($type, $warehouseId);
+            return $this->allocateOnce($type, $warehouseId, $cashRegisterId);
         }
 
         // Suelto: transacción propia con reintento ante colisión única /
         // bloqueo (SQLite) o deadlock (MySQL); el lock de la serie hace
         // que en la práctica no colisione.
         return retry(10, fn () => DB::transaction(
-            fn () => $this->allocateOnce($type, $warehouseId)
+            fn () => $this->allocateOnce($type, $warehouseId, $cashRegisterId)
         ), 100, fn ($e) => $e instanceof QueryException);
     }
 
-    private function allocateOnce(string $type, int $warehouseId): string
+    private function allocateOnce(string $type, int $warehouseId, ?int $cashRegisterId = null): string
     {
-        $series = $this->ensureSeries($type, $warehouseId);
+        $series = $this->ensureSeries($type, $warehouseId, $cashRegisterId);
         $series = DocumentSeries::whereKey($series->id)->lockForUpdate()->firstOrFail();
 
         [, , $table, $column] = self::TYPES[$type];
@@ -106,6 +113,9 @@ class DocumentSeriesService
         DocumentFolioAllocation::create([
             'document_series_id' => $series->id,
             'warehouse_id' => $warehouseId,
+            ...($this->hasRegisterColumn('document_folio_allocations')
+                ? ['cash_register_id' => $cashRegisterId]
+                : []),
             'document_type' => $type,
             'prefix' => $series->prefix,
             'number' => $number,
@@ -116,16 +126,22 @@ class DocumentSeriesService
         return $folio;
     }
 
-    public function ensureSeries(string $type, int $warehouseId): DocumentSeries
+    public function ensureSeries(string $type, int $warehouseId, ?int $cashRegisterId = null): DocumentSeries
     {
         $this->assertType($type);
+        $cashRegisterId = $this->registerIdFor($type, $cashRegisterId);
+        $hasRegisterColumn = $this->hasRegisterColumn('document_series');
 
         // insertOrIgnore: dos procesos creando la serie a la vez no
-        // revientan por el único sucursal+tipo.
+        // revientan por el único sucursal+tipo+caja (cash_register_key
+        // hace que también colisione la serie de sucursal, sin caja).
         DB::table('document_series')->insertOrIgnore([
             'warehouse_id' => $warehouseId,
+            ...($hasRegisterColumn ? ['cash_register_id' => $cashRegisterId] : []),
             'document_type' => $type,
-            'prefix' => self::TYPES[$type][1],
+            'prefix' => $cashRegisterId
+                ? (CashRegister::find($cashRegisterId)?->defaultSeriesPrefix() ?? self::TYPES[$type][1])
+                : self::TYPES[$type][1],
             'next_number' => 1,
             'last_number' => null,
             'padding' => self::PADDING,
@@ -134,7 +150,29 @@ class DocumentSeriesService
         ]);
 
         return DocumentSeries::where('warehouse_id', $warehouseId)
-            ->where('document_type', $type)->firstOrFail();
+            ->where('document_type', $type)
+            ->when($hasRegisterColumn, fn ($query) => $cashRegisterId
+                ? $query->where('cash_register_id', $cashRegisterId)
+                : $query->whereNull('cash_register_id'))
+            ->firstOrFail();
+    }
+
+    /** Solo la venta lleva serie por caja; lo demás es de la sucursal. */
+    private function registerIdFor(string $type, ?int $cashRegisterId): ?int
+    {
+        return $type === 'venta' && $cashRegisterId ? $cashRegisterId : null;
+    }
+
+    /**
+     * La columna de caja llegó en una migración posterior a las series:
+     * una base a medio migrar (o el test de concurrencia, que crea solo
+     * las tablas de series) sigue asignando folios de sucursal.
+     */
+    private function hasRegisterColumn(string $table): bool
+    {
+        // Sin caché estática: los tests cambian de conexión/base.
+        return Schema::hasTable($table)
+            && Schema::hasColumn($table, 'cash_register_id');
     }
 
     /**
@@ -142,9 +180,18 @@ class DocumentSeriesService
      * que el último usado con ese prefijo en la sucursal (o, si el
      * prefijo es nuevo, no colisionar con un folio ya asignado/existente).
      */
-    public function configure(string $type, int $warehouseId, string $prefix, int $nextNumber): DocumentSeries
+    public function configure(string $type, int $warehouseId, string $prefix, int $nextNumber, ?int $cashRegisterId = null): DocumentSeries
     {
         $this->assertType($type);
+        $cashRegisterId = $this->registerIdFor($type, $cashRegisterId);
+        if ($cashRegisterId) {
+            $register = CashRegister::find($cashRegisterId);
+            if (! $register || (int) $register->warehouse_id !== $warehouseId) {
+                throw ValidationException::withMessages([
+                    'cash_register_id' => 'La caja no pertenece a esta sucursal.',
+                ]);
+            }
+        }
         $prefix = strtoupper(trim($prefix));
 
         if ($prefix !== '' && ! preg_match('/^[A-Z0-9][A-Z0-9\-_\/]*$/', $prefix)) {
@@ -163,8 +210,8 @@ class DocumentSeriesService
             ]);
         }
 
-        return DB::transaction(function () use ($type, $warehouseId, $prefix, $nextNumber) {
-            $series = $this->ensureSeries($type, $warehouseId);
+        return DB::transaction(function () use ($type, $warehouseId, $prefix, $nextNumber, $cashRegisterId) {
+            $series = $this->ensureSeries($type, $warehouseId, $cashRegisterId);
             $series = DocumentSeries::whereKey($series->id)->lockForUpdate()->firstOrFail();
 
             $lastUsed = DocumentFolioAllocation::where('warehouse_id', $warehouseId)
@@ -203,45 +250,88 @@ class DocumentSeriesService
 
     /**
      * Todas las series de las sucursales dadas (persistidas o con
-     * valores por defecto, sin crear filas al solo consultar).
+     * valores por defecto, sin crear filas al solo consultar): la de
+     * sucursal por tipo y, además, la serie de venta de cada caja de la
+     * sucursal (editable igual, con cash_register_id en la fila).
      */
     public function listForWarehouses($warehouses): array
     {
-        $existing = DocumentSeries::whereIn('warehouse_id', collect($warehouses)->pluck('id'))
-            ->get()->keyBy(fn ($s) => $s->warehouse_id.':'.$s->document_type);
+        $warehouseIds = collect($warehouses)->pluck('id');
+        $existing = DocumentSeries::whereIn('warehouse_id', $warehouseIds)
+            ->get()
+            ->keyBy(fn ($s) => $s->warehouse_id.':'.$s->document_type.':'.($s->cash_register_id ?? 0));
+
+        $registers = Schema::hasTable('cash_registers')
+            ? CashRegister::whereIn('warehouse_id', $warehouseIds)
+                ->orderBy('sort_order')->orderBy('code')->get()
+                ->groupBy('warehouse_id')
+            : collect();
 
         $rows = [];
         foreach ($warehouses as $warehouse) {
             foreach (self::TYPES as $type => [$label, $defaultPrefix]) {
-                $series = $existing->get($warehouse->id.':'.$type);
-                $rows[] = [
-                    'id' => $series?->id,
-                    'warehouse_id' => (int) $warehouse->id,
-                    'warehouse_name' => $warehouse->name,
-                    'warehouse_code' => $warehouse->code,
-                    'document_type' => $type,
-                    'label' => $label,
-                    'prefix' => $series?->prefix ?? $defaultPrefix,
-                    'next_number' => (int) ($series?->next_number ?? 1),
-                    'last_number' => $series?->last_number !== null ? (int) $series->last_number : null,
-                    'next_folio' => ($series?->prefix ?? $defaultPrefix)
-                        .str_pad((string) ($series?->next_number ?? 1), self::PADDING, '0', STR_PAD_LEFT),
-                ];
+                $rows[] = $this->row(
+                    $warehouse,
+                    $type,
+                    $label,
+                    $existing->get($warehouse->id.':'.$type.':0'),
+                    $defaultPrefix,
+                    null,
+                );
+            }
+
+            foreach ($registers->get($warehouse->id, collect()) as $register) {
+                $rows[] = $this->row(
+                    $warehouse,
+                    'venta',
+                    self::TYPES['venta'][0].' — '.$register->name,
+                    $existing->get($warehouse->id.':venta:'.$register->id),
+                    $register->defaultSeriesPrefix(),
+                    $register,
+                );
             }
         }
 
         return $rows;
     }
 
+    private function row($warehouse, string $type, string $label, ?DocumentSeries $series, string $defaultPrefix, ?CashRegister $register): array
+    {
+        $prefix = $series?->prefix ?? $defaultPrefix;
+        $nextNumber = (int) ($series?->next_number ?? 1);
+
+        return [
+            'id' => $series?->id,
+            'warehouse_id' => (int) $warehouse->id,
+            'warehouse_name' => $warehouse->name,
+            'warehouse_code' => $warehouse->code,
+            'cash_register_id' => $register?->id,
+            'cash_register_name' => $register?->name,
+            'cash_register_code' => $register?->code,
+            'document_type' => $type,
+            'label' => $label,
+            'prefix' => $prefix,
+            'next_number' => $nextNumber,
+            'last_number' => $series?->last_number !== null ? (int) $series->last_number : null,
+            'next_folio' => $prefix.str_pad((string) $nextNumber, self::PADDING, '0', STR_PAD_LEFT),
+        ];
+    }
+
     public function payload(DocumentSeries $series): array
     {
         $warehouse = $series->warehouse ?? Warehouse::find($series->warehouse_id);
+        $register = $series->cash_register_id
+            ? ($series->cashRegister ?? CashRegister::find($series->cash_register_id))
+            : null;
 
         return [
             'id' => $series->id,
             'warehouse_id' => (int) $series->warehouse_id,
             'warehouse_name' => $warehouse?->name,
             'warehouse_code' => $warehouse?->code,
+            'cash_register_id' => $register?->id,
+            'cash_register_name' => $register?->name,
+            'cash_register_code' => $register?->code,
             'document_type' => $series->document_type,
             'label' => self::TYPES[$series->document_type][0],
             'prefix' => $series->prefix,

@@ -151,6 +151,7 @@ Module flags (`config/features.php`, middleware `feature:<name>` → 404, data d
 | `/api/v1/reports/delivery-destinations` | `reports-access` |
 | `/api/v1/settings/{target,store,printer,loyalty}` | `store-settings-access` (read), `store-settings-update` (write; per-seller monthly targets + progress, legacy global target still accepted; printer accepts `outlet_id`/`caja`/`ticket_format` — receipt format 58/80mm per branch/register, editor in Settings → Printer) |
 | `/api/v1/settings/document-series` | `store-settings-access` (read), `store-settings-update` (prefix+next per branch/type; allocation is atomic inside each document, never exposed loose) |
+| `/api/v1/cash-registers` | `store-settings-access` (read), `store-settings-update` (CRUD/toggle; multiple registers per branch, paper 58/80, own sales series `TRX-{code}-`; shift open accepts `cash_register_id` web/API/POS, required when the branch has active registers, one open shift per register and per cashier; POS shift endpoint lists eligible registers) |
 | `/api/v1/rentals/{id}/ticket` | `rentals-access` (data+thermal text; POST .../ticket/network prints) |
 | `PATCH /api/v1/transactions/{id}/delivery` | `transactions-access` |
 

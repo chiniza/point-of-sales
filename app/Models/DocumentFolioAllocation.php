@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 class DocumentFolioAllocation extends Model
 {
     protected $fillable = [
-        'document_series_id', 'warehouse_id', 'document_type',
+        'document_series_id', 'warehouse_id', 'cash_register_id', 'document_type',
         'prefix', 'number', 'folio',
     ];
 

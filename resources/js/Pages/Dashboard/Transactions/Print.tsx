@@ -39,10 +39,26 @@ export default function Print({ transaction }) {
 
     const printerMode = printerSettings?.mode === "network" ? "network" : "usb";
     const localCaja = getLocalCaja();
-    const ticketFormat = resolveTicketFormat(
+    // La venta manda: perfil por nombre de su caja y papel 58/80 de esa
+    // caja por defecto; sin caja, el nombre libre de esta computadora.
+    const saleRegister = transaction?.cash_register || null;
+    const resolvedFormat = resolveTicketFormat(
         printerSettings?.ticketFormats || printerSettings?.ticketFormat,
-        localCaja
+        saleRegister?.name || localCaja
     );
+    const ticketFormat = saleRegister
+        ? {
+              ...resolvedFormat,
+              paper_size: (saleRegister.paper_size === 58
+                  ? "58mm"
+                  : "80mm") as "58mm" | "80mm",
+              chars_per_line:
+                  resolvedFormat.paper_size ===
+                  (saleRegister.paper_size === 58 ? "58mm" : "80mm")
+                      ? resolvedFormat.chars_per_line
+                      : 0,
+          }
+        : resolvedFormat;
 
     useEffect(() => {
         setPrinterMode(printerMode);

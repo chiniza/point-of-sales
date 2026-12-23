@@ -47,7 +47,7 @@ Todo el sistema guarda montos como enteros (pesos sin centavos:
   `PricingService`: etiquetas `Rp` → `$`.
 - `format.test.ts` actualizado a es-MX/MXN.
 
-## Pagos indonesios y WhatsApp: apagados por defecto
+## Pagos indonesios apagados; WhatsApp por sucursal encendido
 
 No se borró código; nacen desactivados y el POS funciona sin ellos
 (efectivo, tarjeta, transferencia, fiado):
@@ -59,9 +59,15 @@ No se borró código; nacen desactivados y el POS funciona sin ellos
   aparece. En el compose las llaves van vacías
   (`MIDTRANS_SERVER_KEY`, `XENDIT_SECRET_KEY`, `XENDIT_CALLBACK_TOKEN`).
   Solo se activan si alguien los enciende en Ajustes > Pagos con llaves.
-- **WhatsApp**: `wa_enabled` nace en `false`, sin `wa_service_url`; el
-  servicio Node `whatsapp-service/` no se incluye en el compose y
-  `WA_SERVICE_URL`/`WA_SERVICE_TOKEN` van vacíos.
+- **WhatsApp**: el servicio Node `whatsapp-service/` sí va en el compose
+  de Dokploy como servicio interno `whatsapp` (sin puerto publicado,
+  volumen `whatsapp-sessions`); la app usa `WA_SERVICE_URL=http://whatsapp:3001`
+  y el mismo `WA_SERVICE_TOKEN` que el servicio (definirlo en Dokploy >
+  Environment; default placeholder compartido). `wa_enabled` nace en
+  `false` por sucursal: se activa y se vincula el QR de cada sucursal en
+  Configuración > WhatsApp. Al arrancar, el servicio reconecta solo las
+  sesiones ya vinculadas. Cada sesión conectada es un Chromium
+  (~300-600 MB de RAM por sucursal).
 
 ## Despliegue en Dokploy sin dominio
 

@@ -8,6 +8,7 @@ use App\Http\Requests\CashierShift\ConfirmPasswordForForceCloseRequest;
 use App\Http\Requests\CashierShift\StoreCashierShiftRequest;
 use App\Http\Requests\CashierShift\StoreCashMovementRequest;
 use App\Models\CashierShift;
+use App\Models\CashRegister;
 use App\Models\Warehouse;
 use App\Queries\CashierShifts\CashierShiftQuery;
 use App\Services\AuditLogService;
@@ -45,6 +46,8 @@ class CashierShiftController extends Controller
         $cashiers = $this->cashierShiftQuery->visibleCashiers($request->user());
 
         $warehouses = $this->outletAccessService->salesWarehousesFor($request->user());
+        $cashRegisters = app(\App\Services\CashRegisterService::class)
+            ->availableForWarehouses($warehouses->pluck('id'));
 
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/CashierShifts/Index'), [
             'shifts' => $shifts,
@@ -52,6 +55,7 @@ class CashierShiftController extends Controller
             'cashiers' => $cashiers,
             'activeShift' => $activeShift ? $this->cashierShiftQuery->transform($activeShift) : null,
             'warehouses' => $warehouses,
+            'cashRegisters' => $cashRegisters,
             'canForceClose' => $request->user()->isSuperAdmin() || $request->user()->can('cashier-shifts-force-close'),
         ]);
     }
@@ -70,7 +74,9 @@ class CashierShiftController extends Controller
     {
         $warehouse = $request->validated('warehouse_id')
             ? Warehouse::find($request->validated('warehouse_id'))
-            : $this->outletAccessService->salesWarehousesFor($request->user())->first();
+            : ($request->validated('cash_register_id')
+                ? CashRegister::find($request->validated('cash_register_id'))?->warehouse
+                : $this->outletAccessService->salesWarehousesFor($request->user())->first());
 
         abort_unless($this->outletAccessService->canSellAtWarehouse($request->user(), $warehouse), 403);
 
@@ -80,6 +86,7 @@ class CashierShiftController extends Controller
             openingCash: (int) $request->validated('opening_cash'),
             notes: $request->validated('notes'),
             warehouseId: $warehouse?->id,
+            cashRegisterId: $request->validated('cash_register_id') ? (int) $request->validated('cash_register_id') : null,
         );
 
         $this->auditLogService->log(

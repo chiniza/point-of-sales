@@ -25,6 +25,13 @@ class TransactionResource extends JsonResource
                 'id' => $this->warehouse->id,
                 'name' => $this->warehouse->name,
             ]),
+            'cash_register_id' => $this->cash_register_id ? (int) $this->cash_register_id : null,
+            'cash_register' => $this->whenLoaded('cashRegister', fn () => $this->cashRegister ? [
+                'id' => $this->cashRegister->id,
+                'code' => $this->cashRegister->code,
+                'name' => $this->cashRegister->name,
+                'paper_size' => (int) $this->cashRegister->paper_size,
+            ] : null),
             'subtotal' => (float) $this->subtotal,
             'discount' => (float) $this->discount,
             'shipping_cost' => (float) $this->shipping_cost,

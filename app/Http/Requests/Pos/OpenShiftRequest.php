@@ -16,6 +16,7 @@ class OpenShiftRequest extends FormRequest
         return [
             'opening_cash' => ['required', 'numeric', 'min:0'],
             'warehouse_id' => ['nullable', 'integer', 'exists:warehouses,id'],
+            'cash_register_id' => ['nullable', 'integer', 'exists:cash_registers,id'],
             'notes' => ['nullable', 'string', 'max:255'],
         ];
     }

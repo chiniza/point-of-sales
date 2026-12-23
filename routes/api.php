@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\V1\AutofacturaController as V1AutofacturaController
 use App\Http\Controllers\Api\V1\BankAccountController as V1BankAccountController;
 use App\Http\Controllers\Api\V1\BrandController;
 use App\Http\Controllers\Api\V1\CashierShiftController as V1CashierShiftController;
+use App\Http\Controllers\Api\V1\CashRegisterController as V1CashRegisterController;
 use App\Http\Controllers\Api\V1\CategoryController;
 use App\Http\Controllers\Api\V1\CfdiInvoiceController as V1CfdiInvoiceController;
 use App\Http\Controllers\Api\V1\CommissionReportController as V1CommissionReportController;
@@ -483,6 +484,14 @@ Route::prefix('v1')->group(function () {
         // Series/folios por sucursal (prefijo + siguiente número por tipo)
         Route::get('/settings/document-series', [V1DocumentSeriesController::class, 'index'])->middleware('abilities:store-settings-access')->name('api.settings.document-series.index');
         Route::put('/settings/document-series/{warehouse}/{type}', [V1DocumentSeriesController::class, 'update'])->middleware('abilities:store-settings-update')->name('api.settings.document-series.update');
+        // Cajas por sucursal (CRUD; abilities de settings de tienda)
+        Route::get('/cash-registers', [V1CashRegisterController::class, 'index'])->middleware('abilities:store-settings-access')->name('api.cash-registers.index');
+        Route::post('/cash-registers', [V1CashRegisterController::class, 'store'])->middleware('abilities:store-settings-update')->name('api.cash-registers.store');
+        Route::get('/cash-registers/{cashRegister}', [V1CashRegisterController::class, 'show'])->middleware('abilities:store-settings-access')->name('api.cash-registers.show');
+        Route::put('/cash-registers/{cashRegister}', [V1CashRegisterController::class, 'update'])->middleware('abilities:store-settings-update')->name('api.cash-registers.update');
+        Route::patch('/cash-registers/{cashRegister}', [V1CashRegisterController::class, 'update'])->middleware('abilities:store-settings-update')->name('api.cash-registers.patch');
+        Route::patch('/cash-registers/{cashRegister}/toggle', [V1CashRegisterController::class, 'toggle'])->middleware('abilities:store-settings-update')->name('api.cash-registers.toggle');
+        Route::delete('/cash-registers/{cashRegister}', [V1CashRegisterController::class, 'destroy'])->middleware('abilities:store-settings-update')->name('api.cash-registers.destroy');
 
         // Admin: whatsapp settings
         Route::middleware('abilities:whatsapp-settings-access')->group(function () {
