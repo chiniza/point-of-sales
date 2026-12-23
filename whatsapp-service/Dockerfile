@@ -27,9 +27,9 @@ RUN apt-get update \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app
-COPY package.json package-lock.json ./
+COPY package.json package-lock.json patch-wwebjs.js ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY server.js lib.js patch-wwebjs.js ./
+COPY server.js lib.js ./
 RUN node patch-wwebjs.js
 
 # Sesiones vinculadas en volumen persistente (whatsapp-sessions en el
