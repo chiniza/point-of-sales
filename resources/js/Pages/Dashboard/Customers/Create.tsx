@@ -193,7 +193,7 @@ export default function Create() {
                             )}
                         </div>
 
-                        <Field label="Límite de crédito ($)"><input type="number" min="0" className="w-full h-11 px-3 rounded-xl border" value={data.credit_limit} onChange={(e) => setData("credit_limit", e.target.value)} placeholder="Vacío = sin crédito" /></Field>
+                        <Field label="Límite de crédito ($)"><Input type="number" min="0" className="h-11 rounded-xl" value={data.credit_limit} onChange={(e) => setData("credit_limit", e.target.value)} placeholder="Vacío = sin crédito" /></Field>
                         {priceLists.length > 0 && (
                         <Field label="Lista de precios" error={errors.price_list_id}>
                             <Select

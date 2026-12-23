@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Input } from '@/Themes/Modern/Components/UI/Field';
 import { Head, Link, router, usePage, useForm } from '@inertiajs/react';
 import Swal from 'sweetalert2';
 import { useTranslation } from 'react-i18next';
@@ -212,7 +213,7 @@ export default function Index() {
                         Magic link (un solo uso, caduca en 15 minutos). Cópialo ahora, no se vuelve a mostrar:
                     </p>
                     <div className="flex gap-2">
-                        <input readOnly value={flash.magicLoginUrl} onFocus={(e) => e.target.select()} className="flex-1 rounded border border-[var(--m-border)] bg-white px-3 py-2 text-sm" />
+                        <Input readOnly value={flash.magicLoginUrl} onFocus={(e) => e.target.select()} className="flex-1 rounded border border-[var(--m-border)] bg-white px-3 py-2 text-sm" />
                         <Button onClick={() => navigator.clipboard?.writeText(flash.magicLoginUrl)}>Copiar</Button>
                     </div>
                 </div>

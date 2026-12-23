@@ -1,6 +1,6 @@
 import DashboardLayout from '@/Themes/Modern/Layouts/DashboardLayout';
 import { Head, router } from '@inertiajs/react';
-import { Field } from '@/Themes/Modern/Components/UI/Field';
+import { Field, Input } from '@/Themes/Modern/Components/UI/Field';
 import DateInput from '@/Themes/Modern/Components/UI/DateInput';
 import Select from '@/Themes/Modern/Components/UI/Select';
 import Table from '@/Themes/Modern/Components/UI/Table';
@@ -71,7 +71,7 @@ export default function Index({ stockMutations, products, warehouses = [], filte
                 </div>
             </Card>
 
-            <div className="mb-4 overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><h2 className="mb-2 font-semibold">Existencias por almacén</h2><p className="mb-3 text-sm opacity-70">Total = suma derivada de almacenes visibles. Busca sin acentos, marca, EAN pieza/caja o SKU.</p><input aria-label="Buscar existencias" defaultValue={search} placeholder="collarin, Megalabs, EAN caja…" className="mb-3 h-11 w-full rounded border px-3" onKeyDown={(e)=>{if(e.key==="Enter")router.get(route("stock-mutations.index"),{...filters,search:e.currentTarget.value},{preserveState:true,replace:true});}}/><table className="min-w-full text-sm"><thead><tr><th className="text-left">Producto</th>{warehouses.map(w=><th key={w.id}>{w.code} — {w.name}</th>)}<th>Total derivado</th></tr></thead><tbody>{(existencias?.data??[]).map(p=><tr key={p.id}><td>{p.title}<div className="text-xs opacity-60">{p.brand} · {p.sku} · {p.barcode}</div></td>{warehouses.map(w=><td key={w.id} className="text-center">{p.by_warehouse?.[w.id]??0}</td>)}<td className="text-center font-semibold">{p.total}</td></tr>)}</tbody></table>{!(existencias?.data?.length)&&<p className="py-4 text-sm">Sin resultados para esa búsqueda.</p>}</div>
+            <div className="mb-4 overflow-x-auto rounded-xl border border-slate-200 bg-white p-4 dark:border-slate-800 dark:bg-slate-900"><h2 className="mb-2 font-semibold">Existencias por almacén</h2><p className="mb-3 text-sm opacity-70">Total = suma derivada de almacenes visibles. Busca sin acentos, marca, EAN pieza/caja o SKU.</p><Input aria-label="Buscar existencias" defaultValue={search} placeholder="collarin, Megalabs, EAN caja…" className="mb-3 h-11 w-full rounded border px-3" onKeyDown={(e)=>{if(e.key==="Enter")router.get(route("stock-mutations.index"),{...filters,search:e.currentTarget.value},{preserveState:true,replace:true});}}/><Table className="min-w-full text-sm"><Table.Thead><Table.Tr><Table.Th className="text-left">Producto</Table.Th>{warehouses.map(w=><Table.Th key={w.id}>{w.code} — {w.name}</Table.Th>)}<Table.Th>Total derivado</Table.Th></Table.Tr></Table.Thead><Table.Tbody>{(existencias?.data??[]).map(p=><Table.Tr key={p.id}><Table.Td>{p.title}<div className="text-xs opacity-60">{p.brand} · {p.sku} · {p.barcode}</div></Table.Td>{warehouses.map(w=><Table.Td key={w.id} className="text-center">{p.by_warehouse?.[w.id]??0}</Table.Td>)}<Table.Td className="text-center font-semibold">{p.total}</Table.Td></Table.Tr>)}</Table.Tbody></Table>{!(existencias?.data?.length)&&<p className="py-4 text-sm">Sin resultados para esa búsqueda.</p>}</div>
 <Card title={t('stockMutations.historyTitle')} bodyClassName="!p-0">
                 <Table>
                     <Table.Thead>

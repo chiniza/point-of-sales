@@ -1,4 +1,6 @@
 import { useTranslation, Trans } from "react-i18next";
+import Table from "@/Components/UI/Table";
+import PageHeader from "@/Components/UI/PageHeader";
 import PublicLayout from "@/Layouts/PublicLayout";
 import PublicSeo from "@/Components/Public/PublicSeo";
 import {
@@ -34,9 +36,7 @@ export default function Contributing() {
                         <IconHeart size={16} />
                         {t("pages.contribute.badge")}
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white">
-                        {t("pages.contribute.title")}
-                    </h1>
+                    <PageHeader variant="hero" title={t("pages.contribute.title")} />
                     <p className="mt-5 text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
                         {t("pages.contribute.desc")}
                     </p>
@@ -51,30 +51,30 @@ export default function Contributing() {
                         {t("pages.contribute.gitTitle")}
                     </h2>
                     <div className="overflow-x-auto rounded-xl border border-slate-200 dark:border-slate-700">
-                        <table className="w-full text-sm">
-                            <thead>
-                                <tr className="bg-slate-50 dark:bg-slate-800/60 text-left">
-                                    <th className="px-5 py-3 font-semibold text-slate-700 dark:text-slate-300">
+                        <Table className="w-full text-sm">
+                            <Table.Thead>
+                                <Table.Tr className="bg-slate-50 dark:bg-slate-800/60 text-left">
+                                    <Table.Th className="px-5 py-3 font-semibold text-slate-700 dark:text-slate-300">
                                         {t("pages.contribute.tableBranch")}
-                                    </th>
-                                    <th className="px-5 py-3 font-semibold text-slate-700 dark:text-slate-300">
+                                    </Table.Th>
+                                    <Table.Th className="px-5 py-3 font-semibold text-slate-700 dark:text-slate-300">
                                         {t("pages.contribute.tablePurpose")}
-                                    </th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                                    </Table.Th>
+                                </Table.Tr>
+                            </Table.Thead>
+                            <Table.Tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                                 {gitRows.map((row, idx) => (
-                                    <tr key={BRANCHES[idx]}>
-                                        <td className={`px-5 py-3 font-mono ${codeClass}`}>
+                                    <Table.Tr key={BRANCHES[idx]}>
+                                        <Table.Td className={`px-5 py-3 font-mono ${codeClass}`}>
                                             {BRANCHES[idx]}
-                                        </td>
-                                        <td className="px-5 py-3 text-slate-600 dark:text-slate-400">
+                                        </Table.Td>
+                                        <Table.Td className="px-5 py-3 text-slate-600 dark:text-slate-400">
                                             {row.desc}
-                                        </td>
-                                    </tr>
+                                        </Table.Td>
+                                    </Table.Tr>
                                 ))}
-                            </tbody>
-                        </table>
+                            </Table.Tbody>
+                        </Table>
                     </div>
 
                     <div className="mt-6 rounded-xl bg-slate-100 dark:bg-slate-800/60 px-5 py-4 text-sm font-mono text-slate-600 dark:text-slate-300 text-center">
@@ -161,7 +161,7 @@ export default function Contributing() {
             {/* CTA */}
             <section className="pb-20 px-6">
                 <div className="max-w-3xl mx-auto">
-                    <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-3xl p-10 text-center text-white">
+                    <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-2xl p-10 text-center text-white">
                         <h2 className="text-2xl md:text-3xl font-bold mb-3">
                             {t("pages.contribute.ctaTitle")}
                         </h2>

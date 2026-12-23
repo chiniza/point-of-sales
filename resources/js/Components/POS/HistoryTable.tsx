@@ -1,3 +1,5 @@
+import { useState } from "react";
+import PromptDialog from "@/Components/UI/PromptDialog";
 import { Link, router } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import Badge from "@/Components/UI/Badge";
@@ -21,6 +23,9 @@ export default function HistoryTable({
     onConfirmPayment,
 }) {
     const { t } = useTranslation();
+    // Datos de envío sin prompt nativo: dos pasos (paquetería -> guía),
+    // cancelar en cualquiera no guarda nada, igual que antes.
+    const [deliveryEdit, setDeliveryEdit] = useState(null);
     return (
         <Table.Card title={t("transactions.historyTitle")} className="hidden sm:block">
             <Table>
@@ -112,7 +117,7 @@ export default function HistoryTable({
                                                 </span>
                                             )
                                         ) : null}
-                                        <button
+                                        <Button variant="ghost" size="none"
                                             type="button"
                                             onClick={() =>
                                                 router.post(route("transactions.whatsapp", transaction.id), {}, { preserveScroll: true })
@@ -122,7 +127,7 @@ export default function HistoryTable({
                                             title={t("transactions.shareWhatsapp")}
                                         >
                                             <IconBrandWhatsapp size={18} />
-                                        </button>
+                                        </Button>
                                         {canCreateCrmCampaign && (
                                             <Link
                                                 href={route(
@@ -139,17 +144,11 @@ export default function HistoryTable({
                                             </Link>
                                         )}
                                         {transaction.order_type === "delivery" && (
-                                            <button type="button" title={t("receipt.deliveryData")} aria-label={t("receipt.deliveryData")}
+                                            <Button variant="ghost" size="none" type="button" title={t("receipt.deliveryData")} aria-label={t("receipt.deliveryData")}
                                                 className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-500 hover:bg-primary-50 hover:text-primary-600"
-                                                onClick={() => {
-                                                    const courier = window.prompt(t("transactions.carrierOptional"), transaction.courier || "");
-                                                    if (courier === null) return;
-                                                    const tracking = window.prompt(t("transactions.trackingOptional"), transaction.tracking_number || "");
-                                                    if (tracking === null) return;
-                                                    router.patch(route("transactions.delivery.update", transaction.id), { courier, tracking_number: tracking }, { preserveScroll: true });
-                                                }}>
+                                                onClick={() => setDeliveryEdit({ transaction, step: "courier", courier: transaction.courier || "" })}>
                                                 <IconTruck size={18} />
-                                            </button>
+                                            </Button>
                                         )}
                                         <Link
                                             href={route(
@@ -171,6 +170,25 @@ export default function HistoryTable({
                     )}
                 </Table.Tbody>
             </Table>
+            <PromptDialog
+                open={deliveryEdit?.step === "courier"}
+                onClose={() => setDeliveryEdit(null)}
+                title={t("receipt.deliveryData")}
+                label={t("transactions.carrierOptional")}
+                defaultValue={deliveryEdit?.courier || ""}
+                onSubmit={(courier) => setDeliveryEdit((edit) => ({ ...edit, step: "tracking", courier }))}
+            />
+            <PromptDialog
+                open={deliveryEdit?.step === "tracking"}
+                onClose={() => setDeliveryEdit(null)}
+                title={t("receipt.deliveryData")}
+                label={t("transactions.trackingOptional")}
+                defaultValue={deliveryEdit?.transaction?.tracking_number || ""}
+                onSubmit={(tracking) => {
+                    router.patch(route("transactions.delivery.update", deliveryEdit.transaction.id), { courier: deliveryEdit.courier, tracking_number: tracking }, { preserveScroll: true });
+                    setDeliveryEdit(null);
+                }}
+            />
         </Table.Card>
     );
 }

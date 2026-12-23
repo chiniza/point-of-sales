@@ -1,4 +1,5 @@
 import DashboardLayout from "@/Layouts/DashboardLayout";
+import Input from "@/Components/UI/Input";
 import { useState } from "react";
 import { Head, useForm, usePage, Link, router } from "@inertiajs/react";
 import type { UserEntity, Paginated } from "@/Types";
@@ -239,7 +240,7 @@ export default function Index() {
                         Magic link (un solo uso, caduca en 15 minutos). Cópialo ahora, no se vuelve a mostrar:
                     </p>
                     <div className="flex gap-2">
-                        <input readOnly value={flash.magicLoginUrl} onFocus={(e) => e.target.select()} className="flex-1 rounded border border-primary-200 bg-white px-3 py-2 text-sm dark:bg-slate-900" />
+                        <Input readOnly value={flash.magicLoginUrl} onFocus={(e) => e.target.select()} className="flex-1 rounded border border-primary-200 bg-white px-3 py-2 text-sm dark:bg-slate-900" />
                         <Button onClick={() => navigator.clipboard?.writeText(flash.magicLoginUrl)}>Copiar</Button>
                     </div>
                 </div>

@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import Button from "@/Components/UI/Button";
 import { Menu, Transition } from "@headlessui/react";
 import { useTranslation } from "react-i18next";
 import { IconCheck, IconLanguage, IconMoon, IconSun } from "@tabler/icons-react";
@@ -34,7 +35,7 @@ export function ThemeToggle() {
     const label = darkMode ? t("nav.themeToLight") : t("nav.themeToDark");
 
     return (
-        <button
+        <Button variant="ghost" size="none"
             type="button"
             onClick={themeSwitcher}
             aria-label={label}
@@ -46,7 +47,7 @@ export function ThemeToggle() {
             ) : (
                 <IconMoon size={20} strokeWidth={1.5} />
             )}
-        </button>
+        </Button>
     );
 }
 
@@ -82,7 +83,7 @@ export function LanguageMenu() {
                     {LANGUAGES.map((lang) => (
                         <Menu.Item key={lang.code} as={Fragment}>
                             {({ active }) => (
-                                <button
+                                <Button variant="ghost" size="none"
                                     type="button"
                                     onClick={() => applyLanguage(lang.code)}
                                     className={`w-full flex items-center justify-between gap-3 px-3 py-2 text-sm rounded-lg transition-colors ${
@@ -97,7 +98,7 @@ export function LanguageMenu() {
                                     {current.code === lang.code && (
                                         <IconCheck size={14} strokeWidth={2} />
                                     )}
-                                </button>
+                                </Button>
                             )}
                         </Menu.Item>
                     ))}

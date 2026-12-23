@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import Checkbox from "@/Themes/Modern/Components/UI/Checkbox";
 import { useTranslation } from 'react-i18next';
 import { Head, useForm, usePage } from '@inertiajs/react';
 import DashboardLayout from '@/Themes/Modern/Layouts/DashboardLayout';
@@ -185,7 +186,7 @@ export default function Payment({
                         <p className="mt-2 text-xs text-[var(--m-muted)]">{t('settings.payment.accessTokenHint')}</p>
                         {setting?.mercado_pago_access_token_configured && (
                             <label className="mt-3 flex items-center gap-2 text-sm text-[var(--m-text)]">
-                                <input type="checkbox" checked={data.mercado_pago_clear_access_token} disabled={dis}
+                                <Checkbox checked={data.mercado_pago_clear_access_token} disabled={dis}
                                     onChange={(event) => setData('mercado_pago_clear_access_token', event.target.checked)} />
                                 {t('settings.payment.clearAccessToken')}
                             </label>

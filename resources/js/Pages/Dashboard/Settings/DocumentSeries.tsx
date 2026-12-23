@@ -1,4 +1,5 @@
 import { useState } from "react";
+import Table from "@/Components/UI/Table";
 import { Head, router } from "@inertiajs/react";
 import toast from "react-hot-toast";
 import DashboardLayout from "@/Layouts/DashboardLayout";
@@ -80,58 +81,58 @@ export default function DocumentSeries({ warehouses = [], series = [] }: any) {
             </div>
 
             <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
-                <table className="w-full text-sm">
-                    <thead>
-                        <tr className="text-left text-slate-500 border-b">
-                            <th className="p-3">Documento</th>
-                            <th>Prefijo</th>
-                            <th>Siguiente número</th>
-                            <th>Último usado</th>
-                            <th>Siguiente folio</th>
-                            <th></th>
-                        </tr>
-                    </thead>
-                    <tbody>
+                <Table className="w-full text-sm">
+                    <Table.Thead>
+                        <Table.Tr className="text-left text-slate-500 border-b">
+                            <Table.Th className="p-3">Documento</Table.Th>
+                            <Table.Th>Prefijo</Table.Th>
+                            <Table.Th>Siguiente número</Table.Th>
+                            <Table.Th>Último usado</Table.Th>
+                            <Table.Th>Siguiente folio</Table.Th>
+                            <Table.Th></Table.Th>
+                        </Table.Tr>
+                    </Table.Thead>
+                    <Table.Tbody>
                         {rows.map((s) => {
                             const draft = draftFor(s);
                             const preview = `${draft.prefix}${String(Number(draft.next_number) || 0).padStart(6, "0")}`;
                             return (
-                                <tr key={keyFor(s)} className="border-b last:border-0">
-                                    <td className="p-3 font-semibold">{s.label}</td>
-                                    <td className="pr-2 py-2">
+                                <Table.Tr key={keyFor(s)} className="border-b last:border-0">
+                                    <Table.Td className="p-3 font-semibold">{s.label}</Table.Td>
+                                    <Table.Td className="pr-2 py-2">
                                         <Input
                                             value={draft.prefix}
                                             maxLength={30}
                                             onChange={(e) => setDraft(s, { prefix: e.target.value.toUpperCase() })}
                                         />
-                                    </td>
-                                    <td className="pr-2 py-2">
+                                    </Table.Td>
+                                    <Table.Td className="pr-2 py-2">
                                         <Input
                                             type="number"
                                             min="1"
                                             value={draft.next_number}
                                             onChange={(e) => setDraft(s, { next_number: e.target.value })}
                                         />
-                                    </td>
-                                    <td>{s.last_number ?? "—"}</td>
-                                    <td className="font-mono">{preview}</td>
-                                    <td className="p-3">
+                                    </Table.Td>
+                                    <Table.Td>{s.last_number ?? "—"}</Table.Td>
+                                    <Table.Td className="font-mono">{preview}</Table.Td>
+                                    <Table.Td className="p-3">
                                         <Button size="sm" disabled={saving === keyFor(s)} onClick={() => save(s)}>
                                             Guardar
                                         </Button>
-                                    </td>
-                                </tr>
+                                    </Table.Td>
+                                </Table.Tr>
                             );
                         })}
                         {rows.length === 0 && (
-                            <tr>
-                                <td colSpan={6} className="p-6 text-center text-slate-500">
+                            <Table.Tr>
+                                <Table.Td colSpan={6} className="p-6 text-center text-slate-500">
                                     Sin sucursales activas.
-                                </td>
-                            </tr>
+                                </Table.Td>
+                            </Table.Tr>
                         )}
-                    </tbody>
-                </table>
+                    </Table.Tbody>
+                </Table>
             </div>
             <p className="text-xs text-slate-500 mt-3">
                 El siguiente número debe ser mayor que el último usado con ese prefijo en la

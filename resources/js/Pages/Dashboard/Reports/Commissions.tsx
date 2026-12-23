@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Table from "@/Components/UI/Table";
+import Select from "@/Components/UI/Select";
+import Checkbox from "@/Components/UI/Checkbox";
 import { Head, router, useForm } from "@inertiajs/react";
 import DashboardLayout from "@/Layouts/DashboardLayout";
 import PageHeader from "@/Components/UI/PageHeader";
@@ -36,62 +39,62 @@ export default function Commissions({ rows, sales, sellers, periods, period, sum
             <PageHeader title={t("commissions.title")} />
             <p className="mb-4 text-sm text-gray-500">{t("commissions.note")}</p>
             <div className="mb-4 grid gap-3 md:grid-cols-3">
-                {current && <button className="rounded-xl border p-3 text-left" onClick={() => router.get(route("reports.commissions.index"), { period: current.key, seller_id: selected_seller || undefined })}>
+                {current && <Button variant="ghost" size="none" className="rounded-xl border p-3 text-left justify-start" onClick={() => router.get(route("reports.commissions.index"), { period: current.key, seller_id: selected_seller || undefined })}>
                     <div className="text-xs uppercase">{t("commissions.current")}</div><div>{current.label}</div>
-                    <div className="text-sm">{t("commissions.payDate")}: {current.pay_date}</div></button>}
-                {nextPay && <button className="rounded-xl border p-3 text-left" onClick={() => router.get(route("reports.commissions.index"), { period: nextPay.key, seller_id: selected_seller || undefined })}>
+                    <div className="text-sm">{t("commissions.payDate")}: {current.pay_date}</div></Button>}
+                {nextPay && <Button variant="ghost" size="none" className="rounded-xl border p-3 text-left justify-start" onClick={() => router.get(route("reports.commissions.index"), { period: nextPay.key, seller_id: selected_seller || undefined })}>
                     <div className="text-xs uppercase">{t("commissions.nextPayment")}</div><div>{nextPay.label}</div>
-                    <div className="text-sm">{t("commissions.payDate")}: {nextPay.pay_date}</div></button>}
+                    <div className="text-sm">{t("commissions.payDate")}: {nextPay.pay_date}</div></Button>}
                 <label className="rounded-xl border p-3">{t("commissions.previous")}
-                    <select className="mt-1 w-full" value={period.key}
+                    <Select className="mt-1 w-full" value={period.key}
                         onChange={(e) => router.get(route("reports.commissions.index"), { period: e.target.value, seller_id: selected_seller || undefined })}>
                         {periods.map((p) => <option key={p.key} value={p.key}>{p.label} · {t("commissions.payDate")} {p.pay_date}</option>)}
-                    </select></label>
+                    </Select></label>
             </div>
             <h2 className="mb-2 font-semibold">{period.label} · {t("commissions.payDate")}: {period.pay_date}</h2>
             <label className="mb-4 block max-w-xs">{t("commissions.seller")}
-                <select className="mt-1 w-full rounded-xl border p-2" value={selected_seller ?? ""}
+                <Select className="mt-1 w-full rounded-xl border p-2" value={selected_seller ?? ""}
                     onChange={(e) => router.get(route("reports.commissions.index"), { period: period.key, seller_id: e.target.value || undefined })}>
                     <option value="">{t("commissions.allSellers")}</option>
                     {sellers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select></label>
+                </Select></label>
             <div className="overflow-x-auto rounded-xl border">
-                <table className="w-full text-sm"><thead><tr className="text-left">
-                    <th className="p-3">{t("commissions.seller")}</th><th className="p-3">{t("commissions.rate")}</th>
-                    <th className="p-3">{t("commissions.salesCount")}</th><th className="p-3">{t("commissions.salesTotal")}</th>
-                    <th className="p-3">{t("commissions.returns")}</th><th className="p-3">{t("commissions.commissionable")}</th>
-                    <th className="p-3">{t("commissions.commission")}</th></tr></thead>
-                    <tbody>{rows.map((r) => <tr key={r.id} className="border-t">
-                        <td className="p-3">{r.name}</td><td className="p-3">{r.commission_rate}%</td>
-                        <td className="p-3">{r.sales_count}</td><td className="p-3">{formatCurrency(r.sales_total)}</td>
-                        <td className="p-3">{formatCurrency(r.returns_total)}</td><td className="p-3">{formatCurrency(r.commissionable)}</td>
-                        <td className="p-3 font-semibold">{formatCurrency(r.commission)}</td></tr>)}
-                        {rows.length === 0 && <tr><td className="p-3" colSpan={7}>{t("commissions.empty")}</td></tr>}
-                    </tbody>
-                    <tfoot><tr className="border-t font-semibold"><td className="p-3" colSpan={3}></td>
-                        <td className="p-3">{formatCurrency(summary.sales_total)}</td><td className="p-3"></td>
-                        <td className="p-3">{formatCurrency(summary.commissionable)}</td>
-                        <td className="p-3">{formatCurrency(summary.commission)}</td></tr></tfoot>
-                </table>
+                <Table className="w-full text-sm"><Table.Thead><Table.Tr className="text-left">
+                    <Table.Th className="p-3">{t("commissions.seller")}</Table.Th><Table.Th className="p-3">{t("commissions.rate")}</Table.Th>
+                    <Table.Th className="p-3">{t("commissions.salesCount")}</Table.Th><Table.Th className="p-3">{t("commissions.salesTotal")}</Table.Th>
+                    <Table.Th className="p-3">{t("commissions.returns")}</Table.Th><Table.Th className="p-3">{t("commissions.commissionable")}</Table.Th>
+                    <Table.Th className="p-3">{t("commissions.commission")}</Table.Th></Table.Tr></Table.Thead>
+                    <Table.Tbody>{rows.map((r) => <Table.Tr key={r.id} className="border-t">
+                        <Table.Td className="p-3">{r.name}</Table.Td><Table.Td className="p-3">{r.commission_rate}%</Table.Td>
+                        <Table.Td className="p-3">{r.sales_count}</Table.Td><Table.Td className="p-3">{formatCurrency(r.sales_total)}</Table.Td>
+                        <Table.Td className="p-3">{formatCurrency(r.returns_total)}</Table.Td><Table.Td className="p-3">{formatCurrency(r.commissionable)}</Table.Td>
+                        <Table.Td className="p-3 font-semibold">{formatCurrency(r.commission)}</Table.Td></Table.Tr>)}
+                        {rows.length === 0 && <Table.Tr><Table.Td className="p-3" colSpan={7}>{t("commissions.empty")}</Table.Td></Table.Tr>}
+                    </Table.Tbody>
+                    <tfoot><Table.Tr className="border-t font-semibold"><Table.Td className="p-3" colSpan={3}></Table.Td>
+                        <Table.Td className="p-3">{formatCurrency(summary.sales_total)}</Table.Td><Table.Td className="p-3"></Table.Td>
+                        <Table.Td className="p-3">{formatCurrency(summary.commissionable)}</Table.Td>
+                        <Table.Td className="p-3">{formatCurrency(summary.commission)}</Table.Td></Table.Tr></tfoot>
+                </Table>
             </div>
 
             <h2 className="mb-2 mt-6 font-semibold">{t("commissions.sales")}</h2>
-            <div className="overflow-x-auto rounded-xl border"><table className="w-full text-sm">
-                <tbody>{sales.map((s) => <tr key={s.id} className="border-t">
-                    <td className="p-3">{s.date} · {s.invoice}{s.price_list ? ` · ${s.price_list.name}${s.price_list.commission_rate != null ? ` ${s.price_list.commission_rate}%` : ""}` : ""}{s.commission_is_shared ? ` · ${t("commissions.shared")}` : ""}</td><td className="p-3">{formatCurrency(s.grand_total)} − IVA {formatCurrency(s.tax_total)} = {formatCurrency(s.net)}</td>
-                    <td className="p-3">{s.splits.map((x) => `${x.name ?? x.user_id} ${x.share_percent}% @ ${x.commission_rate}% = ${formatCurrency(x.commission)}`).join(" · ")}</td>
-                    <td className="p-3"><Button onClick={() => openEdit(s)}>{t("commissions.editSale")}</Button></td></tr>)}
-                </tbody></table></div>
+            <div className="overflow-x-auto rounded-xl border"><Table className="w-full text-sm">
+                <Table.Tbody>{sales.map((s) => <Table.Tr key={s.id} className="border-t">
+                    <Table.Td className="p-3">{s.date} · {s.invoice}{s.price_list ? ` · ${s.price_list.name}${s.price_list.commission_rate != null ? ` ${s.price_list.commission_rate}%` : ""}` : ""}{s.commission_is_shared ? ` · ${t("commissions.shared")}` : ""}</Table.Td><Table.Td className="p-3">{formatCurrency(s.grand_total)} − IVA {formatCurrency(s.tax_total)} = {formatCurrency(s.net)}</Table.Td>
+                    <Table.Td className="p-3">{s.splits.map((x) => `${x.name ?? x.user_id} ${x.share_percent}% @ ${x.commission_rate}% = ${formatCurrency(x.commission)}`).join(" · ")}</Table.Td>
+                    <Table.Td className="p-3"><Button onClick={() => openEdit(s)}>{t("commissions.editSale")}</Button></Table.Td></Table.Tr>)}
+                </Table.Tbody></Table></div>
 
             {editing && <div className="mt-4 space-y-2 rounded-xl border p-4">
                 <div className="font-semibold">{editing.invoice} · {t("commissions.commissionable")}: {formatCurrency(editing.net)}</div>
                 <label className="flex items-center gap-2 text-sm">
-                    <input type="checkbox" checked={isShared} onChange={(e) => { setIsShared(e.target.checked); if (!e.target.checked && splits.length > 0) setSplits([{ ...splits[0], share_percent: 100 }]); }} />
+                    <Checkbox checked={isShared} onChange={(e) => { setIsShared(e.target.checked); if (!e.target.checked && splits.length > 0) setSplits([{ ...splits[0], share_percent: 100 }]); }} />
                     {t("commissions.shared")} <span className="text-gray-500">{t("commissions.sharedHint")}</span>
                 </label>
                 {splits.map((s, i) => <div key={i} className="flex flex-wrap items-center gap-2">
-                    <select value={s.user_id} onChange={(e) => { const v = [...splits]; v[i] = { ...v[i], user_id: Number(e.target.value) }; setSplits(v); }}>
-                        {sellers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</select>
+                    <Select value={s.user_id} onChange={(e) => { const v = [...splits]; v[i] = { ...v[i], user_id: Number(e.target.value) }; setSplits(v); }}>
+                        {sellers.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}</Select>
                     <label>{t("commissions.share")} <Input type="number" className="w-24" value={s.share_percent}
                         onChange={(e: any) => { const v = [...splits]; v[i] = { ...v[i], share_percent: e.target.value }; setSplits(v); }} /></label>
                     <label>{t("commissions.rate")} <Input type="number" step="0.01" className="w-24" value={s.commission_rate}

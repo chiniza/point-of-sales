@@ -1,4 +1,7 @@
 import { useState } from "react";
+import { formatPartialDate, formatLongPartialDate } from "@/Utils/format";
+import Button from "@/Components/UI/Button";
+import PageHeader from "@/Components/UI/PageHeader";
 import { Link } from "@inertiajs/react";
 import { useTranslation } from "react-i18next";
 import PublicLayout from "@/Layouts/PublicLayout";
@@ -64,28 +67,6 @@ const DIRECTION_ICONS = [IconSparkles, IconBulb, IconRocket];
 
 const RAIL_X = "left-[7px] -translate-x-1/2";
 
-function formatDate(value, lang) {
-    const locale = lang === "en" ? "en-US" : lang === "id" ? "id-ID" : "es-MX";
-    if (/^\d{4}$/.test(value)) return value;
-    const [year, month, day] = value.split("-").map(Number);
-    const options: Intl.DateTimeFormatOptions = day
-        ? { day: "numeric", month: "short", year: "numeric" }
-        : { month: "short", year: "numeric" };
-    return new Intl.DateTimeFormat(locale, options).format(
-        new Date(year, month - 1, day || 1)
-    );
-}
-
-function formatLongDate(value, lang) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatDate(value, lang);
-    const locale = lang === "en" ? "en-US" : lang === "id" ? "id-ID" : "es-MX";
-    const [year, month, day] = value.split("-").map(Number);
-    return new Intl.DateTimeFormat(locale, {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-    }).format(new Date(year, month - 1, day));
-}
 
 function UpdatedBadge({ label, commit, fallbackDate, lang }) {
     const rawDate = commit?.date ?? fallbackDate;
@@ -111,7 +92,7 @@ function UpdatedBadge({ label, commit, fallbackDate, lang }) {
             </span>
             {label}
             <span aria-hidden="true">·</span>
-            <time dateTime={rawDate}>{formatLongDate(day, lang)}</time>
+            <time dateTime={rawDate}>{formatLongPartialDate(day, lang)}</time>
             {commit?.short && (
                 <span className="font-mono text-[11px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 dark:bg-slate-900 dark:text-slate-300">
                     {commit.short}
@@ -147,7 +128,7 @@ function ReleaseCard({ meta, tag, items, lang, labels, isLatest }) {
                     )}
                 </div>
                 <span className="text-xs text-slate-400">
-                    {formatDate(meta.date, lang)}
+                    {formatPartialDate(meta.date, lang)}
                 </span>
             </div>
             <p className="mt-1 text-sm font-semibold text-primary-600 dark:text-primary-400">
@@ -164,7 +145,7 @@ function ReleaseCard({ meta, tag, items, lang, labels, isLatest }) {
                 ))}
             </ul>
             {items.length > 3 && (
-                <button
+                <Button variant="ghost" size="none"
                     type="button"
                     onClick={() => setExpanded((value) => !value)}
                     className="mt-3 inline-flex items-center gap-1 text-xs font-semibold text-primary-600 dark:text-primary-400 hover:text-primary-700 dark:hover:text-primary-300"
@@ -174,7 +155,7 @@ function ReleaseCard({ meta, tag, items, lang, labels, isLatest }) {
                         size={13}
                         className={`transition-transform ${expanded ? "rotate-180" : ""}`}
                     />
-                </button>
+                </Button>
             )}
         </article>
     );
@@ -262,9 +243,7 @@ export default function Roadmap({ latestCommit = null }) {
                         <IconRoute size={16} />
                         {t("pages.roadmap.badge")}
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white">
-                        {t("pages.roadmap.title")}
-                    </h1>
+                    <PageHeader variant="hero" title={t("pages.roadmap.title")} />
                     <p className="mt-5 text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
                         {t("pages.roadmap.desc")}
                     </p>

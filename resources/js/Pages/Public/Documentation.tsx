@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import PageHeader from "@/Components/UI/PageHeader";
 import PublicLayout from "@/Layouts/PublicLayout";
 import PublicSeo from "@/Components/Public/PublicSeo";
 import { IconBook2, IconArrowRight, IconBrandGithub } from "@tabler/icons-react";
@@ -25,9 +26,7 @@ export default function Documentation() {
                         <IconBook2 size={16} />
                         {t("pages.docs.badge")}
                     </div>
-                    <h1 className="text-4xl md:text-5xl font-extrabold text-slate-900 dark:text-white">
-                        {t("pages.docs.title")}
-                    </h1>
+                    <PageHeader variant="hero" title={t("pages.docs.title")} />
                     <p className="mt-5 text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
                         {t("pages.docs.desc")}
                     </p>

@@ -182,3 +182,28 @@ export function formatTime(
         )
     ).format(date);
 }
+
+// Fechas parciales de releases/roadmap: "2026", "2026-08" o fecha completa.
+// Vive aquí (utilidad compartida) para no definir formateadores locales en páginas.
+export function formatPartialDate(value, lang) {
+    const locale = lang === "en" ? "en-US" : lang === "id" ? "id-ID" : "es-MX";
+    if (/^\d{4}$/.test(value)) return value;
+    const [year, month, day] = String(value).split("-").map(Number);
+    const options: Intl.DateTimeFormatOptions = day
+        ? { day: "numeric", month: "short", year: "numeric" }
+        : { month: "short", year: "numeric" };
+    return new Intl.DateTimeFormat(locale, options).format(
+        new Date(year, month - 1, day || 1)
+    );
+}
+
+export function formatLongPartialDate(value, lang) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return formatPartialDate(value, lang);
+    const locale = lang === "en" ? "en-US" : lang === "id" ? "id-ID" : "es-MX";
+    const [year, month, day] = String(value).split("-").map(Number);
+    return new Intl.DateTimeFormat(locale, {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+    }).format(new Date(year, month - 1, day));
+}

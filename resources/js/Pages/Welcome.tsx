@@ -1,4 +1,5 @@
 import { Link } from "@inertiajs/react";
+import PageHeader from "@/Components/UI/PageHeader";
 import { useTranslation } from "react-i18next";
 import PublicLayout from "@/Layouts/PublicLayout";
 import PublicSeo from "@/Components/Public/PublicSeo";
@@ -118,12 +119,7 @@ export default function Welcome() {
                             {t("hero.badge")}
                         </div>
 
-                        <h1 className="text-5xl md:text-6xl font-extrabold text-slate-900 dark:text-white leading-tight">
-                            {t("hero.title")}
-                            <span className="block mt-2 bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">
-                                {t("hero.titleAccent")}
-                            </span>
-                        </h1>
+                        <PageHeader variant="hero" titleClassName="text-5xl md:text-6xl leading-tight" title={<>{t("hero.title")}<span className="block mt-2 bg-gradient-to-r from-primary-500 to-primary-600 bg-clip-text text-transparent">{t("hero.titleAccent")}</span></>} />
 
                         <p className="mt-6 text-lg text-slate-600 dark:text-slate-400 max-w-2xl mx-auto">
                             {t("hero.desc")}
@@ -514,7 +510,7 @@ export default function Welcome() {
             {/* ============ CTA ============ */}
             <section className="py-20 px-6">
                 <div className="max-w-4xl mx-auto">
-                    <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-3xl p-12 text-center text-white">
+                    <div className="bg-gradient-to-r from-primary-500 to-primary-600 rounded-2xl p-12 text-center text-white">
                         <h2 className="text-3xl md:text-4xl font-bold mb-4">
                             {t("cta.title")}
                         </h2>

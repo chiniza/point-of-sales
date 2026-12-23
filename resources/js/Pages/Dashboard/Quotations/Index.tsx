@@ -139,7 +139,7 @@ export default function Index({
             />
             <div className="space-y-4 p-4">
                 <div className="flex flex-wrap gap-2">
-                    <button
+                    <Button variant="ghost" size="none"
                         type="button"
                         onClick={() => {
                             setStatus("");
@@ -152,9 +152,9 @@ export default function Index({
                         }`}
                     >
                         {t("quotations.allStatuses")}
-                    </button>
+                    </Button>
                     {STATUSES.map((s) => (
-                        <button
+                        <Button variant="ghost" size="none"
                             key={s}
                             type="button"
                             onClick={() => {
@@ -169,7 +169,7 @@ export default function Index({
                         >
                             {t(`quotations.statuses.${s}`)}
                             <span className="ml-1.5 opacity-70">{summary[s] ?? 0}</span>
-                        </button>
+                        </Button>
                     ))}
                 </div>
 

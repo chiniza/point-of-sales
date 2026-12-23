@@ -1,4 +1,7 @@
 import { useState } from "react";
+import Table from "@/Components/UI/Table";
+import DateTimeInput from "@/Components/UI/DateTimeInput";
+import Checkbox from "@/Components/UI/Checkbox";
 import { Head, router, useForm } from "@inertiajs/react";
 import toast from "react-hot-toast";
 import { IconFileTypePdf, IconPlus, IconPrinter } from "@tabler/icons-react";
@@ -55,7 +58,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
     };
     const printCheckbox = (
         <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={printOnSave} onChange={(e) => setPrintOnSave(e.target.checked)} />
+            <Checkbox checked={printOnSave} onChange={(e) => setPrintOnSave(e.target.checked)} />
             Imprimir ticket al guardar
         </label>
     );
@@ -102,7 +105,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                             </Select>
                         </Field>
                         <Field label="Fecha de devolución" error={rentalForm.errors.due_at}>
-                            <Input type="datetime-local" value={rentalForm.data.due_at} onChange={(e) => rentalForm.setData("due_at", e.target.value)} />
+                            <DateTimeInput value={rentalForm.data.due_at} onChange={(e) => rentalForm.setData("due_at", e.target.value)} />
                         </Field>
                         <Field label="Cobro renta + depósito" error={rentalForm.errors.payment_method}>
                             <Select value={rentalForm.data.payment_method} onChange={(e) => rentalForm.setData("payment_method", e.target.value)}>
@@ -113,31 +116,31 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                     </form>
 
                     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead><tr className="text-left text-slate-500 border-b"><th className="p-3">Folio</th><th>Equipo / serie</th><th>Cliente</th><th>Salida</th><th>Vence</th><th>Renta + depósito</th><th>Estado</th><th></th></tr></thead>
-                            <tbody>
+                        <Table className="w-full text-sm">
+                            <Table.Thead><Table.Tr className="text-left text-slate-500 border-b"><Table.Th className="p-3">Folio</Table.Th><Table.Th>Equipo / serie</Table.Th><Table.Th>Cliente</Table.Th><Table.Th>Salida</Table.Th><Table.Th>Vence</Table.Th><Table.Th>Renta + depósito</Table.Th><Table.Th>Estado</Table.Th><Table.Th></Table.Th></Table.Tr></Table.Thead>
+                            <Table.Tbody>
                                 {rentals.map((r) => (
-                                    <tr key={r.id} className="border-b last:border-0">
-                                        <td className="p-3 font-semibold">{r.folio}</td>
-                                        <td>{r.unit?.product?.title}<br /><span className="text-slate-500">Serie {r.unit?.serial_number}</span></td>
-                                        <td>{r.customer?.name}<br /><span className="text-slate-500">{r.customer?.no_telp || ""}</span></td>
-                                        <td>{r.warehouse_out?.name}<br /><span className="text-slate-500">{fmt(r.starts_at)}</span></td>
-                                        <td>{fmt(r.due_at)}{r.returned_at && <><br /><span className="text-slate-500">Devuelta {fmt(r.returned_at)} en {r.warehouse_return?.name}</span></>}</td>
-                                        <td>{formatCurrency(r.rent_total)} + {formatCurrency(r.deposit_amount)} dep.
+                                    <Table.Tr key={r.id} className="border-b last:border-0">
+                                        <Table.Td className="p-3 font-semibold">{r.folio}</Table.Td>
+                                        <Table.Td>{r.unit?.product?.title}<br /><span className="text-slate-500">Serie {r.unit?.serial_number}</span></Table.Td>
+                                        <Table.Td>{r.customer?.name}<br /><span className="text-slate-500">{r.customer?.no_telp || ""}</span></Table.Td>
+                                        <Table.Td>{r.warehouse_out?.name}<br /><span className="text-slate-500">{fmt(r.starts_at)}</span></Table.Td>
+                                        <Table.Td>{fmt(r.due_at)}{r.returned_at && <><br /><span className="text-slate-500">Devuelta {fmt(r.returned_at)} en {r.warehouse_return?.name}</span></>}</Table.Td>
+                                        <Table.Td>{formatCurrency(r.rent_total)} + {formatCurrency(r.deposit_amount)} dep.
                                             {r.receivable && <><br /><span className="text-slate-500">CxC {r.receivable.invoice}: pagado {formatCurrency(r.receivable.paid)} de {formatCurrency(r.receivable.total)} ({r.receivable.status})</span></>}
                                             {r.status === "devuelta" && <><br /><span className="text-slate-500">Atraso {formatCurrency(r.late_fee)} · Daño {formatCurrency(r.damage_charge)} · Regresa {formatCurrency(r.deposit_returned || 0)}</span></>}
-                                        </td>
-                                        <td><Badge tone={TONES[r.effective_status] || "slate"}>{r.effective_status}</Badge></td>
-                                        <td className="p-3 whitespace-nowrap">
+                                        </Table.Td>
+                                        <Table.Td><Badge tone={TONES[r.effective_status] || "slate"}>{r.effective_status}</Badge></Table.Td>
+                                        <Table.Td className="p-3 whitespace-nowrap">
                                             <a className="inline-flex items-center gap-1 text-primary-600 mr-3" href={route("rentals.contract", r.id)} target="_blank" rel="noreferrer"><IconFileTypePdf size={16} /> Contrato</a>
                                             <a className="inline-flex items-center gap-1 text-primary-600 mr-3" href={ticketUrl(r.id)} target="_blank" rel="noreferrer"><IconPrinter size={16} /> Ticket</a>
                                             {r.status === "activa" && <Button size="sm" onClick={() => { setReturning(r); returnForm.setData("warehouse_return_id", r.warehouse_out_id); }}>Devolver</Button>}
-                                        </td>
-                                    </tr>
+                                        </Table.Td>
+                                    </Table.Tr>
                                 ))}
-                                {rentals.length === 0 && <tr><td colSpan={8} className="p-6 text-center text-slate-500">Sin rentas todavía.</td></tr>}
-                            </tbody>
-                        </table>
+                                {rentals.length === 0 && <Table.Tr><Table.Td colSpan={8} className="p-6 text-center text-slate-500">Sin rentas todavía.</Table.Td></Table.Tr>}
+                            </Table.Tbody>
+                        </Table>
                     </div>
 
                     {returning && (
@@ -197,27 +200,27 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                     </form>
 
                     <div className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 overflow-x-auto">
-                        <table className="w-full text-sm">
-                            <thead><tr className="text-left text-slate-500 border-b"><th className="p-3">Equipo</th><th>Serie</th><th>Sucursal</th><th>Tarifas día/sem/mes</th><th>Depósito</th><th>Estado</th><th></th></tr></thead>
-                            <tbody>
+                        <Table className="w-full text-sm">
+                            <Table.Thead><Table.Tr className="text-left text-slate-500 border-b"><Table.Th className="p-3">Equipo</Table.Th><Table.Th>Serie</Table.Th><Table.Th>Sucursal</Table.Th><Table.Th>Tarifas día/sem/mes</Table.Th><Table.Th>Depósito</Table.Th><Table.Th>Estado</Table.Th><Table.Th></Table.Th></Table.Tr></Table.Thead>
+                            <Table.Tbody>
                                 {units.map((u) => (
-                                    <tr key={u.id} className="border-b last:border-0">
-                                        <td className="p-3">{u.product?.title}</td><td>{u.serial_number}</td><td>{u.warehouse?.name}</td>
-                                        <td>{formatCurrency(u.daily_rate)} / {formatCurrency(u.weekly_rate)} / {formatCurrency(u.monthly_rate)}</td>
-                                        <td>{formatCurrency(u.deposit_amount)}</td>
-                                        <td><Badge tone={TONES[u.status] || "slate"}>{u.status}</Badge></td>
-                                        <td className="p-3">
+                                    <Table.Tr key={u.id} className="border-b last:border-0">
+                                        <Table.Td className="p-3">{u.product?.title}</Table.Td><Table.Td>{u.serial_number}</Table.Td><Table.Td>{u.warehouse?.name}</Table.Td>
+                                        <Table.Td>{formatCurrency(u.daily_rate)} / {formatCurrency(u.weekly_rate)} / {formatCurrency(u.monthly_rate)}</Table.Td>
+                                        <Table.Td>{formatCurrency(u.deposit_amount)}</Table.Td>
+                                        <Table.Td><Badge tone={TONES[u.status] || "slate"}>{u.status}</Badge></Table.Td>
+                                        <Table.Td className="p-3">
                                             {u.status !== "rentado" && (
                                                 <Select value={u.status} onChange={(e) => router.patch(route("rentals.units.update", u.id), { status: e.target.value }, { preserveScroll: true })}>
                                                     <option value="disponible">disponible</option><option value="mantenimiento">mantenimiento</option><option value="baja">baja</option>
                                                 </Select>
                                             )}
-                                        </td>
-                                    </tr>
+                                        </Table.Td>
+                                    </Table.Tr>
                                 ))}
-                                {units.length === 0 && <tr><td colSpan={7} className="p-6 text-center text-slate-500">Sin unidades. Agrega el equipo con su serie y tarifas.</td></tr>}
-                            </tbody>
-                        </table>
+                                {units.length === 0 && <Table.Tr><Table.Td colSpan={7} className="p-6 text-center text-slate-500">Sin unidades. Agrega el equipo con su serie y tarifas.</Table.Td></Table.Tr>}
+                            </Table.Tbody>
+                        </Table>
                     </div>
                 </>
             )}

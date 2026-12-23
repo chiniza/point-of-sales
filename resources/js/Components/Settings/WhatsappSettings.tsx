@@ -1,4 +1,5 @@
 import { Head, router, useForm } from "@inertiajs/react";
+import ConfirmDialog from "@/Components/UI/ConfirmDialog";
 import { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import Button from "@/Components/UI/Button";
@@ -31,6 +32,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
     const [status, setStatus] = useState(waStatus || { connected: false, phone: null, qr: null, starting: false });
     const [polling, setPolling] = useState(false);
     const [testNumber, setTestNumber] = useState("");
+    const [confirmDisconnect, setConfirmDisconnect] = useState(false);
 
     useEffect(() => {
         if (!polling && !status.starting) return;
@@ -69,7 +71,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
     };
 
     const handleDisconnect = async () => {
-        if (!window.confirm(t("settings.whatsapp.disconnectWarning"))) return;
+        setConfirmDisconnect(false);
         try {
             await httpPost(route("settings.whatsapp.disconnect"), { outlet_id: selectedOutletId });
             setStatus({ connected: false, phone: null, qr: null, starting: false, error: null });
@@ -116,7 +118,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                     description={t("settings.whatsapp.description")}
                 />
 
-                <div className="flex gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-200 max-w-3xl">
+                <div className="flex gap-3 rounded-xl border border-warning-300 bg-warning-50 p-4 text-sm text-warning-900 dark:border-warning-800 dark:bg-warning-950/40 dark:text-warning-200 max-w-3xl">
                     <IconAlertTriangle size={20} className="shrink-0 mt-0.5" />
                     <p>{t("settings.whatsapp.unofficialWarning")}</p>
                 </div>
@@ -131,13 +133,13 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                                 const wa = outlet.whatsapp || {};
                                 const selected = outlet.id === selectedOutletId;
                                 return (
-                                    <button
+                                    <Button variant="ghost" size="none"
                                         key={outlet.id}
                                         type="button"
                                         onClick={() =>
                                             router.get(route("settings.whatsapp"), { outlet_id: outlet.id }, { preserveScroll: true })
                                         }
-                                        className={`text-left rounded-xl border p-4 transition ${
+                                        className={`h-auto w-full flex-col items-stretch justify-start text-left rounded-xl border p-4 transition ${
                                             selected
                                                 ? "border-primary-500 ring-2 ring-primary-200 dark:ring-primary-900 bg-white dark:bg-slate-900"
                                                 : "border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 hover:border-slate-300"
@@ -164,7 +166,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                                         <span className="mt-1 block text-xs text-slate-500">
                                             {wa.phone || outlet.phone || "—"} · {t("settings.whatsapp.sessionLabel")}: {wa.session_id || `outlet-${outlet.id}`}
                                         </span>
-                                    </button>
+                                    </Button>
                                 );
                             })}
                         </div>
@@ -195,7 +197,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                     </div>
 
                     {!status.connected && status.error && (
-                        <div className="mb-4 flex gap-2 rounded-lg border border-red-300 bg-red-50 p-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
+                        <div className="mb-4 flex gap-2 rounded-lg border border-danger-300 bg-danger-50 p-3 text-sm text-danger-800 dark:border-danger-800 dark:bg-danger-950/40 dark:text-danger-200">
                             <IconAlertTriangle size={18} className="shrink-0 mt-0.5" />
                             <p>
                                 <span className="font-semibold">{t("settings.whatsapp.gatewayError")}: </span>
@@ -205,7 +207,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                     )}
 
                     {phoneMismatch && (
-                        <p className="mb-4 text-sm text-amber-700 dark:text-amber-300">
+                        <p className="mb-4 text-sm text-warning-700 dark:text-warning-300">
                             {t("settings.whatsapp.connectedPhoneMismatch", {
                                 connected: status.phone,
                                 configured: data.wa_phone,
@@ -227,7 +229,7 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                         </Button>
                     )}
                     {status.connected && (
-                        <Button variant="danger" onClick={handleDisconnect} disabled={processing}>
+                        <Button variant="danger" onClick={() => setConfirmDisconnect(true)} disabled={processing}>
                             <IconPlugConnectedX size={18} />
                             {t("settings.whatsapp.disconnectConnection")}
                         </Button>
@@ -318,6 +320,13 @@ export default function WhatsappSettings({ outlets = [], selectedOutletId = null
                     </div>
                 )}
             </div>
+            <ConfirmDialog
+                open={confirmDisconnect}
+                onClose={() => setConfirmDisconnect(false)}
+                onConfirm={handleDisconnect}
+                description={t("settings.whatsapp.disconnectWarning")}
+                confirmLabel={t("settings.whatsapp.disconnectConnection")}
+            />
         </>
     );
 }
