@@ -129,7 +129,7 @@ class RentalService
                 $amount = round((float) $receivable->total, 2);
                 if ($amount > 0) {
                     $pending = $this->collect($receivable, $amount, $method, $userId, $unit->warehouse_id,
-                        'Cobro al entregar renta '.($rental->folio ?? '#'.$rental->id).' (renta + depósito).');
+                        'Cobro al entregar renta '.($rental->folio ?? '#'.$rental->id).' (renta + depósito).', $data['bank_account_id'] ?? null);
                     $rental->payment_pending = $pending;
                     $rental->payment_method = $method;
                 }
@@ -206,11 +206,11 @@ class RentalService
                     $balance = round((float) $receivable->total - $paid, 2);
                     if ($balance > 0) {
                         $rental->payment_pending = $this->collect($receivable, $balance, $method, $userId, $warehouseReturnId,
-                            'Cobro al devolver renta '.($rental->folio ?? '#'.$rental->id).' (mora/daño).');
+                            'Cobro al devolver renta '.($rental->folio ?? '#'.$rental->id).' (mora/daño).', $data['bank_account_id'] ?? null);
                         $rental->settlement_amount = $balance;
                     } elseif ($balance < 0) {
                         $this->refund($receivable, -$balance, $method, $userId, $warehouseReturnId,
-                            'Devolución de depósito renta '.($rental->folio ?? '#'.$rental->id).'.');
+                            'Devolución de depósito renta '.($rental->folio ?? '#'.$rental->id).'.', $data['bank_account_id'] ?? null);
                         $rental->settlement_amount = $balance;
                         $this->syncReceivable($rental->fresh(), (float) $receivable->total,
                             'Depósito regresado al cliente por '.strtoupper($method).'.');
@@ -365,7 +365,7 @@ class RentalService
      * al turno abierto del cajero en esa sucursal. Devuelve true si el
      * pago quedó pendiente de aprobación.
      */
-    private function collect(Receivable $receivable, float $amount, string $method, int $userId, int $warehouseId, string $note): bool
+    private function collect(Receivable $receivable, float $amount, string $method, int $userId, int $warehouseId, string $note, ?int $bankAccountId=null): bool
     {
         $shift = $method === 'cash' ? $this->requireShift($userId, $warehouseId) : null;
 
@@ -375,7 +375,7 @@ class RentalService
                 'amount' => $amount,
                 'method' => $method,
                 'paid_at' => now()->toDateString(),
-                'note' => $note,
+                'note' => $note,'bank_account_id'=>$bankAccountId,
             ]),
             User::findOrFail($userId),
             null,
@@ -391,15 +391,15 @@ class RentalService
     }
 
     /** Regresa dinero al cliente: pago negativo aplicado + salida de caja si es efectivo. */
-    private function refund(Receivable $receivable, float $amount, string $method, int $userId, int $warehouseId, string $note): void
+    private function refund(Receivable $receivable, float $amount, string $method, int $userId, int $warehouseId, string $note, ?int $bankAccountId=null): void
     {
         $shift = $method === 'cash' ? $this->requireShift($userId, $warehouseId) : null;
-
+        app(PaymentMethodPolicy::class)->assertAvailable(\App\Models\Warehouse::find($warehouseId)?->outlet,$method,'collect',$bankAccountId);
         ReceivablePayment::create([
             'receivable_id' => $receivable->id,
             'paid_at' => now()->toDateString(),
             'amount' => -round($amount, 2),
-            'method' => $method,
+            'method' => $method,'bank_account_id'=>$bankAccountId,
             'user_id' => $userId,
             'note' => $note,
             'approval_status' => PaymentApprovalStatus::Approved->value,

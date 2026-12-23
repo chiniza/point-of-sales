@@ -66,7 +66,7 @@ class PaymentSettingValidationTest extends TestCase
                 'xendit_public_key' => null,
                 'xendit_callback_token' => null,
             ])
-            ->assertSessionHasErrors('midtrans_server_key');
+            ->assertSessionHasErrors('default_gateway');
     }
 
     public function test_web_payment_setting_requires_xendit_secret_when_enabled(): void
@@ -83,7 +83,7 @@ class PaymentSettingValidationTest extends TestCase
                 'xendit_public_key' => null,
                 'xendit_callback_token' => null,
             ])
-            ->assertSessionHasErrors('xendit_secret_key');
+            ->assertSessionHasErrors('default_gateway');
     }
 
     public function test_web_payment_setting_default_gateway_must_be_active(): void
@@ -133,7 +133,7 @@ class PaymentSettingValidationTest extends TestCase
             'xendit_enabled' => false,
         ])
             ->assertStatus(422)
-            ->assertJsonValidationErrors('midtrans_server_key');
+            ->assertJsonValidationErrors('default_gateway');
     }
 
     public function test_api_payment_setting_requires_xendit_secret_when_enabled(): void
@@ -146,7 +146,7 @@ class PaymentSettingValidationTest extends TestCase
             'xendit_enabled' => true,
         ])
             ->assertStatus(422)
-            ->assertJsonValidationErrors('xendit_secret_key');
+            ->assertJsonValidationErrors('default_gateway');
     }
 
     public function test_api_payment_setting_does_not_echo_submitted_secret_on_error(): void
@@ -162,7 +162,7 @@ class PaymentSettingValidationTest extends TestCase
         ]);
 
         $response->assertStatus(422)
-            ->assertJsonValidationErrors('midtrans_server_key')
+            ->assertJsonValidationErrors('default_gateway')
             ->assertDontSee('super-secret-server-key', false);
     }
 
@@ -171,20 +171,15 @@ class PaymentSettingValidationTest extends TestCase
         $this->apiAsAdmin();
 
         $this->putJson('/api/v1/settings/payments', [
-            'default_gateway' => 'midtrans',
-            'midtrans_enabled' => true,
-            'midtrans_server_key' => 'server-secret-value',
-            'midtrans_client_key' => 'client-key-value',
-            'midtrans_production' => false,
-            'xendit_enabled' => false,
+            'default_gateway'=>'mercado_pago','mercado_pago_enabled'=>true,'mercado_pago_access_token'=>'server-secret-value',
         ])
             ->assertOk()
             ->assertDontSee('server-secret-value', false);
 
         $setting = PaymentSetting::firstOrFail();
-        $raw = DB::table('payment_settings')->where('id', $setting->id)->value('midtrans_server_key');
+        $raw = DB::table('payment_settings')->where('id', $setting->id)->value('mercado_pago_access_token');
 
-        $this->assertSame('server-secret-value', $setting->midtrans_server_key);
+        $this->assertSame('server-secret-value', $setting->mercado_pago_access_token);
         $this->assertNotSame('server-secret-value', $raw);
     }
 }

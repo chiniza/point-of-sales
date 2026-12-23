@@ -34,7 +34,7 @@ export default function PayableShow({ payable, bankAccounts = [] }) {
         paid_at: storeToday(),
         method: "cash",
         bank_account_id: "",
-        note: "",
+        note: "", idempotency_key: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
     });
     const canPayPayable = can("payables-pay");
 

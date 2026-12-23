@@ -139,6 +139,7 @@ class CheckoutService
                 ]);
             }
 
+            if(!$ctx->useTenders && !$ctx->isPayLater) app(PaymentMethodPolicy::class)->assertAvailable($ctx->outlet,$ctx->paymentGateway ?: 'cash','collect',$ctx->bankAccountId);
             $tenders = $ctx->useTenders
                 ? $this->tenderService->normalize($ctx->tenderInput, $grandTotal, allowEmpty: false, outlet: $ctx->outlet)
                 : [];

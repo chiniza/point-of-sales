@@ -81,16 +81,7 @@ class TransactionController extends Controller
         $activeShift = $this->cashierShiftService->getActiveShiftForUser(auth()->user()->id);
         $warehouseId = $activeShift?->warehouse_id;
 
-        // Código exacto del escáner o tecleado: EAN (barcode) o SKU.
-        // El EAN gana si el código es SKU de otro producto.
-        $code = strtolower(trim((string) $request->barcode));
-        $product = Product::where(function ($q) use ($code) {
-            $q->whereRaw('LOWER(barcode) = ?', [$code])
-                ->orWhereRaw('LOWER(sku) = ?', [$code]);
-        })
-            ->whereHas('warehouses', fn ($q) => $q->where('product_warehouse.warehouse_id', $warehouseId))
-            ->orderByRaw('CASE WHEN LOWER(barcode) = ? THEN 0 ELSE 1 END', [$code])
-            ->first();
+        $found=app(\App\Services\ProductSearchService::class)->findByCode((string)$request->barcode,$warehouseId); $product=$found[0]??null; $matchedUnit=$found[1]??null;
 
         if ($product) {
             $pivotStock = $product->warehouses()->where('warehouse_id', $warehouseId)->first()?->pivot->stock ?? 0;
@@ -99,14 +90,13 @@ class TransactionController extends Controller
                 'success' => true,
                 'data' => [
                     ...$product->toArray(),
-                    'stock' => $pivotStock,
+                    'stock' => $pivotStock,'matched_unit_id'=>$matchedUnit?->id,'matched_by'=>$found[2]??null,
                 ],
             ]);
         }
 
         return response()->json([
-            'success' => false,
-            'data' => null,
+            'success' => false,'message'=>'No se encontró un producto con ese código. Revisa el EAN/SKU o búscalo por nombre/marca.','data' => null,
         ]);
     }
 

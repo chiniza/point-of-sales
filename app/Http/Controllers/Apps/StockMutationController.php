@@ -34,7 +34,7 @@ class StockMutationController extends Controller
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/StockMutations/Index'), [
             'stockMutations' => $stockMutations,
             'products' => Product::query()->orderBy('title')->get(['id', 'title', 'barcode', 'sku']),
-            'warehouses' => $this->outletAccessService->warehousesFor($request->user()),
+            'warehouses' => $warehouses=$this->outletAccessService->warehousesFor($request->user()),'existencias'=>Product::query()->with(['brand:id,name','warehouses'=>fn($q)=>$q->whereIn('warehouses.id',$warehouses->pluck('id'))])->when($request->input('search'),fn($q,$v)=>app(\App\Services\ProductSearchService::class)->apply($q,$v))->orderBy('title')->paginate(25)->through(fn($prod)=>['id'=>$prod->id,'title'=>$prod->title,'sku'=>$prod->sku,'barcode'=>$prod->barcode,'brand'=>$prod->brand?->name,'by_warehouse'=>$warehouses->mapWithKeys(fn($w)=>[$w->id=>(int)($prod->warehouses->firstWhere('id',$w->id)?->pivot->stock??0)]),'total'=>(int)$prod->warehouses->sum(fn($w)=>(int)$w->pivot->stock),'global_legacy'=>(int)$prod->stock]),'search'=>$request->input('search',''),
             'filters' => $filters,
         ]);
     }

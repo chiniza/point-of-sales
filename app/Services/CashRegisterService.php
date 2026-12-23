@@ -173,10 +173,9 @@ class CashRegisterService
             ] : null,
             'series' => [
                 'prefix' => $series?->prefix ?? $register->defaultSeriesPrefix(),
-                'next_number' => (int) ($series?->next_number ?? 1),
+                'next_number' => $series ? $this->series->payload($series)['next_number'] : 1,
                 'last_number' => $series?->last_number !== null ? (int) $series->last_number : null,
-                'next_folio' => $series?->next_folio
-                    ?? $register->defaultSeriesPrefix().str_pad('1', DocumentSeriesService::PADDING, '0', STR_PAD_LEFT),
+                'next_folio' => $series ? $this->series->payload($series)['next_folio'] : $register->defaultSeriesPrefix().str_pad('1', DocumentSeriesService::PADDING, '0', STR_PAD_LEFT),
             ],
         ];
     }

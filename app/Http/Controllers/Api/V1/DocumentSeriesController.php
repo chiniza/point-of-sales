@@ -15,14 +15,14 @@ use Illuminate\Http\Request;
  * se expone suelta: ocurre dentro de la transacción de cada documento.
  */
 class DocumentSeriesController extends Controller
-{
+{ use \App\Http\Controllers\Concerns\ScopesWarehouses;
     use ApiResponder;
 
     public function __construct(private readonly DocumentSeriesService $series) {}
 
     public function index(Request $request): JsonResponse
     {
-        $warehouses = Warehouse::active()
+        $warehouses = Warehouse::active()->whereIn('id',$this->scopedWarehouseIds($request))
             ->when($request->integer('warehouse_id'), fn ($q, $id) => $q->where('id', $id))
             ->orderBy('sort_order')->orderBy('name')
             ->get(['id', 'code', 'name']);
@@ -34,7 +34,7 @@ class DocumentSeriesController extends Controller
     }
 
     public function update(Request $request, Warehouse $warehouse, string $type): JsonResponse
-    {
+    { $this->assertWarehouseScope($request,$warehouse->id);
         $data = $request->validate([
             'prefix' => ['present', 'nullable', 'string', 'max:30'],
             'next_number' => ['required', 'integer', 'min:1'],

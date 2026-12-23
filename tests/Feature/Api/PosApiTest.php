@@ -288,7 +288,7 @@ class PosApiTest extends TestCase
             'name' => 'Budi',
             'phone' => '08123456789',
             'no_telp' => '08123456789',
-            'address' => '',
+            'address' => '','rfc'=>'ABC010101AB1','credit_limit'=>100000,
         ]);
 
         $this->postJson('/api/v1/pos/cart', [

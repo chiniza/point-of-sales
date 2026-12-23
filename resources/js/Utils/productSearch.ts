@@ -1,41 +1,7 @@
-type SearchableProduct = {
-    title?: string | null;
-    barcode?: string | null;
-    sku?: string | null;
-};
-
-const normalize = (value?: string | null) => (value ?? "").trim().toLowerCase();
-
-/**
- * Búsqueda parcial del POS: nombre, EAN (barcode) o SKU,
- * sin distinguir mayúsculas ni espacios extremos.
- */
-export function matchesProductSearch(
-    product: SearchableProduct,
-    query: string
-): boolean {
-    const needle = normalize(query);
-    if (!needle) return true;
-
-    return [product.title, product.barcode, product.sku].some((field) =>
-        normalize(field).includes(needle)
-    );
-}
-
-/**
- * Código exacto (Enter del escáner o tecleado): EAN o SKU.
- * Si un código coincide con el EAN de un producto y el SKU de otro,
- * gana el EAN, que es lo que lee el escáner.
- */
-export function findProductByCode<T extends SearchableProduct>(
-    products: T[],
-    code: string
-): T | undefined {
-    const needle = normalize(code);
-    if (!needle) return undefined;
-
-    return (
-        products.find((product) => normalize(product.barcode) === needle) ??
-        products.find((product) => normalize(product.sku) === needle)
-    );
-}
+type Unit={barcode?:string|null;sku_suffix?:string|null;code?:string|null;name?:string|null};
+type SearchableProduct={title?:string|null;barcode?:string|null;sku?:string|null;brand?:string|null|{name?:string|null};category?:string|null|{name?:string|null};units?:Unit[]};
+const normalize=(v?:string|null)=> (v??"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim().toLowerCase().replace(/[^a-z0-9]+/g," ").trim();
+const fields=(p:SearchableProduct)=>[p.title,p.barcode,p.sku,typeof p.brand==="string"?p.brand:p.brand?.name,typeof p.category==="string"?p.category:p.category?.name,...(p.units??[]).flatMap(u=>[u.barcode,u.sku_suffix,`${p.sku??""}${u.sku_suffix??""}`,u.code,u.name])];
+export function matchesProductSearch(product:SearchableProduct,query:string):boolean{const tokens=normalize(query).split(" ").filter(Boolean);if(!tokens.length)return true;const hay=normalize(fields(product).join(" "));return tokens.every(t=>hay.includes(t));}
+export function findProductUnitByCode<T extends SearchableProduct>(products:T[],code:string){const needle=normalize(code);if(!needle)return undefined;const exact=(v?:string|null)=>normalize(v)===needle;let product=products.find(p=>exact(p.barcode));if(product)return{product,unit:undefined,matchedBy:"ean"};for(const p of products){const unit=p.units?.find(u=>exact(u.barcode));if(unit)return{product:p,unit,matchedBy:"unit_ean"};}product=products.find(p=>exact(p.sku));if(product)return{product,unit:undefined,matchedBy:"sku"};for(const p of products){const unit=p.units?.find(u=>exact(`${p.sku??""}${u.sku_suffix??""}`));if(unit)return{product:p,unit,matchedBy:"unit_sku"};}return undefined;}
+export function findProductByCode<T extends SearchableProduct>(products:T[],code:string):T|undefined{return findProductUnitByCode(products,code)?.product;}

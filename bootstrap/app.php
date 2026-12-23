@@ -77,13 +77,17 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withExceptions(function (Exceptions $exceptions) {
         $exceptions->render(function (Throwable $exception, Request $request) {
             if ($exception instanceof ValidationException) {
+                if ($request->expectsJson() || $request->is('api/*')) {
+                    $first = collect($exception->errors())->flatten()->first();
+                    return response()->json(['success'=>false,'code'=>'validation_failed','message'=>$first ?: 'Revisa los datos capturados. No se guardó ningún cambio.','errors'=>$exception->errors()], 422);
+                }
                 return null;
             }
 
             // Authenticated token lacks a required ability → 403, not 401/500.
             if ($exception instanceof MissingAbilityException) {
                 return response()->json([
-                    'message' => $exception->getMessage() ?: 'Missing required ability.',
+                    'success'=>false,'code'=>'forbidden','message' => 'Tu usuario/token no tiene permiso para esta acción. No se hizo ningún cambio.',
                 ], Response::HTTP_FORBIDDEN);
             }
 
@@ -92,7 +96,7 @@ return Application::configure(basePath: dirname(__DIR__))
             if ($exception instanceof AuthenticationException) {
                 if ($request->expectsJson() || $request->is('api/*')) {
                     return response()->json([
-                        'message' => 'Unauthenticated.',
+                        'success'=>false,'code'=>'unauthenticated','message' => 'Tu sesión expiró o no iniciaste sesión. Vuelve a entrar; no se guardó el cambio.',
                     ], Response::HTTP_UNAUTHORIZED);
                 }
 
@@ -106,13 +110,14 @@ return Application::configure(basePath: dirname(__DIR__))
             };
 
             if ($request->expectsJson()) {
-                $message = $exception instanceof UnauthorizedException
-                    ? __('Anda tidak memiliki izin untuk mengakses halaman tersebut.')
-                    : ($exception->getMessage() ?: Response::$statusTexts[$status] ?? 'Server Error');
-
-                return response()->json([
-                    'message' => $message,
-                ], $status);
+                $message = match($status) {
+                    403 => 'No tienes permiso para esta acción. No se hizo ningún cambio.',
+                    404 => 'No se encontró lo solicitado. Revisa el folio/código; no se hizo ningún cambio.',
+                    419 => 'La sesión/página expiró. Recarga e inténtalo otra vez; no se guardó el cambio.',
+                    429 => 'Demasiados intentos. Espera un momento y reintenta.',
+                    default => $status >= 500 ? 'Falló el servidor y no podemos confirmar si se guardó. Verifica el folio/saldo antes de reintentar para no duplicar.' : ($exception->getMessage() ?: 'No se pudo completar la acción.'),
+                };
+                return response()->json(['success'=>false,'code'=>'http_'.$status,'message'=>$message], $status);
             }
 
             if (! in_array($status, [
@@ -136,7 +141,7 @@ return Application::configure(basePath: dirname(__DIR__))
             return Inertia::render('Error', [
                 'status' => $status,
                 'homeUrl' => $request->user() ? route('dashboard') : url('/'),
-                'homeLabel' => $request->user() ? __('Kembali ke Dashboard') : __('Kembali ke Beranda'),
+                'homeLabel' => $request->user() ? 'Volver al panel' : 'Volver al inicio',
             ])->toResponse($request)->setStatusCode($status);
         });
     })->create();

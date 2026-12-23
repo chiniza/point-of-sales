@@ -35,7 +35,7 @@ export default function ReceivableShow({ receivable, bankAccounts = [], approval
         paid_at: storeToday(),
         method: "cash",
         bank_account_id: "",
-        note: "",
+        note: "", idempotency_key: globalThis.crypto?.randomUUID?.() ?? String(Date.now()),
     });
     const collectionNotesForm = useForm({
         collection_notes: receivable.collection_notes || "",

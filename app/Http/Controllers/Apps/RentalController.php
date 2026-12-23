@@ -83,7 +83,7 @@ class RentalController extends Controller
             'deposit_amount' => 'nullable|numeric|min:0',
             'late_fee_per_day' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
-            'payment_method' => 'nullable|in:'.implode(',', RentalService::PAYMENT_METHODS),
+            'payment_method' => 'nullable|in:'.implode(',', RentalService::PAYMENT_METHODS),'bank_account_id'=>'nullable|integer|exists:bank_accounts,id',
         ]);
         $rental = $this->rentals->create($data, $request->user()->id, $request->user()->can('rentals-override'));
 
@@ -105,7 +105,7 @@ class RentalController extends Controller
             'damage_charge' => 'nullable|numeric|min:0',
             'return_condition' => 'nullable|string',
             'to_maintenance' => 'nullable|boolean',
-            'payment_method' => 'nullable|in:'.implode(',', RentalService::PAYMENT_METHODS),
+            'payment_method' => 'nullable|in:'.implode(',', RentalService::PAYMENT_METHODS),'bank_account_id'=>'nullable|integer|exists:bank_accounts,id',
         ]);
         $rental = $this->rentals->returnRental($rental, $data, $request->user()->id);
 

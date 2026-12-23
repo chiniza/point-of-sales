@@ -81,7 +81,7 @@ class TransactionIndexQuery
             ->latest()
             ->get();
 
-        $products = Product::with(['units', 'warehouses' => fn ($q) => $q->when($warehouseId, fn ($w) => $w->where('product_warehouse.warehouse_id', $warehouseId))])
+        $products = Product::with(['brand:id,name','category:id,name','units', 'warehouses' => fn ($q) => $q->when($warehouseId, fn ($w) => $w->where('product_warehouse.warehouse_id', $warehouseId))])
             ->select('id', 'barcode', 'sku', 'title', 'image', 'sell_price', 'stock', 'category_id', 'is_composite', 'track_stock')
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {
@@ -109,7 +109,7 @@ class TransactionIndexQuery
                 'sell_price' => (int) $product->sell_price,
                 'stock' => $warehouseId ? (int) ($product->warehouses->first()?->pivot->stock ?? 0) : (int) $product->stock,
                 'stock_global' => (int) $product->stock,
-                'category_id' => (int) $product->category_id,
+                'category_id' => (int) $product->category_id,'brand'=>$product->brand?->name,'category'=>$product->category?->name,
                 'is_composite' => (bool) $product->is_composite,
                 'track_stock' => (bool) $product->track_stock,
                 'units' => $product->units->map(fn ($u) => [
@@ -118,7 +118,7 @@ class TransactionIndexQuery
                     'is_base' => (bool) $u->pivot->is_base,
                     'conversion_factor' => (float) $u->pivot->conversion_factor,
                     'sell_price' => (int) $u->pivot->sell_price,
-                    'barcode' => $u->pivot->barcode,
+                    'barcode' => $u->pivot->barcode,'sku_suffix'=>$u->pivot->sku_suffix,
                 ]),
                 'pricing_badge' => $pricing && ! empty($pricing['pricing_rule']) ? [
                     'label' => $pricing['pricing_rule']['label'],

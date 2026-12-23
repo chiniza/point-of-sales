@@ -41,7 +41,7 @@ class ProductController extends Controller
     public function index(Request $request)
     {
         $products = Product::when($request->search, function ($products, $search) {
-            $products = $products->where('title', 'like', '%'.$search.'%');
+            app(\App\Services\ProductSearchService::class)->apply($products,$search);
         })->with(['category', 'supplier:id,name', 'brand:id,name'])->latest()->paginate($this->perPage())->withQueryString();
 
         $warehouses = $this->outletAccessService->warehousesFor($request->user());
@@ -411,7 +411,7 @@ class ProductController extends Controller
             $rows[$first] = ['is_base' => true, 'conversion_factor' => 1] + $rows[$first];
         }
 
-        $product->units()->sync($rows->all());
+        $product->units()->sync($rows->all()); $product->refreshSearchText();
     }
 
     private function logProductUpdate(Product $product, array $before): void

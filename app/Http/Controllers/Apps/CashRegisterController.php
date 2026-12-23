@@ -18,12 +18,12 @@ use Inertia\Response;
  * 58/80, impresora y serie de venta propia.
  */
 class CashRegisterController extends Controller
-{
+{ use \App\Http\Controllers\Concerns\ScopesWarehouses;
     public function __construct(private readonly CashRegisterService $registers) {}
 
     public function index(Request $request): Response
     {
-        $warehouses = Warehouse::active()
+        $ids=$this->scopedWarehouseIds($request); $warehouses = Warehouse::active()->whereIn('id',$ids)
             ->with('outlet:id,code,name,is_sales_enabled')
             ->orderBy('sort_order')->orderBy('code')
             ->get()
@@ -41,7 +41,7 @@ class CashRegisterController extends Controller
             ->values();
 
         return Inertia::render(Appearance::page($request->user(), 'Dashboard/Settings/CashRegisters'), [
-            'registers' => $this->registers->list()
+            'registers' => $this->registers->list()->whereIn('warehouse_id',$ids)
                 ->map(fn (CashRegister $register) => $this->registers->payload($register))
                 ->all(),
             'warehouses' => $warehouses,
@@ -49,21 +49,21 @@ class CashRegisterController extends Controller
     }
 
     public function store(CashRegisterRequest $request): RedirectResponse
-    {
+    { $this->assertWarehouseScope($request,$request->validated('warehouse_id') ?? Warehouse::where('outlet_id',$request->validated('outlet_id'))->value('id'));
         $register = $this->registers->create($request->validated());
 
         return back()->with('success', "Caja {$register->name} creada en {$register->warehouse?->name}.");
     }
 
     public function update(CashRegisterRequest $request, CashRegister $cashRegister): RedirectResponse
-    {
+    { $this->assertWarehouseScope($request,$cashRegister->warehouse_id); if($request->validated('warehouse_id')) $this->assertWarehouseScope($request,$request->validated('warehouse_id'));
         $register = $this->registers->update($cashRegister, $request->validated());
 
         return back()->with('success', "Caja {$register->name} actualizada.");
     }
 
-    public function toggle(CashRegister $cashRegister): RedirectResponse
-    {
+    public function toggle(Request $request,CashRegister $cashRegister): RedirectResponse
+    { $this->assertWarehouseScope($request,$cashRegister->warehouse_id);
         $register = $this->registers->update($cashRegister, [
             'is_active' => ! $cashRegister->is_active,
         ]);
@@ -73,8 +73,8 @@ class CashRegisterController extends Controller
             : "Caja {$register->name} desactivada.");
     }
 
-    public function destroy(CashRegister $cashRegister): RedirectResponse
-    {
+    public function destroy(Request $request,CashRegister $cashRegister): RedirectResponse
+    { $this->assertWarehouseScope($request,$cashRegister->warehouse_id);
         $this->registers->delete($cashRegister);
 
         return back()->with('success', 'Caja eliminada.');

@@ -65,7 +65,7 @@ class InventoryReconcileCommandTest extends TestCase
         $this->createProduct(100, 60);
 
         $this->artisan('inventory:reconcile')
-            ->expectsOutputToContain('products.stock differs')
+            ->expectsOutputToContain('products.stock difiere')
             ->expectsOutputToContain('100')
             ->assertSuccessful();
 
@@ -78,7 +78,7 @@ class InventoryReconcileCommandTest extends TestCase
         $this->createProduct(60, 60);
 
         $this->artisan('inventory:reconcile')
-            ->expectsOutputToContain('Inventory is consistent')
+            ->expectsOutputToContain('El inventario es consistente')
             ->assertSuccessful();
     }
 

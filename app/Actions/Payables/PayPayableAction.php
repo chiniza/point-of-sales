@@ -25,6 +25,7 @@ class PayPayableAction
             // Lock the payable row so concurrent payments cannot double-apply past the remaining balance.
             $payable = Payable::whereKey($payable->id)->lockForUpdate()->firstOrFail();
 
+            app(\App\Services\PaymentMethodPolicy::class)->assertAvailable($activeOutlet ?? $payable->warehouse?->outlet,$data->method,'pay',$data->bankAccountId,'method');
             if ($data->amount > $payable->remaining) {
                 throw ValidationException::withMessages([
                     'amount' => 'El monto supera el saldo de la cuenta por pagar.',
@@ -40,9 +41,10 @@ class PayPayableAction
                 );
             }
 
-            $key=$data->idempotencyKey ?: 'payable-payment:'.$payable->id.':'.hash('sha256',$data->amount.'|'.$data->paidAt.'|'.$data->method.'|'.$actor->id);
+            $key=$data->idempotencyKey ? 'payable-payment:'.$payable->id.':'.$data->idempotencyKey : 'payable-payment:'.\Illuminate\Support\Str::uuid(); if($data->idempotencyKey && \Illuminate\Support\Facades\DB::table('idempotency_keys')->where('key',$key)->lockForUpdate()->exists()) return $payable;
             $entry=$this->ledger->record(['idempotency_key'=>$key,'account_type'=>$data->bankAccountId?'bank':'cash','account_id'=>$data->bankAccountId,'warehouse_id'=>$payable->warehouse_id??null,'document_type'=>'payable_payment','document_id'=>$payable->id,'amount_cents'=>-(int)round($data->amount*100),'method'=>$data->method,'reference'=>$data->note,'created_by'=>$actor->id,'due_date'=>$payable->due_date]);
             if (!$entry->wasRecentlyCreated) return $payable;
+            if($data->idempotencyKey) \Illuminate\Support\Facades\DB::table('idempotency_keys')->insertOrIgnore(['scope'=>'payable_payment','key'=>$key,'request_hash'=>hash('sha256',json_encode([$data->amount,$data->paidAt,$data->method])),'status'=>'completed','response'=>json_encode(['payable_id'=>$payable->id]),'created_at'=>now(),'updated_at'=>now()]);
             PayablePayment::create([
                 'payable_id' => $payable->id,
                 'paid_at' => $data->paidAt,

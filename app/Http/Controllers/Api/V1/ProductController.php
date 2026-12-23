@@ -39,13 +39,7 @@ class ProductController extends Controller
                 'priceListItems.priceList:id,name,slug,is_active',
                 'warehouses' => fn ($query) => $query->whereIn('warehouses.id', $warehouseIds),
             ])
-            ->when($request->string('search')->toString(), function ($q, $search) {
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'like', "%{$search}%")
-                        ->orWhere('barcode', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%");
-                });
-            })
+            ->when($request->string('search')->toString(), fn($q,$search)=>app(\App\Services\ProductSearchService::class)->apply($q,$search))
             ->when($request->integer('category_id'), function ($q, $categoryId) {
                 $q->where('category_id', $categoryId);
             })

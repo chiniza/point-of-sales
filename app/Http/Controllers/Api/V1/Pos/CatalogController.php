@@ -25,7 +25,7 @@ class CatalogController extends Controller
         $warehouseId = $shift?->warehouse_id;
 
         $products = Product::query()
-            ->with(['category'])
+            ->with(['category','brand','units'])
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {
                     $sub->where('track_stock', false)
@@ -35,19 +35,7 @@ class CatalogController extends Controller
             }, function ($q) {
                 $q->where(fn ($sub) => $sub->where('track_stock', false)->orWhere('stock', '>', 0));
             })
-            ->when(trim($request->string('search')->toString()), function ($q, $search) {
-                // Parcial por nombre, EAN (barcode) o SKU; el código exacto
-                // (EAN primero, luego SKU) va antes que los parciales para
-                // que no quede fuera de la primera página.
-                $q->where(function ($sub) use ($search) {
-                    $sub->where('title', 'like', "%{$search}%")
-                        ->orWhere('barcode', 'like', "%{$search}%")
-                        ->orWhere('sku', 'like', "%{$search}%");
-                })->orderByRaw(
-                    'CASE WHEN LOWER(barcode) = ? THEN 0 WHEN LOWER(sku) = ? THEN 1 ELSE 2 END',
-                    [strtolower($search), strtolower($search)]
-                );
-            })
+            ->when(trim($request->string('search')->toString()), function($q,$search){ app(\App\Services\ProductSearchService::class)->apply($q,$search); $q->orderByRaw('CASE WHEN LOWER(barcode)=? THEN 0 WHEN LOWER(sku)=? THEN 1 ELSE 2 END',[strtolower($search),strtolower($search)]); })
             ->when($request->integer('category_id'), fn ($q, $id) => $q->where('category_id', $id))
             ->latest()
             ->paginate($this->perPage());
@@ -71,17 +59,7 @@ class CatalogController extends Controller
         $shift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $warehouseId = $shift?->warehouse_id;
 
-        // Código exacto del escáner o tecleado: EAN (barcode) o SKU, en el
-        // mismo campo `barcode` por compatibilidad con el cliente móvil.
-        // El EAN gana si el código es SKU de otro producto.
-        $code = strtolower(trim($validated['barcode']));
-        $product = Product::where(function ($q) use ($code) {
-            $q->whereRaw('LOWER(barcode) = ?', [$code])
-                ->orWhereRaw('LOWER(sku) = ?', [$code]);
-        })
-            ->when($warehouseId, fn ($q) => $q->whereHas('warehouses', fn ($w) => $w->where('product_warehouse.warehouse_id', $warehouseId)))
-            ->orderByRaw('CASE WHEN LOWER(barcode) = ? THEN 0 ELSE 1 END', [$code])
-            ->first();
+        $found=app(\App\Services\ProductSearchService::class)->findByCode($validated['barcode'],$warehouseId); $product=$found[0]??null; $matchedUnit=$found[1]??null;
 
         if (! $product) {
             return $this->notFound('No se encontró un producto con ese código de barras o SKU.');
@@ -96,8 +74,8 @@ class CatalogController extends Controller
         $data['units'] = $product->units()->get()->map(fn ($u) => [
             'id' => $u->id,
             'name' => $u->name,
-            'conversion_factor' => (float) $u->pivot->conversion_factor,
-        ]);
+            'conversion_factor' => (float) $u->pivot->conversion_factor,'barcode'=>$u->pivot->barcode,'sku_suffix'=>$u->pivot->sku_suffix,'sell_price'=>(int)$u->pivot->sell_price,
+        ]); $data['matched_unit_id']=$matchedUnit?->id; $data['matched_by']=$found[2]??null;
 
         return $this->ok($data, 'Producto encontrado');
     }

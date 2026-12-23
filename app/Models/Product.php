@@ -49,8 +49,11 @@ class Product extends Model
         'sat_clave_prod_serv',
         'sat_clave_unidad',
         'sat_objeto_imp',
+        'search_text',
     ];
 
+    protected static function booted(): void { static::saving(function(Product $p){ if(\Illuminate\Support\Facades\Schema::hasColumn('products','search_text')) $p->search_text=\App\Services\ProductSearchService::textFor($p); }); }
+    public function refreshSearchText(): void { $this->forceFill(['search_text'=>\App\Services\ProductSearchService::textFor($this->fresh(['brand','category','units']))])->saveQuietly(); }
     public function category()
     {
         return $this->belongsTo(Category::class);

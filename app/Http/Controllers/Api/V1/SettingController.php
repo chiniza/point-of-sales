@@ -160,11 +160,7 @@ class SettingController extends Controller
         $logoPath = Setting::getForOutlet('store_logo', $outlet);
         $logoChanged = false;
 
-        if ($request->file('store_logo')) {
-            if ($logoPath) {
-                Storage::disk('public')->delete($logoPath);
-            }
-            $logoPath = $this->imageUploadService->store($request->file('store_logo'), 'store', PHP_INT_MAX);
+        if ($request->file('store_logo')) { try { $newLogo=$this->imageUploadService->store($request->file('store_logo'),'store',PHP_INT_MAX); } catch (\DomainException $e) { throw \Illuminate\Validation\ValidationException::withMessages(['store_logo'=>'Logo no aceptado: sube PNG/JPG/WebP válido. Tu logo anterior se conservó.']); } if($logoPath && $logoPath!==$newLogo) Storage::disk('public')->delete($logoPath); $logoPath=$newLogo;
             $logoChanged = true;
         }
 

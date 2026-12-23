@@ -34,6 +34,7 @@ class PayReceivableAction
             // Lock the receivable row so concurrent payments cannot double-apply past the remaining balance.
             $receivable = Receivable::whereKey($receivable->id)->lockForUpdate()->firstOrFail();
 
+            app(\App\Services\PaymentMethodPolicy::class)->assertAvailable($activeOutlet ?? $receivable->warehouse?->outlet,$data->method,'collect',$data->bankAccountId,'method');
             if ($data->amount > $receivable->remaining) {
                 throw ValidationException::withMessages([
                     'amount' => 'El monto supera el saldo de la cuenta por cobrar.',
@@ -52,9 +53,7 @@ class PayReceivableAction
             $threshold = $this->threshold();
             $pending = $threshold > 0 && $data->amount > $threshold;
 
-            $key=$data->idempotencyKey ?: 'receivable-payment:'.$receivable->id.':'.hash('sha256',$data->amount.'|'.$data->paidAt.'|'.$data->method.'|'.$actor->id);
-            $existing=\App\Models\MoneyEntry::where('idempotency_key',$key)->first();
-            if ($existing && !$pending) { $prev=ReceivablePayment::where('receivable_id',$receivable->id)->where('amount',$data->amount)->latest('id')->first(); if($prev) return $prev; }
+            $key=$data->idempotencyKey ? 'receivable-payment:'.$receivable->id.':'.$data->idempotencyKey : null; if($key){$row=\Illuminate\Support\Facades\DB::table('idempotency_keys')->where('key',$key)->lockForUpdate()->first(); if($row){$prev=ReceivablePayment::find(json_decode($row->response,true)['payment_id']??null); if($prev)return $prev;}}
             $payment = ReceivablePayment::create([
                 'receivable_id' => $receivable->id,
                 'paid_at' => $data->paidAt,
@@ -68,6 +67,7 @@ class PayReceivableAction
                     : PaymentApprovalStatus::Approved->value,
             ]);
 
+            if($key) \Illuminate\Support\Facades\DB::table('idempotency_keys')->insertOrIgnore(['scope'=>'receivable_payment','key'=>$key,'request_hash'=>hash('sha256',json_encode([$data->amount,$data->paidAt,$data->method])),'status'=>'completed','response'=>json_encode(['payment_id'=>$payment->id]),'created_at'=>now(),'updated_at'=>now()]);
             if ($pending) {
                 $this->auditLogService->log(
                     event: 'receivable_payment.pending',
@@ -80,7 +80,7 @@ class PayReceivableAction
                 return $payment;
             }
 
-            $this->ledger->record(['idempotency_key'=>$key,'account_type'=>$data->bankAccountId?'bank':'cash','account_id'=>$data->bankAccountId,'warehouse_id'=>$receivable->warehouse_id??null,'document_type'=>'receivable_payment','document_id'=>$payment->id,'amount_cents'=>(int)round($data->amount*100),'method'=>$data->method,'reference'=>$data->note,'created_by'=>$actor->id,'due_date'=>$receivable->due_date]);
+            $this->ledger->record(['idempotency_key'=>$key ?: 'receivable-payment:'.$payment->id,'account_type'=>$data->bankAccountId?'bank':'cash','account_id'=>$data->bankAccountId,'warehouse_id'=>$receivable->warehouse_id??null,'document_type'=>'receivable_payment','document_id'=>$payment->id,'amount_cents'=>(int)round($data->amount*100),'method'=>$data->method,'reference'=>$data->note,'created_by'=>$actor->id,'due_date'=>$receivable->due_date]);
             $this->applyToReceivable($receivable);
             return $payment;
         });
@@ -91,7 +91,7 @@ class PayReceivableAction
         return DB::transaction(function () use ($payment, $actor, $note): ReceivablePayment {
             $payment=ReceivablePayment::whereKey($payment->id)->lockForUpdate()->firstOrFail(); if(($payment->approval_status->value??$payment->approval_status)!=='pending') throw ValidationException::withMessages(['status'=>'Solo pago pendiente se aprueba.']); $receivable = Receivable::whereKey($payment->receivable_id)->lockForUpdate()->firstOrFail();
 
-            if ($payment->paid + $this->appliedSum($receivable) > $receivable->total + 0.001) {
+            if ($payment->amount + $this->appliedSum($receivable) > $receivable->total + 0.001) {
                 throw ValidationException::withMessages([
                     'amount' => 'El total del pago supera la cuenta por cobrar.',
                 ]);
@@ -104,7 +104,7 @@ class PayReceivableAction
                 'approval_note' => $note,
             ]);
 
-            $this->ledger->record(['idempotency_key'=>'receivable-payment-approved:'.$payment->id,'account_type'=>'cash','warehouse_id'=>$receivable->warehouse_id??null,'document_type'=>'receivable_payment','document_id'=>$payment->id,'amount_cents'=>(int)round($payment->paid*100),'method'=>$payment->method??null,'created_by'=>$actor->id,'due_date'=>$receivable->due_date]); $this->applyToReceivable($receivable->refresh());
+            $this->ledger->record(['idempotency_key'=>'receivable-payment-approved:'.$payment->id,'account_type'=>'cash','warehouse_id'=>$receivable->warehouse_id??null,'document_type'=>'receivable_payment','document_id'=>$payment->id,'amount_cents'=>(int)round($payment->amount*100),'method'=>$payment->method??null,'created_by'=>$actor->id,'due_date'=>$receivable->due_date]); $this->applyToReceivable($receivable->refresh());
 
             $this->auditLogService->log(
                 event: 'receivable_payment.approved',

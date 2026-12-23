@@ -112,6 +112,7 @@ class TransactionTenderService
                 $bankAccountId = $account->id;
             }
 
+            app(PaymentMethodPolicy::class)->assertAvailable($outlet,$method,'collect',$bankAccountId,"tenders.{$index}.method");
             $normalized[] = [
                 'method' => $method,
                 'amount' => $amount,
