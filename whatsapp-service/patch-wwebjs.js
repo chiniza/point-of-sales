@@ -6,21 +6,29 @@ const fs = require('fs');
 const path = require('path');
 const file = process.argv[2] || path.join(__dirname, 'node_modules/whatsapp-web.js/src/Client.js');
 let src = fs.readFileSync(file, 'utf8');
-if (src.includes('TMHC_WA_LOGIN_QR_PATCH')) { console.log('wwebjs patch already applied'); process.exit(0); }
+if (src.includes('TMHC_WA_LOGIN_QR_PATCH_V2')) { console.log('wwebjs patch already applied'); process.exit(0); }
 function replaceOnce(from, to, label) {
   if (!src.includes(from)) throw new Error(`patch anchor missing: ${label}`);
   src = src.replace(from, to);
 }
+replaceOnce(`.waitForFunction('window.Debug?.VERSION != undefined', {`,
+`.waitForFunction(() => window.Debug?.VERSION != undefined || !!document.querySelector('[data-ref]'), {`, 'debug wait');
+replaceOnce(`            return window.Debug.VERSION;`,
+`            return window.Debug?.VERSION ?? 'login';`, 'version');
 replaceOnce(`                    const state =
                         window.require?.('WAWebSocketModel')?.Socket?.state;
                     if (
                         !state ||`,
 `                    const state =
                         window.require?.('WAWebSocketModel')?.Socket?.state;
-                    // TMHC_WA_LOGIN_QR_PATCH
+                    // TMHC_WA_LOGIN_QR_PATCH_V2
                     const painted = document.querySelector('[data-ref]');
-                    if (!state && painted?.getAttribute('data-ref') && painted.querySelector('canvas')) {
+                    if (!state && painted?.getAttribute('data-ref')) {
                         return { need: true, state: 'UNPAIRED' };
+                    }
+                    const busState = window.require?.('WAWebBackendEventBus')?.BackendEventBus?.socketState;
+                    if (!state && typeof busState === 'string' && !['OPENING','UNLAUNCHED','PAIRING'].includes(busState)) {
+                        return { need: busState === 'UNPAIRED' || busState === 'UNPAIRED_IDLE', state: busState };
                     }
                     if (
                         !state ||`, 'auth wait');
@@ -46,7 +54,7 @@ const qrBlock = `                    await this.pupPage.evaluate(async () => {
                         const emitPaintedQR = () => {
                             const holder = document.querySelector('[data-ref]');
                             const code = holder && holder.getAttribute('data-ref');
-                            if (!code || !holder.querySelector('canvas')) return false;
+                            if (!code) return false;
                             paintedSeen = true;
                             emitCode(code);
                             return true;
@@ -89,5 +97,25 @@ replaceOnce(`                        await this.pupPage.evaluate(() => {
                             if (bus && typeof bus.triggerRefreshQR === 'function') return bus.triggerRefreshQR();
                             return window.require('WAWebCmd').Cmd.refreshQR();
                         }).catch(() => {});`, 'refresh qr');
+replaceOnce(`            await this.pupPage.evaluate(() => {
+                const Socket = window.require('WAWebSocketModel').Socket;
+                const Cmd = window.require('WAWebCmd').Cmd;`,
+`            await this.pupPage.evaluate(() => {
+                const Socket = window.require?.('WAWebSocketModel')?.Socket;
+                const Cmd = window.require?.('WAWebCmd')?.Cmd;
+                if (!Socket || !Cmd) {
+                    const bus = window.require?.('WAWebBackendEventBus')?.BackendEventBus;
+                    if (bus && !window._tmhcWaBusListeners) {
+                        window._tmhcWaBusListeners = true;
+                        bus.on?.('set_socket_state', (st) => window.onAuthAppStateChangedEvent(st?.state || st));
+                        bus.on?.('open_socket_stream', () => {
+                            try {
+                                const cols = window.require?.('WAWebCollections');
+                                if (cols && cols.Msg) window.onAppStateHasSyncedEvent();
+                            } catch (e) {}
+                        });
+                    }
+                    return;
+                }`, 'auth listeners login guard');
 fs.writeFileSync(file, src);
 console.log('wwebjs login QR patch applied');

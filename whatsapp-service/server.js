@@ -147,6 +147,35 @@ function clearStaleChromiumLocks(sessionId) {
     }
 }
 
+function watchPaintedQr(sessionId, client) {
+    const s = getSession(sessionId);
+    let ticks = 0; let lastCode = null;
+    const timer = setInterval(async () => {
+        ticks++;
+        if (s.client !== client || s.connected || !client.pupPage || client.pupPage.isClosed()) { clearInterval(timer); return; }
+        try {
+            const info = await client.pupPage.evaluate(() => ({
+                url: location.href,
+                debug: window.Debug?.VERSION ?? null,
+                socket: (() => { try { return window.require?.('WAWebSocketModel')?.Socket?.state ?? null; } catch (e) { return null; } })(),
+                code: document.querySelector('[data-ref]')?.getAttribute('data-ref') || null,
+                canvas: !!document.querySelector('[data-ref] canvas, canvas'),
+                text: (document.body?.innerText || '').replace(/\s+/g, ' ').slice(0, 160),
+            }));
+            if (info.code && info.code !== lastCode) {
+                lastCode = info.code;
+                s.qr = await QRCode.toDataURL(info.code);
+                s.error = null;
+                console.log(`[wa:${sessionId}] QR listo (data-ref ${info.url})`);
+            } else if (ticks % 15 === 0) {
+                console.log(`[wa:${sessionId}] esperando QR url=${info.url} debug=${info.debug} socket=${info.socket} dataRef=${!!info.code} canvas=${info.canvas} texto="${info.text}"`);
+            }
+        } catch (e) { /* página navegando: siguiente tick */ }
+    }, 1000);
+    if (timer.unref) timer.unref();
+    return timer;
+}
+
 function createClient(sessionId, attempt = 0) {
     const s = getSession(sessionId);
     if (s.client) {
@@ -213,8 +242,15 @@ function createClient(sessionId, attempt = 0) {
         console.log(`[wa:${sessionId}] desconectado: ${reason || ''}`);
     });
 
+    watchPaintedQr(sessionId, client);
     client.initialize().catch(async (e) => {
         console.error(`[wa:${sessionId}] no pudo iniciar (intento ${attempt + 1}): ${e.message}`);
+        if (s.qr && s.client === client) {
+            // QR ya pintado/emitiendo: no destruir el Chromium que espera el escaneo.
+            s.starting = true; s.error = null;
+            console.log(`[wa:${sessionId}] QR activo pese a error de inject; esperando escaneo`);
+            return;
+        }
         try { await client.destroy(); } catch (err) {}
         if (attempt < 2 && isRetryableStartupError(e)) {
             s.client = null;

@@ -95,6 +95,9 @@ test('parche QR login WA Web nuevo aplica idempotente', () => {
     execFileSync(process.execPath, [path.join(__dirname, 'patch-wwebjs.js'), tmp]);
     execFileSync(process.execPath, [path.join(__dirname, 'patch-wwebjs.js'), tmp]);
     execFileSync(process.execPath, ['--check', tmp]);
-    assert.match(fs.readFileSync(tmp, 'utf8'), /TMHC_WA_LOGIN_QR_PATCH/);
+    const patched = fs.readFileSync(tmp, 'utf8');
+    assert.match(patched, /TMHC_WA_LOGIN_QR_PATCH_V2/);
+    assert.match(patched, /BackendEventBus/);
+    assert.doesNotMatch(patched, /querySelector\('canvas'\)/);
     fs.rmSync(tmp, { force: true });
 });
