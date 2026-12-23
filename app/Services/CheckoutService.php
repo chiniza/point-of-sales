@@ -36,7 +36,9 @@ class CheckoutService
     public function execute(CheckoutContext $ctx): CheckoutResult
     {
         $result = DB::transaction(function () use ($ctx) {
-            $customer = $ctx->orderType==='delivery' ? app(CustomerIdentityService::class)->upsertDelivery($ctx->delivery,$customer) : $customer;
+            $customer = $ctx->orderType === 'delivery'
+                ? app(CustomerIdentityService::class)->upsertDelivery($ctx->delivery, $ctx->customer)
+                : $ctx->customer;
             $activeShift = $this->cashierShiftService->requireActiveShiftForUser(
                 $ctx->userId,
                 lockForUpdate: true,
@@ -199,7 +201,7 @@ class CheckoutService
                 'note' => $ctx->note,
                 'tax_rate' => data_get($checkoutPreview, 'summary.tax_rate'),
                 'tax_total' => data_get($checkoutPreview, 'summary.tax_total', 0),
-                'customer_npwp' => $customerNpwp,
+                'customer_npwp' => $ctx->customerNpwp,
                 'price_list_id' => $this->priceListService->getApplicablePriceList($customer, $ctx->outlet)?->id,
                 'client_uuid' => $ctx->clientUuid,
                 'sync_fingerprint' => $ctx->syncFingerprint,
