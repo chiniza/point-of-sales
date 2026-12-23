@@ -83,14 +83,7 @@ class NetworkPrintService
         }
 
         stream_set_timeout($socket, $timeout);
-
-        $payload = self::ESC.'@'."\n".$text."\n\n";
-        if (! empty($options['open_drawer'])) {
-            $payload .= self::ESC.'p\x00\x19\xfa';
-        }
-        if ($options['auto_cut'] ?? true) {
-            $payload .= self::GS.'V'.$this->cutBytes()."\n";
-        }
+        $payload = $this->payload($text, $options);
 
         $written = 0;
         $length = strlen($payload);
@@ -131,17 +124,33 @@ class NetworkPrintService
         }
 
         stream_set_timeout($socket, $timeout);
-        @fwrite($socket, self::ESC.'p\x00\x19\xfa');
+        @fwrite($socket, self::drawerBytes());
         fclose($socket);
 
         return true;
     }
 
-    /**
-     * Partial-cut bytes after GS V (mode 66 = feed then cut, per ESC/POS convention).
-     */
-    private function cutBytes(): string
+    /** Bytes ESC/POS puros, verificables sin impresora física. */
+    public function payload(string $text, array $options = []): string
     {
-        return 'B\x00';
+        $copy = ! empty($options['copy']);
+        $body = ($copy ? "*** COPIA ***\n" : '').$text;
+        // CP850 (ESC t 2): acentos/ñ del español en térmicas comunes.
+        $encoded = iconv('UTF-8', 'CP850//TRANSLIT//IGNORE', $body);
+        $payload = self::ESC.'@'.self::ESC."t\x02".($encoded === false ? $body : $encoded)."\n\n";
+        // Una copia nunca abre cajón, aunque el caller lo pida.
+        if (! $copy && ! empty($options['open_drawer'])) {
+            $payload .= self::drawerBytes();
+        }
+        if ($options['auto_cut'] ?? true) {
+            $payload .= self::GS."V B\x00";
+        }
+
+        return $payload;
+    }
+
+    public static function drawerBytes(): string
+    {
+        return self::ESC."p\x00\x19\xfa";
     }
 }

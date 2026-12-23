@@ -26,6 +26,9 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
 
     /** @var string[] */
     private array $errors = [];
+    /** @var array<int,array<string,mixed>> */
+    private array $preview = [];
+    public function __construct(private readonly bool $dryRun = false) {}
 
     /** Encabezados en español (plantilla actual) y legacy en indonesio. */
     private function val(array $row, string ...$keys): mixed
@@ -41,6 +44,7 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
 
     public function model(array $row)
     {
+        if ($this->dryRun) { $this->previewRow($row); return null; }
         $this->rowCount++;
         $categoryName = trim((string) ($this->val($row, 'categoria', 'kategori') ?? 'General'));
         $category = Category::firstOrCreate(
@@ -117,6 +121,21 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
         return null;
     }
 
+    private function previewRow(array $row): void
+    {
+        $barcode=(string)($this->val($row,'codigo_barras','barcode')??'');
+        $sku=(string)($this->val($row,'sku')??$barcode);
+        $existing=Product::where('barcode',$barcode)->first();
+        $skuOwner=Product::where('sku',$sku)->where('barcode','!=',$barcode)->first();
+        $incoming=['title'=>$this->val($row,'nombre','nama')??'','buy_price'=>(int)($this->val($row,'precio_compra','harga_beli')??0),'sell_price'=>(int)($this->val($row,'precio_venta','harga_jual')??0),'stock'=>(int)($this->val($row,'existencia','stok')??0),'tax_rate'=>(float)($this->val($row,'tasa_iva','tarif_pajak')??16)];
+        if($barcode===''||$incoming['title']===''){ $this->errors[]='Fila sin código/nombre.'; $this->preview[]=['barcode'=>$barcode,'action'=>'error']; return; }
+        if($skuOwner){ $this->errors[]=$barcode.': SKU duplicado con otro código.'; $this->preview[]=['barcode'=>$barcode,'action'=>'error','reason'=>'sku_duplicado']; return; }
+        if(!$existing){ $this->preview[]=['barcode'=>$barcode,'action'=>'create','changes'=>$incoming]; $this->rowCount++; return; }
+        $changes=[]; foreach($incoming as $k=>$v) if((string)$existing->{$k}!==(string)$v) $changes[$k]=['from'=>$existing->{$k},'to'=>$v];
+        $this->preview[]=['barcode'=>$barcode,'action'=>$changes?'update':'no_change','changes'=>$changes]; $this->rowCount++;
+    }
+    public function getPreview(): array { return $this->preview; }
+    public function isDryRun(): bool { return $this->dryRun; }
     private function downloadImage(string $url, string $barcode): ?string
     {
         if ($url === '') {

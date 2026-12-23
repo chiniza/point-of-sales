@@ -296,6 +296,9 @@ export default function Index({ products }) {
                                     className="w-full sm:w-auto"
                                 >
                                     <IconUpload size={18} />{t("common.buttons.import")}</Button>
+                                <Button type="button" variant="secondary" onClick={() => document.getElementById("import-products-dry-input")?.click()} className="w-full sm:w-auto">
+                                    <IconUpload size={18} />{t("products.importDryRun")}</Button>
+                                <Input id="import-products-dry-input" type="file" accept=".xlsx,.xls,.csv" className="hidden" aria-label={t("products.importDryRun")} onChange={(e)=>{const file=e.target.files?.[0]; if(file) router.post(route("import.products"),{file,dry_run:true}); e.target.value="";}} />
                                 <Input
                                     id="import-products-input"
                                     type="file"

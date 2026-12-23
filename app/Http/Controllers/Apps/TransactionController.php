@@ -584,6 +584,7 @@ throw \Illuminate\Validation\ValidationException::withMessages(['customer_id'=>'
             bankAccountId: $request->input('bank_account_id'),
             salespersonId: $request->filled('salesperson_id') ? $request->integer('salesperson_id') : null,
             discountReason: trim((string) $request->input('discount_reason', '')) ?: null,
+            paymentReference: trim((string) $request->input('payment_reference', '')) ?: null,
         );
 
         $result = $this->checkoutService->execute($context);

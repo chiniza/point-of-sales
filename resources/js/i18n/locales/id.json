@@ -703,6 +703,7 @@
         "createTitle": "Tambah Produk Baru",
         "badgeComposite": "Komposit",
         "importTitle": "Import produk",
+    "importDryRun": "Pratinjau impor",
         "searchLabel": "Cari produk",
         "searchPlaceholder": "Cari produk...",
         "selectAllAria": "Pilih semua produk",

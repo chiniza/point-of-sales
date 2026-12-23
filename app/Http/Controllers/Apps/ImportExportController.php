@@ -53,12 +53,18 @@ class ImportExportController extends Controller
 
     public function importProducts(ImportFileRequest $request)
     {
-        $import = new ProductsImport;
+        $dryRun = $request->boolean('dry_run');
+        $import = new ProductsImport($dryRun);
         Excel::import($import, $request->file('file'));
 
         $successCount = $import->getRowCount();
         $errors = $import->getErrors();
-        $message = "Importación terminada. {$successCount} productos importados.";
+        if ($dryRun) {
+            $counts = collect($import->getPreview())->countBy('action');
+            $message = "Simulación sin guardar: {$counts->get('create',0)} nuevos, {$counts->get('update',0)} cambios, {$counts->get('no_change',0)} sin cambio.";
+        } else {
+            $message = "Importación terminada. {$successCount} productos importados.";
+        }
         if ($errors !== []) {
             $message .= ' '.count($errors).' filas con error: '.implode(' | ', array_slice($errors, 0, 5));
         }

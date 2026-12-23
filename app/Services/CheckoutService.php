@@ -200,6 +200,7 @@ class CheckoutService
                 'payment_method' => $paymentMethod,
                 'payment_status' => $paymentStatus,
                 'bank_account_id' => $tenderBankAccountId,
+                'payment_reference' => $ctx->useTenders ? (collect($tenders)->pluck('payment_reference')->filter()->first()) : $ctx->paymentReference,
                 'order_type' => $ctx->orderType,
                 'note' => $ctx->note,
                 'tax_rate' => data_get($checkoutPreview, 'summary.tax_rate'),
@@ -211,7 +212,13 @@ class CheckoutService
             ]);
 
             if ($ctx->useTenders) { $transaction->tenders()->createMany($tenders); }
-            if (!$ctx->isPayLater && $paymentStatus==='paid') { app(MoneyLedgerService::class)->record(['idempotency_key'=>'sale:'.$transaction->id,'account_type'=>$paymentMethod==='cash'?'cash':'bank','account_id'=>$tenderBankAccountId,'warehouse_id'=>$activeShift->warehouse_id,'document_type'=>'sale','document_id'=>$transaction->id,'amount_cents'=>(int)round($grandTotal*100),'method'=>$paymentMethod,'created_by'=>$ctx->userId]); }
+            if (!$ctx->isPayLater && $paymentStatus==='paid') {
+                $ledgerRows = $ctx->useTenders ? $tenders : [['method'=>$paymentMethod,'amount'=>$grandTotal,'bank_account_id'=>$tenderBankAccountId,'payment_reference'=>$ctx->paymentReference]];
+                foreach ($ledgerRows as $i=>$row) {
+                    $account = match($row['method']) { 'cash'=>'cash', 'card'=>'terminal', 'mercado_pago'=>'mercado_pago', default=>'bank' };
+                    app(MoneyLedgerService::class)->record(['idempotency_key'=>'sale:'.$transaction->id.':'.($i+1),'account_type'=>$account,'account_id'=>$row['bank_account_id'] ?? null,'warehouse_id'=>$activeShift->warehouse_id,'document_type'=>'sale','document_id'=>$transaction->id,'amount_cents'=>(int)round($row['amount']*100),'method'=>$row['method'],'reference'=>$row['payment_reference'] ?? null,'created_by'=>$ctx->userId]);
+                }
+            }
 
             $this->processCartItems($transaction, $carts, $pricingPreview, $ctx->outlet, $subtotalAfterPromo, $appliedManualDiscount, $activeShift->warehouse_id, $ctx->userId);
 

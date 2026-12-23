@@ -8,6 +8,7 @@ class PacManager
     {
         return match ($this->driverName()) {
             'simulado' => new SimulatedPacDriver,
+            'fake' => new FakePacDriver,
             // Driver desconocido (typo en CFDI_PAC_DRIVER) NO cae a
             // simulado en silencio: reporta el pendiente explícito.
             default => new UnconfiguredPacDriver($this->driverName()),
@@ -26,6 +27,7 @@ class PacManager
      */
     public function pacPendiente(): bool
     {
+        // Fake solo prueba contrato; PAC real sigue pendiente.
         return true;
     }
 }

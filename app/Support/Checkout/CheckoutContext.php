@@ -36,6 +36,7 @@ class CheckoutContext
         // Motivo del descuento manual: obligatorio si manualDiscount > 0
         // (lo exige CheckoutService, no solo la UI).
         public readonly ?string $discountReason = null,
+        public readonly ?string $paymentReference = null,
     ) {}
 
     public function isSplit(): bool

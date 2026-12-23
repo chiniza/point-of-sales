@@ -15,6 +15,7 @@ class ImportFileRequest extends FormRequest
     {
         return [
             'file' => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:5120'],
+            'dry_run' => ['nullable', 'boolean'],
         ];
     }
 }

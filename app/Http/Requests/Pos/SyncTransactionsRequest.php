@@ -59,6 +59,8 @@ class SyncTransactionsRequest extends FormRequest
             'transactions.*.tenders.*.amount' => ['required', 'integer', 'min:1'],
             'transactions.*.tenders.*.cash_received' => ['nullable', 'integer', 'min:0'],
             'transactions.*.tenders.*.bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],
+            'transactions.*.tenders.*.payment_reference' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\/-]{3,100}$/'],
+            'transactions.*.payment_reference' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\/-]{3,100}$/'],
             'transactions.*.bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],
             'transactions.*.pay_later' => ['nullable', 'boolean'],
             'transactions.*.due_date' => ['nullable', 'date'],

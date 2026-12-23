@@ -26,6 +26,7 @@ return [
     'pac' => [
         'driver' => env('CFDI_PAC_DRIVER', 'simulado'),
         'sandbox' => env('CFDI_PAC_SANDBOX', true),
+        'fake' => ['enabled' => filter_var(env('CFDI_PAC_FAKE_ENABLED', false), FILTER_VALIDATE_BOOL)],
         'facturapi' => [
             'api_key' => env('FACTURAPI_API_KEY', ''),
         ],

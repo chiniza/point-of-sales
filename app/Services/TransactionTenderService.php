@@ -112,6 +112,13 @@ class TransactionTenderService
                 $bankAccountId = $account->id;
             }
 
+            $reference = trim((string) ($tender['payment_reference'] ?? '')) ?: null;
+            if ($method === TransactionTender::METHOD_CASH && $reference !== null) {
+                throw ValidationException::withMessages(["tenders.{$index}.payment_reference" => 'La referencia solo aplica a tarjeta, transferencia o Mercado Pago.']);
+            }
+            if ($reference !== null && ! preg_match('/^[A-Za-z0-9._:\/-]{3,100}$/', $reference)) {
+                throw ValidationException::withMessages(["tenders.{$index}.payment_reference" => 'Referencia de pago inválida.']);
+            }
             app(PaymentMethodPolicy::class)->assertAvailable($outlet,$method,'collect',$bankAccountId,"tenders.{$index}.method");
             $normalized[] = [
                 'method' => $method,
@@ -119,6 +126,7 @@ class TransactionTenderService
                 'cash_received' => $cashReceived,
                 'change' => $change,
                 'bank_account_id' => $bankAccountId,
+                'payment_reference' => $reference,
                 'payment_status' => TransactionTender::STATUS_PAID,
             ];
         }
@@ -135,6 +143,10 @@ class TransactionTenderService
             ]);
         }
 
+        $refs = array_filter(array_column($normalized, 'payment_reference'));
+        if (count($refs) !== count(array_unique(array_map('strtolower', $refs)))) {
+            throw ValidationException::withMessages(['tenders' => 'Referencia de pago duplicada en la misma venta.']);
+        }
         $total = array_sum(array_column($normalized, 'amount'));
 
         if ($total !== $grandTotal) {

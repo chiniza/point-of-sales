@@ -685,6 +685,7 @@
     "createTitle": "Add New Product",
     "badgeComposite": "Composite",
     "importTitle": "Import products",
+    "importDryRun": "Preview import",
     "searchLabel": "Search products",
     "searchPlaceholder": "Search products...",
     "selectAllAria": "Select all products",

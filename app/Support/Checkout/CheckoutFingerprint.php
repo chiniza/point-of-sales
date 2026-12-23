@@ -22,6 +22,7 @@ class CheckoutFingerprint
             'pay_later' => (bool) ($payload['pay_later'] ?? false),
             'payment_method' => $payload['payment_method'] ?? null,
             'bank_account_id' => isset($payload['bank_account_id']) ? (int) $payload['bank_account_id'] : null,
+            'payment_reference' => isset($payload['payment_reference']) ? trim((string) $payload['payment_reference']) ?: null : null,
             'due_date' => $payload['due_date'] ?? null,
             'order_type' => $payload['order_type'] ?? null,
             'note' => isset($payload['note']) ? trim($payload['note']) ?: null : null,
@@ -40,6 +41,7 @@ class CheckoutFingerprint
                 'amount' => (int) ($tender['amount'] ?? 0),
                 'cash_received' => isset($tender['cash_received']) ? (int) $tender['cash_received'] : null,
                 'bank_account_id' => isset($tender['bank_account_id']) ? (int) $tender['bank_account_id'] : null,
+                'payment_reference' => isset($tender['payment_reference']) ? trim((string) $tender['payment_reference']) ?: null : null,
             ])
             ->values()
             ->all();

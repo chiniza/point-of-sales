@@ -65,6 +65,7 @@ export default function Index({ products }: { products: Paginator }) {
     const { url } = usePage();
     const appliedSearch = new URLSearchParams(url.split('?')[1] ?? '').get('search') ?? '';
     const importInput = useRef<HTMLInputElement | null>(null);
+    const importDryInput = useRef<HTMLInputElement | null>(null);
     const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
     const [search, setSearch] = useState(appliedSearch);
     useEffect(() => setSearch(appliedSearch), [appliedSearch]);
@@ -137,6 +138,10 @@ export default function Index({ products }: { products: Paginator }) {
                                             <IconUpload size={18} aria-hidden="true" />
                                             {t('common.buttons.import')}
                                         </Button>
+                                        <Button variant="secondary" onClick={() => importDryInput.current?.click()}>
+                                            <IconUpload size={18} aria-hidden="true" />{t('products.importDryRun')}
+                                        </Button>
+                                        <Input ref={importDryInput} type="file" accept=".xlsx,.xls,.csv" className="hidden" aria-label={t('products.importDryRun')} onChange={(event)=>{const file=event.target.files?.[0]; if(file) router.post(route('import.products'),{file,dry_run:true}); event.target.value='';}} />
                                         <Input
                                             ref={importInput}
                                             type="file"

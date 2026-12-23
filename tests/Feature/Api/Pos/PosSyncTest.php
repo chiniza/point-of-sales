@@ -149,4 +149,24 @@ class PosSyncTest extends PosApiTestCase
 
         $this->assertSame(1, Transaction::where('client_uuid', $uuid)->count());
     }
+
+    public function test_sync_partial_batch_failure_retry_and_corrected_record(): void
+    {
+        $this->openShift();
+        $good = ['client_uuid'=>'550e8400-e29b-41d4-a716-446655440025','items'=>[['product_id'=>$this->product->id,'qty'=>1]],'payment_method'=>'card','payment_reference'=>'AUTH-OFF-1'];
+        $bad = ['client_uuid'=>'550e8400-e29b-41d4-a716-446655440026','items'=>[['product_id'=>$this->product->id,'qty'=>1]],'payment_method'=>'split','tenders'=>[['method'=>'mercado_pago','amount'=>9000,'payment_reference'=>'MP-OFF-1']]];
+        $this->postJson('/api/v1/pos/transactions/sync',['transactions'=>[$good,$bad]])
+            ->assertJsonPath('data.results.0.status','synced')
+            ->assertJsonPath('data.results.1.status','failed')
+            ->assertJsonPath('data.results.1.code','payment_mismatch');
+        $this->assertSame('AUTH-OFF-1', Transaction::where('client_uuid',$good['client_uuid'])->value('payment_reference'));
+        $this->postJson('/api/v1/pos/transactions/sync',['transactions'=>[$good]])
+            ->assertJsonPath('data.results.0.status','duplicate');
+        $bad['tenders'][0]['amount']=10000;
+        $this->postJson('/api/v1/pos/transactions/sync',['transactions'=>[$bad]])
+            ->assertJsonPath('data.results.0.status','synced');
+        $tx=Transaction::where('client_uuid',$bad['client_uuid'])->firstOrFail();
+        $this->assertSame('MP-OFF-1',$tx->tenders()->value('payment_reference'));
+        $this->assertDatabaseHas('money_entries',['document_id'=>$tx->id,'account_type'=>'mercado_pago','reference'=>'MP-OFF-1','amount_cents'=>1000000]);
+    }
 }

@@ -685,6 +685,7 @@
     "createTitle": "Agregar producto nuevo",
     "badgeComposite": "Compuesto",
     "importTitle": "Importar productos",
+    "importDryRun": "Simular importación",
     "searchLabel": "Buscar productos",
     "searchPlaceholder": "Buscar productos...",
     "selectAllAria": "Seleccionar todos los productos",

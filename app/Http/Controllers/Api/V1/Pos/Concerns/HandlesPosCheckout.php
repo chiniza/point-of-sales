@@ -83,6 +83,7 @@ trait HandlesPosCheckout
             onlyCartIds: array_map('intval', (array) $request->input('only_cart_ids', [])) ?: null,
             salespersonId: isset($validated['salesperson_id']) ? (int) $validated['salesperson_id'] : null,
             discountReason: isset($validated['discount_reason']) ? trim((string) $validated['discount_reason']) ?: null : null,
+            paymentReference: isset($validated['payment_reference']) ? trim((string) $validated['payment_reference']) ?: null : null,
         );
 
         try {

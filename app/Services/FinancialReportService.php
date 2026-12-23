@@ -12,6 +12,22 @@ class FinancialReportService {
    'mercado_pago_cents'=>(int)($by['mercado_pago']??0),'terminal_cents'=>(int)($by['terminal']??0),
    'liabilities_cents'=>(int)(($by['rental_deposit_liability']??0)+($by['advance_liability']??0)+($by['commission_liability']??0))];
  }
+ /** Concilia referencias manuales MP/terminal/transferencia contra ledger. */
+ public function reconcileReferences(array $external): array {
+  $rows=MoneyEntry::query()->whereIn('method',['card','mercado_pago','bank_transfer'])->whereNotNull('reference')->get();
+  $by=[]; foreach($rows as $r) $by[strtolower($r->method.'|'.$r->reference)][]=$r;
+  $matched=[];$missing=[];$mismatch=[];
+  foreach($external as $e){
+   $key=strtolower(($e['method']??'').'|'.trim((string)($e['reference']??'')));
+   if(empty($by[$key])){$missing[]=$e;continue;}
+   $entry=array_shift($by[$key]);
+   if(isset($e['amount_cents']) && (int)$e['amount_cents']!==(int)$entry->amount_cents) $mismatch[]=['external'=>$e,'ledger_amount_cents'=>(int)$entry->amount_cents,'document_id'=>$entry->document_id];
+   else $matched[]=['method'=>$entry->method,'reference'=>$entry->reference,'amount_cents'=>(int)$entry->amount_cents,'document_id'=>$entry->document_id];
+  }
+  $unexpected=[]; foreach($by as $left) foreach($left as $r) $unexpected[]=['method'=>$r->method,'reference'=>$r->reference,'amount_cents'=>(int)$r->amount_cents,'document_id'=>$r->document_id];
+  $duplicates=collect($rows)->groupBy(fn($r)=>strtolower($r->method.'|'.$r->reference))->filter(fn($g)=>$g->count()>1)->keys()->values()->all();
+  return ['matched'=>$matched,'missing_in_ledger'=>$missing,'amount_mismatch'=>$mismatch,'unexpected_in_ledger'=>$unexpected,'duplicate_references'=>$duplicates,'balanced'=>$missing===[]&&$mismatch===[]&&$unexpected===[]&&$duplicates===[]];
+ }
  public function profitAndLoss(Carbon $from,Carbon $to,?int $warehouseId=null): array {
   $q=MoneyEntry::query()->whereBetween('posting_date',[$from->toDateString(),$to->toDateString()])
     ->when($warehouseId,fn($q)=>$q->where('warehouse_id',$warehouseId));

@@ -208,6 +208,7 @@ class SyncController extends Controller
                     'amount' => (int) ($tender['amount'] ?? 0),
                     'cash_received' => isset($tender['cash_received']) ? (int) $tender['cash_received'] : null,
                     'bank_account_id' => isset($tender['bank_account_id']) ? (int) $tender['bank_account_id'] : null,
+                    'payment_reference' => isset($tender['payment_reference']) ? trim((string) $tender['payment_reference']) ?: null : null,
                 ], fn ($value) => $value !== null), $payload['tenders']))
                 : [];
 
@@ -253,6 +254,7 @@ class SyncController extends Controller
                         : $offlineMethod),
                 'tenders' => $tenders !== [] ? $tenders : null,
                 'bank_account_id' => $payload['bank_account_id'] ?? null,
+                'payment_reference' => $payload['payment_reference'] ?? null,
                 'due_date' => $isPayLater ? ($payload['due_date'] ?? null) : null,
                 'order_type' => $payload['order_type'] ?? null,
                 'note' => $payload['note'] ?? null,

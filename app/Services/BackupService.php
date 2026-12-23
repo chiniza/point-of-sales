@@ -25,22 +25,29 @@ class BackupService {
   return $row+['external'=>$disk!=='local'];
  }
  public function verify(string $disk,string $path,string $sha256): bool {
+  if($disk==='public'||!preg_match('#^backups/erp-[A-Za-z0-9._-]+\.json$#',$path)) return false;
   if(!Storage::disk($disk)->exists($path)) return false;
   return hash_equals($sha256,hash('sha256',Storage::disk($disk)->get($path)));
  }
  public function restore(string $disk,string $path,string $sha256,bool $force=false): array {
   if(!$this->verify($disk,$path,$sha256)) throw new \DomainException('Hash de backup no coincide; restore abortado.');
   $payload=json_decode(Storage::disk($disk)->get($path),true);
+  if(!is_array($payload)||!is_array($payload['tables']??null)) throw new \DomainException('Backup corrupto: manifest inválido.');
+  foreach(array_keys($payload['tables']) as $table) if(!preg_match('/^[A-Za-z0-9_]+$/',(string)$table)||!Schema::hasTable($table)) throw new \DomainException("Backup con tabla desconocida: {$table}");
   $restored=[];
+  Schema::disableForeignKeyConstraints();
+  try {
   DB::transaction(function() use($payload,$force,&$restored){
+   if(DB::connection()->getDriverName()==='sqlite') DB::statement('PRAGMA defer_foreign_keys = ON');
    foreach(($payload['tables']??[]) as $table=>$rows){
-    if(!Schema::hasTable($table)||$table==='backup_runs') continue;
+    if($table==='backup_runs') continue;
     if(DB::table($table)->exists() && !$force) throw new \DomainException("Tabla {$table} no está vacía; restore exige force.");
     if($force) DB::table($table)->delete();
     foreach(array_chunk($rows,500) as $chunk) if($chunk) DB::table($table)->insert($chunk);
     $restored[$table]=count($rows);
    }
   });
+  } finally { Schema::enableForeignKeyConstraints(); }
   return $restored;
  }
 }

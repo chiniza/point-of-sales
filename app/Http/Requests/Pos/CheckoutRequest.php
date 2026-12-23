@@ -54,6 +54,7 @@ class CheckoutRequest extends FormRequest
             'cash' => ['nullable', 'numeric', 'min:0'],
             'payment_method' => ['nullable', 'in:cash,card,bank_transfer,mercado_pago,pay_later,split'],
             'bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],
+            'payment_reference' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\/-]{3,100}$/'],
             'due_date' => ['nullable', 'date', 'required_if:payment_method,pay_later'],
             'customer_npwp' => ['nullable', 'string', 'max:50'],
             'order_type' => ['nullable', 'in:in_store,takeaway,delivery'],
@@ -63,6 +64,7 @@ class CheckoutRequest extends FormRequest
             'tenders.*.amount' => ['required', 'integer', 'min:1'],
             'tenders.*.cash_received' => ['nullable', 'integer', 'min:0'],
             'tenders.*.bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],
+            'tenders.*.payment_reference' => ['nullable', 'string', 'max:100', 'regex:/^[A-Za-z0-9._:\/-]{3,100}$/'],
             'client_uuid' => ['nullable', 'uuid'],
             'sync_fingerprint' => ['nullable', 'string', 'max:64'],
         ];
