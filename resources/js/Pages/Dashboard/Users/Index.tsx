@@ -21,6 +21,7 @@ import {
     IconMail,
     IconLayoutGrid,
     IconList,
+    IconLink,
 } from "@tabler/icons-react";
 import { useTranslation } from "react-i18next";
 
@@ -32,6 +33,7 @@ function UserCard({
     onDelete,
     canUpdate,
     canDelete,
+    canMagicLink,
 }) {
     const { t } = useTranslation();
     const avatarUrl = user.avatar;
@@ -99,7 +101,7 @@ function UserCard({
             </div>
 
             {/* Actions */}
-            {(canUpdate || canDelete) && (
+            {(canUpdate || canDelete || canMagicLink) && (
                 <div className="flex border-t border-slate-100 dark:border-slate-800">
                     {canUpdate && (
                         <Link
@@ -109,6 +111,16 @@ function UserCard({
                             <IconPencilCog size={16} />
                             <span>{t("common.buttons.edit")}</span>
                         </Link>
+                    )}
+                    {canMagicLink && (
+                        <Button
+                            variant="ghost"
+                            onClick={() => router.post(route("users.magic-link", user.id), {}, { preserveScroll: true })}
+                            className="flex-1 !rounded-none !h-auto py-3 text-primary-600 hover:bg-primary-50 dark:hover:bg-primary-950/50"
+                        >
+                            <IconLink size={16} />
+                            <span>Magic link</span>
+                        </Button>
                     )}
                     {canUpdate && canDelete && (
                         <div className="w-px bg-slate-100 dark:bg-slate-800" />
@@ -130,8 +142,9 @@ function UserCard({
 }
 
 export default function Index() {
-    const { users } = usePage<{ users: Paginated<UserEntity> }>().props;
-    const { can } = useAuthorization();
+    const { users, flash, features } = usePage<{ users: Paginated<UserEntity>; flash?: { magicLoginUrl?: string }; features?: Record<string, boolean> }>().props;
+    const { can, isSuperAdmin } = useAuthorization();
+    const canMagicLink = !!features?.magic_login && isSuperAdmin();
     const { t } = useTranslation();
     const [viewMode, setViewMode] = useState("grid");
     const [search, setSearch] = useState("");
@@ -220,6 +233,18 @@ export default function Index() {
                 }
             />
 
+            {flash?.magicLoginUrl && (
+                <div className="mb-4 flex flex-col gap-2 rounded-lg border border-primary-200 bg-primary-50 p-4 dark:border-primary-800 dark:bg-primary-950/50">
+                    <p className="text-sm font-medium text-primary-800 dark:text-primary-200">
+                        Magic link (un solo uso, caduca en 15 minutos). Cópialo ahora, no se vuelve a mostrar:
+                    </p>
+                    <div className="flex gap-2">
+                        <input readOnly value={flash.magicLoginUrl} onFocus={(e) => e.target.select()} className="flex-1 rounded border border-primary-200 bg-white px-3 py-2 text-sm dark:bg-slate-900" />
+                        <Button onClick={() => navigator.clipboard?.writeText(flash.magicLoginUrl)}>Copiar</Button>
+                    </div>
+                </div>
+            )}
+
             {/* Toolbar */}
             <div className="mb-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
                 <form onSubmit={submitSearch} className="w-full sm:w-80">
@@ -263,6 +288,7 @@ export default function Index() {
                                 onDelete={deleteData}
                                 canUpdate={canUpdateUsers}
                                 canDelete={canDeleteUsers}
+                                canMagicLink={canMagicLink}
                             />
                         ))}
                     </div>
@@ -387,6 +413,17 @@ export default function Index() {
                                                             strokeWidth={1.5}
                                                         />
                                                     </Link>
+                                                )}
+                                                {canMagicLink && (
+                                                    <IconButton
+                                                        label={`Magic link para ${user.name}`}
+                                                        variant="secondary"
+                                                        size="sm"
+                                                        onClick={() => router.post(route("users.magic-link", user.id), {}, { preserveScroll: true })}
+                                                        className="border-primary-200 text-primary-600 hover:bg-primary-50"
+                                                    >
+                                                        <IconLink size={16} strokeWidth={1.5} />
+                                                    </IconButton>
                                                 )}
                                                 {canDeleteUsers && (
                                                     <IconButton

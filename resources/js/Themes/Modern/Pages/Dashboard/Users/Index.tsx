@@ -8,6 +8,7 @@ import {
     IconDatabaseOff,
     IconLayoutGrid,
     IconList,
+    IconLink,
     IconMail,
     IconPencilCog,
     IconShield,
@@ -24,7 +25,7 @@ import Table from '@/Themes/Modern/Components/UI/Table';
 import EmptyState from '@/Themes/Modern/Components/UI/EmptyState';
 import Pagination from '@/Themes/Modern/Components/UI/Pagination';
 
-function UserCard({ user, isSelected, onSelect, onDelete, canUpdate, canDelete }) {
+function UserCard({ user, isSelected, onSelect, onDelete, canUpdate, canDelete, canMagicLink }) {
     const { t } = useTranslation();
     const avatarUrl = user.avatar;
     const initial =
@@ -84,7 +85,7 @@ function UserCard({ user, isSelected, onSelect, onDelete, canUpdate, canDelete }
                 </div>
             </div>
 
-            {(canUpdate || canDelete) && (
+            {(canUpdate || canDelete || canMagicLink) && (
                 <div className="flex border-t border-[var(--m-border)]">
                     {canUpdate && (
                         <Link
@@ -97,6 +98,16 @@ function UserCard({ user, isSelected, onSelect, onDelete, canUpdate, canDelete }
                     )}
                     {canUpdate && canDelete && (
                         <div className="w-px bg-[var(--m-border)]" />
+                    )}
+                    {canMagicLink && (
+                        <Button
+                            variant="ghost"
+                            onClick={() => router.post(route('users.magic-link', user.id), {}, { preserveScroll: true })}
+                            className="flex-1 !rounded-none !h-auto py-3 text-[var(--m-accent-text)] hover:bg-[var(--m-accent)]/10"
+                        >
+                            <IconLink size={16} />
+                            <span>Magic link</span>
+                        </Button>
                     )}
                     {canDelete && (
                         <Button
@@ -115,8 +126,9 @@ function UserCard({ user, isSelected, onSelect, onDelete, canUpdate, canDelete }
 }
 
 export default function Index() {
-    const { users } = usePage<{ users: Paginated<UserEntity> }>().props;
-    const { can } = useAuthorization();
+    const { users, flash, features } = usePage<{ users: Paginated<UserEntity>; flash?: { magicLoginUrl?: string }; features?: Record<string, boolean> }>().props;
+    const { can, isSuperAdmin } = useAuthorization();
+    const canMagicLink = !!features?.magic_login && isSuperAdmin();
     const { t } = useTranslation();
     const [viewMode, setViewMode] = useState('grid');
     const [search, setSearch] = useState('');
@@ -194,6 +206,18 @@ export default function Index() {
                 }
             />
 
+            {flash?.magicLoginUrl && (
+                <div className="mb-4 flex flex-col gap-2 rounded-lg border border-[var(--m-border)] bg-[var(--m-accent)]/10 p-4">
+                    <p className="text-sm font-medium text-[var(--m-text)]">
+                        Magic link (un solo uso, caduca en 15 minutos). Cópialo ahora, no se vuelve a mostrar:
+                    </p>
+                    <div className="flex gap-2">
+                        <input readOnly value={flash.magicLoginUrl} onFocus={(e) => e.target.select()} className="flex-1 rounded border border-[var(--m-border)] bg-white px-3 py-2 text-sm" />
+                        <Button onClick={() => navigator.clipboard?.writeText(flash.magicLoginUrl)}>Copiar</Button>
+                    </div>
+                </div>
+            )}
+
             <div className="mb-4 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
                 <form onSubmit={submitSearch} className="w-full sm:w-80">
                     <SearchInput
@@ -233,6 +257,7 @@ export default function Index() {
                                 onDelete={deleteData}
                                 canUpdate={canUpdateUsers}
                                 canDelete={canDeleteUsers}
+                                canMagicLink={canMagicLink}
                             />
                         ))}
                     </div>

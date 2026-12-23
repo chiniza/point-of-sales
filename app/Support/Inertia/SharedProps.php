@@ -64,6 +64,11 @@ class SharedProps
             'pendingApprovalCount' => $user ? $this->pendingApprovalCount($user, $warehouseIds, $includeLegacy) : 0,
             'appVersion' => config('app.version'),
             'security' => $this->security($request),
+            'flash' => [
+                'success' => $request->session()->get('success'),
+                'error' => $request->session()->get('error'),
+                'magicLoginUrl' => $request->session()->get('magicLoginUrl'),
+            ],
         ];
     }
 

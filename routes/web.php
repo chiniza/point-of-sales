@@ -52,6 +52,7 @@ use App\Http\Controllers\Apps\UnitController;
 use App\Http\Controllers\Apps\WarehouseController;
 use App\Http\Controllers\Apps\WebhookEndpointController;
 use App\Http\Controllers\Apps\WhatsAppMessageController;
+use App\Http\Controllers\Auth\MagicLoginController;
 use App\Http\Controllers\Public\AutofacturaController;
 use App\Http\Controllers\Public\PublicPortalController;
 use App\Http\Controllers\Reports\AdvancedSalesInsightsController;
@@ -116,6 +117,12 @@ Route::post('/portal/receivables/{receivable}/pay', [PublicPortalController::cla
 Route::get('/autofactura', [AutofacturaController::class, 'show'])->middleware(['feature:cfdi', 'throttle:20,1'])->name('autofactura.show');
 Route::post('/autofactura', [AutofacturaController::class, 'store'])->middleware(['feature:cfdi', 'throttle:10,1'])->name('autofactura.store');
 
+// Magic link temporal (solo dev, FEATURE_MAGIC_LOGIN): un solo uso, 15 min.
+Route::get('/magic-login/{token}', [MagicLoginController::class, 'consume'])
+    ->middleware(['feature:magic_login', 'throttle:10,1'])
+    ->where('token', '[A-Za-z0-9]{64}')
+    ->name('magic-login.consume');
+
 // Language switch
 Route::post('/language/switch', [LanguageController::class, 'switch'])->name('language.switch');
 
@@ -144,6 +151,10 @@ Route::group(['prefix' => 'dashboard', 'middleware' => ['auth']], function () {
         ->middlewareFor(['edit', 'update'], 'permission:users-update')
         ->middlewareFor('update', ['permission:users-update', 'step_up'])
         ->middlewareFor('destroy', ['permission:users-delete', 'step_up']);
+    // Generación de magic link: solo super-admin (chequeo en controlador).
+    Route::post('/users/{user}/magic-link', [MagicLoginController::class, 'store'])
+        ->middleware(['feature:magic_login', 'throttle:5,1'])
+        ->name('users.magic-link');
     Route::post('/notifications/low-stock/read', [NotificationController::class, 'markLowStockRead'])->name('notifications.stock.read');
     Route::post('/notifications/low-stock/read-all', [NotificationController::class, 'markAllLowStockRead'])->name('notifications.stock.readAll');
     Route::get('/regions/all', [RegionController::class, 'all'])->name('regions.all');

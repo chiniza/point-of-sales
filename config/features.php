@@ -17,4 +17,6 @@ return [
     // simple reutilizando metas + comisiones. Solo flag/base por ahora.
     'rentals' => env('FEATURE_RENTALS', true),
     'hr' => env('FEATURE_HR', false),
+    // Magic link temporal de acceso (solo dev, apagado por defecto).
+    'magic_login' => env('FEATURE_MAGIC_LOGIN', false),
 ];
