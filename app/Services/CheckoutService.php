@@ -56,6 +56,8 @@ class CheckoutService
                 abort(422, 'Carrito vacío.');
             }
 
+            if(($ctx->paymentGateway??null)==='split' && !$ctx->useTenders) throw ValidationException::withMessages(['tenders'=>'Pago dividido sin métodos: captura los tenders o elige un método. No se cobró.']);
+            if($carts->contains(fn($c)=>!($c->product->is_active??true))) throw ValidationException::withMessages(['cart'=>'Hay un producto inactivo en el carrito. Quítalo; no se cobró.']);
             $this->validateCartLines($carts);
 
             // Cotización (P0-3): lock + revalidación completa al

@@ -86,7 +86,7 @@ class WalkInCustomerTest extends TestCase
             ]);
 
         $response->assertRedirect(route('transactions.index'));
-        $response->assertSessionHas('error', 'Nota barang memerlukan pelanggan.');
+        $response->assertSessionHasErrors('customer_id');
         $this->assertDatabaseCount('transactions', 0);
     }
 

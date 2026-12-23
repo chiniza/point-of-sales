@@ -128,7 +128,7 @@ class ProductController extends Controller
     {
         $validated = $request->validated();
         $priceListPrices = $validated['price_list_prices'] ?? null;
-        unset($validated['price_list_prices']);
+        unset($validated['price_list_prices'],$validated['stock']); // stock solo por kardex/almacén, no edición directa
         $validated = $this->resolveBrandName($validated);
         if (isset($validated['sat_clave_unidad'])) {
             $validated['sat_clave_unidad'] = strtoupper($validated['sat_clave_unidad']);

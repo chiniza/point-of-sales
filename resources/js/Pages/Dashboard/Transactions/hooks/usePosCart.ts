@@ -102,7 +102,7 @@ export default function usePosCart({
                         handleSelectModifiers(product, unit);
                     } else {
                         handleAddToCart(product, unit);
-                        toast.success(t("transactions.addedBarcode", { title: product.title }));
+                        
                     }
                 } else {
                     toast.error(t("transactions.outOfStock", { title: product.title }));

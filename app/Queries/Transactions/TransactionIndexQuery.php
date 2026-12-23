@@ -81,7 +81,7 @@ class TransactionIndexQuery
             ->latest()
             ->get();
 
-        $products = Product::with(['brand:id,name','category:id,name','units', 'warehouses' => fn ($q) => $q->when($warehouseId, fn ($w) => $w->where('product_warehouse.warehouse_id', $warehouseId))])
+        $products = Product::where('is_active',true)->with(['brand:id,name','category:id,name','units', 'warehouses' => fn ($q) => $q->when($warehouseId, fn ($w) => $w->where('product_warehouse.warehouse_id', $warehouseId))])
             ->select('id', 'barcode', 'sku', 'title', 'image', 'sell_price', 'stock', 'category_id', 'is_composite', 'track_stock')
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {

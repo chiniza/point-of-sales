@@ -520,7 +520,7 @@ class TransactionController extends Controller
         if ($paymentGateway) {
             $paymentGateway = strtolower($paymentGateway);
             if (! in_array($paymentGateway, ['card', 'bank_transfer', 'mercado_pago'], true)) {
-                return redirect()->route('transactions.index')->with('error', 'Método de pago no es válido.');
+                throw \Illuminate\Validation\ValidationException::withMessages(['payment_gateway'=>'Método de pago no es válido. No se cobró.']);
             }
         }
         $activeShift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
@@ -547,16 +547,12 @@ class TransactionController extends Controller
         }
 
         if ($isPayLater && ! $request->filled('due_date')) {
-            return redirect()
-                ->route('transactions.index')
-                ->with('error', 'La fecha de vencimiento es obligatoria para venta a crédito.');
+throw \Illuminate\Validation\ValidationException::withMessages(['due_date'=>'La fecha de vencimiento es obligatoria para venta a crédito. No se cobró.']);
         }
 
         // ponytail: piutang wajib punya customer; walk-in (null) sah untuk transaksi biasa
         if ($isPayLater && ! $request->filled('customer_id')) {
-            return redirect()
-                ->route('transactions.index')
-                ->with('error', 'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.');
+throw \Illuminate\Validation\ValidationException::withMessages(['customer_id'=>'El crédito solo se permite a clientes registrados. Venta a Público y clientes eventuales deben pagar al momento.']);
         }
 
         $tenderInput = is_array($request->input('tenders')) ? $request->input('tenders') : [];

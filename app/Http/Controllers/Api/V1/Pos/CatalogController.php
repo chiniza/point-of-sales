@@ -24,7 +24,7 @@ class CatalogController extends Controller
         $shift = $this->cashierShiftService->getActiveShiftForUser($request->user()->id);
         $warehouseId = $shift?->warehouse_id;
 
-        $products = Product::query()
+        $products = Product::query()->where('is_active',true)
             ->with(['category','brand','units'])
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {

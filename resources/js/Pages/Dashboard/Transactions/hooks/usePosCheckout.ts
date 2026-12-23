@@ -297,7 +297,7 @@ export default function usePosCheckout({
                 setDueDate("");
                 setActivePricingPreview(initialPricingPreview);
                 toast.success(t("transactions.savedOffline"));
-            });
+            }).catch(()=>toast.error('No se pudo guardar la venta offline. No quedó en cola; revisa espacio/conexión y reintenta.'));
             setIsSubmitting(false);
             return;
         }

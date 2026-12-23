@@ -327,7 +327,7 @@ class TransactionFlowTest extends TestCase
             ]);
 
         $response->assertRedirect(route('transactions.index'));
-        $response->assertSessionHas('error', 'Shift kasir belum dibuka.');
+        $response->assertSessionHas('error', 'El turno de caja aún no se ha abierto.');
         $this->assertDatabaseCount('transactions', 0);
     }
 

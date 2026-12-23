@@ -34,7 +34,7 @@ class ProductResource extends JsonResource
             ] : null),
             'buy_price' => (float) $this->buy_price,
             'sell_price' => (float) $this->sell_price,
-            'stock' => (int) $this->stock,
+            'stock' => (int) $this->stock,'warehouses'=>$this->whenLoaded('warehouses',fn()=> $this->warehouses->map(fn($w)=>['id'=>$w->id,'code'=>$w->code,'name'=>$w->name,'stock'=>(int)$w->pivot->stock])->values()),'is_active'=>(bool)($this->is_active??true),
             'min_stock' => (int) $this->min_stock,
             'max_stock' => (int) $this->max_stock,
             'tax_type' => $this->tax_type,
