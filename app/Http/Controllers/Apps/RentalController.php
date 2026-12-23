@@ -83,10 +83,18 @@ class RentalController extends Controller
             'deposit_amount' => 'nullable|numeric|min:0',
             'late_fee_per_day' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
+            'payment_method' => 'nullable|in:'.implode(',', RentalService::PAYMENT_METHODS),
         ]);
         $rental = $this->rentals->create($data, $request->user()->id, $request->user()->can('rentals-override'));
 
-        return back()->with('success', 'Renta '.$rental->folio.' creada. Cobrar renta + depósito: $'.number_format($rental->total_to_collect, 2).' (cuenta por cobrar '.$rental->folio.').');
+        $message = 'Renta '.$rental->folio.' creada. ';
+        $message .= match (true) {
+            (bool) $rental->payment_pending => 'Cobro de $'.number_format($rental->total_to_collect, 2).' registrado, pendiente de aprobación.',
+            filled($rental->payment_method) => 'Cobrado renta + depósito: $'.number_format($rental->total_to_collect, 2).' ('.$rental->payment_method.').',
+            default => 'Cobrar renta + depósito: $'.number_format($rental->total_to_collect, 2).' (cuenta por cobrar '.$rental->folio.').',
+        };
+
+        return back()->with('success', $message);
     }
 
     public function returnRental(Request $request, Rental $rental)
@@ -97,10 +105,18 @@ class RentalController extends Controller
             'damage_charge' => 'nullable|numeric|min:0',
             'return_condition' => 'nullable|string',
             'to_maintenance' => 'nullable|boolean',
+            'payment_method' => 'nullable|in:'.implode(',', RentalService::PAYMENT_METHODS),
         ]);
-        $rental = $this->rentals->returnRental($rental, $data);
+        $rental = $this->rentals->returnRental($rental, $data, $request->user()->id);
 
-        return back()->with('success', 'Devolución registrada. Depósito a regresar: $'.number_format((float) $rental->deposit_returned, 2));
+        $message = 'Devolución registrada. ';
+        $message .= match (true) {
+            $rental->settlement_amount !== null && $rental->settlement_amount < 0 => 'Depósito regresado: $'.number_format(abs($rental->settlement_amount), 2).' ('.$rental->payment_method.').',
+            $rental->settlement_amount !== null && $rental->settlement_amount > 0 => 'Cobrado al devolver: $'.number_format($rental->settlement_amount, 2).' ('.$rental->payment_method.').',
+            default => 'Depósito a regresar: $'.number_format((float) $rental->deposit_returned, 2).' (saldo en cuenta por cobrar '.$rental->folio.').',
+        };
+
+        return back()->with('success', $message);
     }
 
     public function cancel(Rental $rental)

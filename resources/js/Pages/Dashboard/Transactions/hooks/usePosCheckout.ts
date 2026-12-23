@@ -21,6 +21,9 @@ export default function usePosCheckout({
     payable,
     discount,
     setDiscountInput,
+    discountReason = "",
+    setDiscountReason = (_v) => {},
+    discountError = null,
     redeemPointsInput,
     setRedeemPointsInput,
     shipping,
@@ -147,6 +150,21 @@ export default function usePosCheckout({
             return;
         }
 
+        // Descuento manual: motivo obligatorio, nunca > subtotal ni
+        // total $0 (el servidor repite el bloqueo).
+        if (discountError) {
+            toast.error(
+                t(
+                    discountError === "reason"
+                        ? "transactions.discountReasonRequired"
+                        : discountError === "exceeds"
+                          ? "transactions.discountExceedsSubtotal"
+                          : "transactions.discountZeroTotal"
+                )
+            );
+            return;
+        }
+
         if (
             payLater &&
             (!selectedCustomer?.id ||
@@ -225,6 +243,7 @@ export default function usePosCheckout({
                 salesperson_id: salespersonId ?? null,
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
+                discount_reason: discount > 0 ? discountReason.trim() : null,
                 redeem_points: Number(redeemPointsInput || 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
@@ -288,6 +307,7 @@ export default function usePosCheckout({
             {
                 customer_id: selectedCustomer?.id ?? null,
                 discount,
+                discount_reason: discount > 0 ? discountReason.trim() : null,
                 redeem_points: Number(redeemPointsInput || 0),
                 customer_voucher_id: selectedVoucherId || null,
                 shipping_cost: shipping,
@@ -329,6 +349,7 @@ export default function usePosCheckout({
             {
                 onSuccess: () => {
                     setDiscountInput("");
+                    setDiscountReason("");
                     setRedeemPointsInput("");
                     setCashInput("");
                     setShippingInput("");
@@ -345,9 +366,12 @@ export default function usePosCheckout({
                     setIsSubmitting(false);
                     toast.success(t("transactions.transactionSuccess"));
                 },
-                onError: () => {
+                onError: (errors) => {
                     setIsSubmitting(false);
-                    toast.error(t("transactions.saveFailed"));
+                    toast.error(
+                        (Object.values(errors || {})[0] as string) ||
+                            t("transactions.saveFailed")
+                    );
                 },
             }
         );
@@ -367,6 +391,9 @@ export default function usePosCheckout({
         orderType,
         orderNote,
         discount,
+        discountReason,
+        discountError,
+        setDiscountReason,
         redeemPointsInput,
         selectedVoucherId,
         shipping,

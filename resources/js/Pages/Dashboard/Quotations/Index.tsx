@@ -27,7 +27,7 @@ import DateInput from "@/Components/UI/DateInput";
 import Pagination from "@/Components/App/Pagination";
 import Table from "@/Components/UI/Table";
 import hasAnyPermission from "@/Utils/Permission";
-import { formatCurrency } from "@/Utils/format";
+import { formatCurrency, storeToday } from "@/Utils/format";
 
 const STATUSES = ["borrador", "enviada", "aceptada", "vencida", "convertida"];
 const TRANSITIONS = {
@@ -717,7 +717,7 @@ function QuotationFormModal({ quotation, customers, products, defaultValidUntil,
                     <Field label={t("quotations.validUntil")} error={errors.valid_until}>
                         <DateInput
                             value={validUntil}
-                            min={isEdit ? undefined : new Date().toISOString().slice(0, 10)}
+                            min={isEdit ? undefined : storeToday()}
                             onChange={(e) => setValidUntil(e.target.value)}
                         />
                     </Field>

@@ -121,6 +121,7 @@ class Transaction extends Model
         'cash',
         'change',
         'discount',
+        'discount_reason',
         'loyalty_points_earned',
         'loyalty_points_redeemed',
         'loyalty_discount_total',

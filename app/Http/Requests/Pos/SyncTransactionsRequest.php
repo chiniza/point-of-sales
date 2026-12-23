@@ -37,6 +37,9 @@ class SyncTransactionsRequest extends FormRequest
             // as the booked total (server pricing wins).
             'transactions.*.grand_total' => ['nullable', 'integer', 'min:0'],
             'transactions.*.discount' => ['nullable', 'integer', 'min:0'],
+            // Sin required aquí: un registro sin motivo falla solo en
+            // su checkout interno, no tumba todo el lote de sync.
+            'transactions.*.discount_reason' => ['nullable', 'string', 'min:3', 'max:255'],
             'transactions.*.shipping_cost' => ['nullable', 'integer', 'min:0'],
             'transactions.*.courier' => ['nullable', 'string', 'max:100'],
             'transactions.*.delivery_type' => ['nullable', 'in:local,parcel'],

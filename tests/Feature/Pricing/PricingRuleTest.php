@@ -431,6 +431,7 @@ class PricingRuleTest extends TestCase
             ->post(route('transactions.store'), [
                 'customer_id' => $customer->id,
                 'discount' => 5000,
+                'discount_reason' => 'Precio especial acordado',
                 'shipping_cost' => 0,
                 'grand_total' => 999999,
                 'cash' => 100000,

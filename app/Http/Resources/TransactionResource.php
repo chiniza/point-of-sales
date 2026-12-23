@@ -48,6 +48,7 @@ class TransactionResource extends JsonResource
             'payment_url' => $this->payment_url,
             'qr_string' => $this->qr_string,
             'tenders' => $this->whenLoaded('tenders', fn () => TransactionTenderResource::collection($this->tenders)),
+            'discount_reason' => $this->discount_reason,
             'discount_approval_status' => $this->discount_approval_status,
             'salesperson_id' => $this->salesperson_id !== null ? (int) $this->salesperson_id : null,
             'commission_rate' => $this->commission_rate !== null ? (float) $this->commission_rate : null,

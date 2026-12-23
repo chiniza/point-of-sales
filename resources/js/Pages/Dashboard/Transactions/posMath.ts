@@ -15,6 +15,21 @@ export function summarizePricing(preview, fallbackSubtotal = 0) {
     };
 }
 
+/**
+ * Bloqueo UI del descuento manual (el servidor repite las reglas):
+ * motivo obligatorio si > 0, nunca exceder el subtotal ni llevar la
+ * mercancía a $0. Devuelve el código de error o null.
+ */
+export function manualDiscountError({ discount = 0, subtotal = 0, voucherDiscount = 0, loyaltyDiscount = 0, reason = "" } = {}) {
+    const amount = Math.max(0, Number(discount) || 0);
+    if (amount <= 0) return null;
+    if (String(reason ?? "").trim().length < 3) return "reason";
+    if (amount > Math.max(0, Number(subtotal) || 0)) return "exceeds";
+    const merchandise = Math.max(0, (Number(subtotal) || 0) - (Number(voucherDiscount) || 0) - (Number(loyaltyDiscount) || 0));
+    if (merchandise <= 0 || amount >= merchandise) return "zero";
+    return null;
+}
+
 export function quickCashAmounts(payable) {
     if (payable <= 0) return [];
 

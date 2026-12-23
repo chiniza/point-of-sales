@@ -48,8 +48,9 @@ import { usePage } from "@inertiajs/react";
 export default function Menu() {
     const { t } = useTranslation();
     const { auth, features } = usePage().props;
-    const restaurant = !!(features as { restaurant?: boolean } | undefined)?.restaurant;
-    const feature = (name: string) => (features as Record<string, boolean> | undefined)?.[name] !== false;
+    // Fail-closed: módulo solo visible si el flag viene encendido en las
+    // props compartidas; ausente/apagado lo oculta igual que la ruta 404.
+    const feature = (name: string) => (features as Record<string, boolean> | undefined)?.[name] === true;
     const checkPermission = (permissions) => hasAnyPermission(permissions, null, auth);
 
     // define menu navigations

@@ -1141,7 +1141,13 @@
     "courierLabel": "Courier",
     "courierPlaceholder": "Courier name (optional)",
     "exportJournal": "Export Journal",
-    "cashRegister": "Register"
+    "cashRegister": "Register",
+    "discountReason": "Discount reason *",
+    "discountReasonPlaceholder": "E.g. loyal customer, agreed price…",
+    "discountReasonRequired": "Enter the discount reason to complete the sale.",
+    "discountExceedsSubtotal": "The discount exceeds the subtotal. Reduce it.",
+    "discountZeroTotal": "The discount cannot bring the total to $0.",
+    "discountCapHint": "Without manager approval, at most 10% of the subtotal (or the configured cap)."
   },
   "receivables": {
     "title": "Receivables",

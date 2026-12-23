@@ -93,6 +93,7 @@ class RentalController extends Controller
             'deposit_amount' => 'nullable|numeric|min:0',
             'late_fee_per_day' => 'nullable|numeric|min:0',
             'notes' => 'nullable|string',
+            'payment_method' => 'nullable|in:cash,card,bank_transfer,mercado_pago,pay_later',
         ]);
 
         return $this->created($this->rentals->create(
@@ -116,9 +117,10 @@ class RentalController extends Controller
             'damage_charge' => 'nullable|numeric|min:0',
             'return_condition' => 'nullable|string',
             'to_maintenance' => 'nullable|boolean',
+            'payment_method' => 'nullable|in:cash,card,bank_transfer,mercado_pago,pay_later',
         ]);
 
-        return $this->ok($this->rentals->returnRental($rental, $data));
+        return $this->ok($this->rentals->returnRental($rental, $data, $request->user()?->id));
     }
 
     public function cancel(Rental $rental): JsonResponse

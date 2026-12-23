@@ -4,6 +4,7 @@ import PosSplitTender from "@/Components/POS/PosSplitTender";
 import PosBankSelector from "@/Components/POS/PosBankSelector";
 import PosCashPayment from "@/Components/POS/PosCashPayment";
 import PosPricingAdjustments from "@/Components/POS/PosPricingAdjustments";
+import PosVoucherCodeField from "@/Components/POS/PosVoucherCodeField";
 
 export default function PosPaymentSection({
     checkout,
@@ -37,6 +38,9 @@ export default function PosPaymentSection({
                 setShippingInput={pricing.setShippingInput}
                 discountInput={pricing.discountInput}
                 setDiscountInput={pricing.setDiscountInput}
+                discountReason={pricing.discountReason}
+                setDiscountReason={pricing.setDiscountReason}
+                discountError={pricing.discountError}
                 orderNote={checkout.orderNote}
                 setOrderNote={checkout.setOrderNote}
                 selectedCustomer={selectedCustomer}
@@ -78,6 +82,12 @@ export default function PosPaymentSection({
                 cashInput={checkout.cashInput}
                 setCashInput={checkout.setCashInput}
                 quickCashAmounts={checkout.quickCashAmounts}
+            />
+
+            <PosVoucherCodeField
+                selectedCustomer={selectedCustomer}
+                selectedVoucherId={pricing.selectedVoucherId}
+                setSelectedVoucherId={pricing.setSelectedVoucherId}
             />
 
             <PosPricingAdjustments

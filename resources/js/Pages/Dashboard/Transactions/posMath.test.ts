@@ -4,6 +4,7 @@ import {
     quickCashAmounts,
     pricingSignature,
     summarizePricing,
+    manualDiscountError,
 } from './posMath';
 
 describe('posMath', () => {
@@ -44,5 +45,15 @@ describe('posMath', () => {
 
         expect(countCartItems(carts)).toBe(3);
         expect(pricingSignature(carts)).toBe('3:2|7:1');
+    });
+    it('blocks manual discount without reason, over subtotal, or to $0', () => {
+        expect(manualDiscountError({ discount: 0, subtotal: 1000 })).toBeNull();
+        expect(manualDiscountError({ discount: 100, subtotal: 1000, reason: '' })).toBe('reason');
+        expect(manualDiscountError({ discount: 100, subtotal: 1000, reason: 'ok' })).toBe('reason');
+        expect(manualDiscountError({ discount: 1500, subtotal: 1000, reason: 'Acordado' })).toBe('exceeds');
+        expect(manualDiscountError({ discount: 1000, subtotal: 1000, reason: 'Acordado' })).toBe('zero');
+        // Cupón ya cubre parte: el manual no puede llevar mercancía a $0.
+        expect(manualDiscountError({ discount: 800, subtotal: 1000, voucherDiscount: 200, reason: 'Acordado' })).toBe('zero');
+        expect(manualDiscountError({ discount: 100, subtotal: 1000, reason: 'Cliente frecuente' })).toBeNull();
     });
 });

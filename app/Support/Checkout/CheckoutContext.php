@@ -33,6 +33,9 @@ class CheckoutContext
         public readonly ?string $courier = null,
         public readonly array $delivery = [],
         public readonly ?int $salespersonId = null,
+        // Motivo del descuento manual: obligatorio si manualDiscount > 0
+        // (lo exige CheckoutService, no solo la UI).
+        public readonly ?string $discountReason = null,
     ) {}
 
     public function isSplit(): bool

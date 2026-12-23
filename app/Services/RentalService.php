@@ -2,10 +2,16 @@
 
 namespace App\Services;
 
+use App\Actions\Receivables\PayReceivableAction;
+use App\Data\Receivables\PayReceivableData;
+use App\Enums\PaymentApprovalStatus;
+use App\Models\CashierShift;
 use App\Models\Customer;
 use App\Models\Receivable;
+use App\Models\ReceivablePayment;
 use App\Models\Rental;
 use App\Models\RentalUnit;
+use App\Models\ShiftCashMovement;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -13,6 +19,9 @@ use Illuminate\Validation\ValidationException;
 
 class RentalService
 {
+    /** Métodos de cobro al entregar/devolver; pay_later = queda en CxC. */
+    public const PAYMENT_METHODS = ['cash', 'card', 'bank_transfer', 'mercado_pago', 'pay_later'];
+
     public function __construct(private readonly ?AuditLogService $auditLogService = null) {}
 
     /**
@@ -110,6 +119,22 @@ class RentalService
             ]);
             $rental->update(['receivable_id' => $receivable->id]);
 
+            // Método capturado al entregar: cash/card/transferencia/MP
+            // cobran renta + depósito ya (efectivo postea al turno de
+            // caja de la sucursal); pay_later o sin método queda en CxC
+            // como antes. Sin turno abierto el efectivo se rechaza y la
+            // renta no se crea: no se inventa dinero fuera de caja.
+            $method = $data['payment_method'] ?? 'pay_later';
+            if ($method !== 'pay_later' && $userId) {
+                $amount = round((float) $receivable->total, 2);
+                if ($amount > 0) {
+                    $pending = $this->collect($receivable, $amount, $method, $userId, $unit->warehouse_id,
+                        'Cobro al entregar renta '.($rental->folio ?? '#'.$rental->id).' (renta + depósito).');
+                    $rental->payment_pending = $pending;
+                    $rental->payment_method = $method;
+                }
+            }
+
             if ($overrides !== []) {
                 ($this->auditLogService ?? app(AuditLogService::class))->log(
                     event: 'rental.override_applied',
@@ -122,13 +147,17 @@ class RentalService
                 );
             }
 
-            return $rental->fresh(['unit.product', 'customer', 'warehouseOut', 'receivable']);
+            $fresh = $rental->fresh(['unit.product', 'customer', 'warehouseOut', 'receivable']);
+            $fresh->payment_method = $rental->payment_method ?? null;
+            $fresh->payment_pending = (bool) ($rental->payment_pending ?? false);
+
+            return $fresh;
         });
     }
 
-    public function returnRental(Rental $rental, array $data): Rental
+    public function returnRental(Rental $rental, array $data, ?int $userId = null): Rental
     {
-        return DB::transaction(function () use ($rental, $data) {
+        return DB::transaction(function () use ($rental, $data, $userId) {
             $rental = Rental::lockForUpdate()->findOrFail($rental->id);
             if ($rental->status !== 'activa') {
                 throw ValidationException::withMessages(['status' => 'Solo se puede devolver una renta activa.']);
@@ -164,13 +193,44 @@ class RentalService
                     .number_format((float) $rental->deposit_returned, 2).'.'
             );
 
+            // Liquidación al devolver con método capturado: si falta
+            // (mora/daño sobre lo pagado) se cobra; si sobra (depósito a
+            // regresar) se devuelve y queda como pago negativo en la CxC.
+            // Efectivo entra/sale del turno de la sucursal que recibe.
+            // Sin método o pay_later, el saldo queda en CxC (como antes).
+            $method = $data['payment_method'] ?? 'pay_later';
+            if ($method !== 'pay_later' && $userId && $rental->receivable_id) {
+                $receivable = Receivable::whereKey($rental->receivable_id)->lockForUpdate()->first();
+                if ($receivable) {
+                    $paid = round((float) $receivable->payments()->applied()->sum('amount'), 2);
+                    $balance = round((float) $receivable->total - $paid, 2);
+                    if ($balance > 0) {
+                        $rental->payment_pending = $this->collect($receivable, $balance, $method, $userId, $warehouseReturnId,
+                            'Cobro al devolver renta '.($rental->folio ?? '#'.$rental->id).' (mora/daño).');
+                        $rental->settlement_amount = $balance;
+                    } elseif ($balance < 0) {
+                        $this->refund($receivable, -$balance, $method, $userId, $warehouseReturnId,
+                            'Devolución de depósito renta '.($rental->folio ?? '#'.$rental->id).'.');
+                        $rental->settlement_amount = $balance;
+                        $this->syncReceivable($rental->fresh(), (float) $receivable->total,
+                            'Depósito regresado al cliente por '.strtoupper($method).'.');
+                    }
+                    $rental->payment_method = $method;
+                }
+            }
+
             // Devolución entre sucursales: la unidad queda donde se recibió.
             $unit->update([
                 'warehouse_id' => $warehouseReturnId,
                 'status' => ! empty($data['to_maintenance']) || $damage > 0 ? 'mantenimiento' : 'disponible',
             ]);
 
-            return $rental->fresh(['unit.product', 'customer', 'warehouseOut', 'warehouseReturn', 'receivable']);
+            $fresh = $rental->fresh(['unit.product', 'customer', 'warehouseOut', 'warehouseReturn', 'receivable']);
+            $fresh->payment_method = $rental->payment_method ?? null;
+            $fresh->payment_pending = (bool) ($rental->payment_pending ?? false);
+            $fresh->settlement_amount = $rental->settlement_amount ?? null;
+
+            return $fresh;
         });
     }
 
@@ -297,6 +357,78 @@ class RentalService
                     : ($receivable->due_date && now()->gt($receivable->due_date) ? 'overdue' : 'unpaid')),
             'note' => trim(($receivable->note ? $receivable->note.' ' : '').$note),
         ]);
+    }
+
+    /**
+     * Cobra contra la CxC de la renta con el flujo de receivables
+     * (aprobación por umbral incluida); efectivo además postea entrada
+     * al turno abierto del cajero en esa sucursal. Devuelve true si el
+     * pago quedó pendiente de aprobación.
+     */
+    private function collect(Receivable $receivable, float $amount, string $method, int $userId, int $warehouseId, string $note): bool
+    {
+        $shift = $method === 'cash' ? $this->requireShift($userId, $warehouseId) : null;
+
+        $payment = app(PayReceivableAction::class)->record(
+            $receivable,
+            PayReceivableData::fromArray([
+                'amount' => $amount,
+                'method' => $method,
+                'paid_at' => now()->toDateString(),
+                'note' => $note,
+            ]),
+            User::findOrFail($userId),
+            null,
+        );
+
+        if ($shift) {
+            app(CashierShiftService::class)->recordCashMovement(
+                $shift, User::findOrFail($userId), ShiftCashMovement::TYPE_IN, $amount, $note
+            );
+        }
+
+        return $payment->approval_status === PaymentApprovalStatus::Pending;
+    }
+
+    /** Regresa dinero al cliente: pago negativo aplicado + salida de caja si es efectivo. */
+    private function refund(Receivable $receivable, float $amount, string $method, int $userId, int $warehouseId, string $note): void
+    {
+        $shift = $method === 'cash' ? $this->requireShift($userId, $warehouseId) : null;
+
+        ReceivablePayment::create([
+            'receivable_id' => $receivable->id,
+            'paid_at' => now()->toDateString(),
+            'amount' => -round($amount, 2),
+            'method' => $method,
+            'user_id' => $userId,
+            'note' => $note,
+            'approval_status' => PaymentApprovalStatus::Approved->value,
+        ]);
+
+        if ($shift) {
+            app(CashierShiftService::class)->recordCashMovement(
+                $shift, User::findOrFail($userId), ShiftCashMovement::TYPE_OUT, $amount, $note
+            );
+        }
+    }
+
+    private function requireShift(int $userId, int $warehouseId): CashierShift
+    {
+        $shift = CashierShift::query()->open()->where('user_id', $userId)
+            ->latest('opened_at')->lockForUpdate()->first();
+
+        if (! $shift) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'El efectivo de la renta se postea al turno de caja: abre tu turno o elige cobrar después (CxC).',
+            ]);
+        }
+        if ($shift->warehouse_id && (int) $shift->warehouse_id !== $warehouseId) {
+            throw ValidationException::withMessages([
+                'payment_method' => 'Tu turno abierto es de otra sucursal; el efectivo debe entrar en la caja de la sucursal de la renta.',
+            ]);
+        }
+
+        return $shift;
     }
 
     public function summary(): array

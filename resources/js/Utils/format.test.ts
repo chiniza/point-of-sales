@@ -7,6 +7,7 @@ import {
     formatNumber,
     formatPercentage,
     formatTime,
+    storeToday,
 } from "./format";
 
 // TMHC/MX: MXN en es-MX, pesos enteros sin decimales (montos int en BD).
@@ -39,6 +40,18 @@ describe("format utilities (es-MX)", () => {
     it("formats date time and time", () => {
         expect(formatDateTime("2026-11-29T14:30:00")).toContain("2026");
         expect(formatTime("2026-11-29T14:30:00")).toMatch(/2:30/); // es-MX: 12 h
+    });
+
+    it("uses America/Monterrey store time regardless of device zone", () => {
+        // 2026-11-29T02:30Z = 2026-11-28 20:30 en Monterrey.
+        expect(formatDate("2026-11-29T02:30:00Z")).toContain("28");
+        expect(formatTime("2026-11-29T02:30:00Z")).toMatch(/8:30/);
+        // Fecha sola no se corre al día anterior; naive = hora tienda.
+        expect(formatDate("2026-11-29")).toContain("29");
+        expect(formatTime("2026-11-29T14:30:00")).toMatch(/2:30/);
+        // Noche en Monterrey: en UTC ya es el día siguiente.
+        expect(storeToday(new Date("2026-11-29T02:30:00Z"))).toBe("2026-11-28");
+        expect(storeToday(new Date("2026-11-29T18:00:00Z"))).toBe("2026-11-29");
     });
 
     it("supports dateStyle without conflicting date components", () => {

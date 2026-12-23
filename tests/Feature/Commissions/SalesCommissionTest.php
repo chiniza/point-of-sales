@@ -72,6 +72,57 @@ class SalesCommissionTest extends TestCase
                 ->has('sales', 1));
     }
 
+    public function test_report_totals_are_exact_sum_of_rounded_lines(): void
+    {
+        $this->seed([PermissionSeeder::class, RoleSeeder::class, UserSeeder::class]);
+        $seller = User::create(['name' => 'Vendedora', 'email' => 'vsum@tmhc.mx', 'password' => 'secret123', 'commission_rate' => 2.5]);
+        $warehouse = Warehouse::create(['code' => 'VHS', 'name' => 'Vista Hermosa', 'type' => 'branch', 'is_active' => true, 'sort_order' => 0]);
+        $service = app(CommissionReportService::class);
+
+        // 3 líneas de base $0.10 al 2.5%: cada línea comisiona $0.00
+        // redondeada; el total debe ser $0.00 (suma de líneas), no $0.01
+        // de sumar 0.0025 sin redondear.
+        foreach (range(1, 3) as $i) {
+            Transaction::create([
+                'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => "INV-COM-SUM-{$i}",
+                'cash' => 1, 'change' => 0, 'discount' => 0, 'grand_total' => 1, 'tax_total' => 0,
+                'commissionable_base' => 0.10,
+                'payment_method' => 'cash', 'payment_status' => 'paid',
+            ]);
+        }
+        $report = $service->report(CommissionReportService::periodFor(now())['key']);
+        $lineCommissions = collect($report['sales'])->flatMap(fn ($sale) => collect($sale['splits'])->pluck('commission'));
+        $this->assertSame(0.0, round($lineCommissions->sum(), 2));
+        $this->assertSame(round($lineCommissions->sum(), 2), $report['summary']['commission']);
+        $this->assertSame(0.3, $report['summary']['commissionable']);
+
+        // Reparto con residuo: base $0.05 en 33.33/33.33/33.34, la suma
+        // de bases por reparto es exactamente la línea (último absorbe).
+        $others = collect(range(1, 2))->map(fn ($i) => User::create([
+            'name' => "Socio {$i}", 'email' => "socio{$i}@tmhc.mx", 'password' => 'secret123', 'commission_rate' => 10,
+        ]));
+        $shared = Transaction::create([
+            'cashier_id' => $seller->id, 'warehouse_id' => $warehouse->id, 'invoice' => 'INV-COM-SUM-4',
+            'cash' => 1, 'change' => 0, 'discount' => 0, 'grand_total' => 1, 'tax_total' => 0,
+            'commissionable_base' => 0.05,
+            'payment_method' => 'cash', 'payment_status' => 'paid',
+        ]);
+        $service->updateSale($shared, [
+            ['user_id' => $seller->id, 'share_percent' => 33.33, 'commission_rate' => 10],
+            ['user_id' => $others[0]->id, 'share_percent' => 33.33, 'commission_rate' => 10],
+            ['user_id' => $others[1]->id, 'share_percent' => 33.34, 'commission_rate' => 10],
+        ], true);
+        $report = $service->report(CommissionReportService::periodFor(now())['key']);
+        $sharedSale = collect($report['sales'])->firstWhere('invoice', 'INV-COM-SUM-4');
+        $this->assertSame(0.05, round(collect($sharedSale['splits'])->sum('commissionable'), 2));
+        $allLineCommissions = collect($report['sales'])->flatMap(fn ($sale) => collect($sale['splits'])->pluck('commission'));
+        $this->assertSame(round($allLineCommissions->sum(), 2), $report['summary']['commission']);
+        $this->assertSame(
+            round(collect($report['rows'])->sum('commission'), 2),
+            $report['summary']['commission']
+        );
+    }
+
     public function test_zero_tax_product_commissions_on_full_price(): void
     {
         $this->seed([PermissionSeeder::class, RoleSeeder::class, UserSeeder::class]);

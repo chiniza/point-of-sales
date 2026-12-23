@@ -92,7 +92,7 @@ class CheckoutP0GuardTest extends TestCase
         ], $overrides));
     }
 
-    private function context(User $user, int $discount = 0, int $cash = 1000000): CheckoutContext
+    private function context(User $user, int $discount = 0, int $cash = 1000000, ?string $discountReason = 'Cliente frecuente'): CheckoutContext
     {
         return new CheckoutContext(
             userId: $user->id,
@@ -113,6 +113,7 @@ class CheckoutP0GuardTest extends TestCase
             tenderInput: [],
             outlet: null,
             bankAccountId: null,
+            discountReason: $discountReason,
         );
     }
 
@@ -212,6 +213,50 @@ class CheckoutP0GuardTest extends TestCase
 
         $result = app(CheckoutService::class)->execute($this->context($this->cashier, discount: 500, cash: 9500));
         $this->assertSame(9500, (int) $result->transaction->grand_total);
+    }
+
+    public function test_descuento_sin_motivo_se_rechaza_y_con_motivo_queda_guardado(): void
+    {
+        $product = $this->makeProduct();
+        $this->addCart($this->cashier, $product, ['qty' => 10, 'price' => 10000]);
+
+        // Dentro del tope (10%) pero sin motivo: no cobra.
+        foreach ([null, '', '  ', 'ok'] as $reason) {
+            try {
+                app(CheckoutService::class)->execute($this->context($this->cashier, discount: 1000, cash: 9000, discountReason: $reason));
+                $this->fail('Descuento sin motivo válido debió rechazarse.');
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('discount_reason', $e->errors());
+            }
+        }
+        $this->assertSame(0, Transaction::count());
+
+        $result = app(CheckoutService::class)->execute($this->context($this->cashier, discount: 1000, cash: 9000, discountReason: '  Precio acordado por volumen  '));
+        $this->assertSame('Precio acordado por volumen', $result->transaction->discount_reason);
+        $this->assertNull($result->transaction->discount_approval_status);
+    }
+
+    public function test_ni_gerente_puede_llevar_total_a_cero_ni_exceder_subtotal(): void
+    {
+        $product = $this->makeProduct();
+        $this->addCart($this->manager, $product, ['qty' => 10, 'price' => 10000]);
+
+        // 100% (total $0) y > subtotal: rechazados aun con autorización.
+        foreach ([10000, 15000] as $discount) {
+            try {
+                app(CheckoutService::class)->execute($this->context($this->manager, discount: $discount, cash: 0));
+                $this->fail("Descuento de {$discount} debió rechazarse aun siendo gerente.");
+            } catch (ValidationException $e) {
+                $this->assertArrayHasKey('discount', $e->errors());
+            }
+        }
+        $this->assertSame(0, Transaction::count());
+
+        // Arriba del tope pero dejando $1: gerente sí, queda aprobado.
+        $result = app(CheckoutService::class)->execute($this->context($this->manager, discount: 9999, cash: 1));
+        $this->assertSame(1, (int) $result->transaction->grand_total);
+        $this->assertSame('approved', $result->transaction->discount_approval_status);
+        $this->assertSame('Cliente frecuente', $result->transaction->discount_reason);
     }
 
     // ---- P0-8: multi-unidad y fracciones ----

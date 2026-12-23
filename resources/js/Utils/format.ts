@@ -12,6 +12,11 @@ const currencyFormatterOptions: Intl.NumberFormatOptions = {
     maximumFractionDigits: 0,
 };
 
+// Hora de tienda TMHC: todo se muestra en America/Monterrey, no en la
+// zona del dispositivo (una tablet en UTC no debe correr el ticket 6 h).
+// Debe coincidir con APP_TIMEZONE del backend (config/app.php).
+export const STORE_TIME_ZONE = "America/Monterrey";
+
 const numberFormatters = new Map<string, Intl.NumberFormat>();
 const dateFormatters = new Map<string, Intl.DateTimeFormat>();
 
@@ -60,7 +65,7 @@ function resolveDateOptions(
     const next = { ...(options || {}) };
     const hasStyle = "dateStyle" in next || "timeStyle" in next;
     const hasComponent = dateComponentKeys.some((key) => key in next);
-    const merged = { ...defaults, ...next };
+    const merged = { timeZone: STORE_TIME_ZONE, ...defaults, ...next };
 
     if (hasStyle) {
         dateComponentKeys.forEach((key) => delete merged[key]);
@@ -76,8 +81,36 @@ function resolveDateOptions(
 
 function toDate(value) {
     if (!value) return null;
-    const date = value instanceof Date ? value : new Date(value);
+    if (value instanceof Date) {
+        return Number.isNaN(value.getTime()) ? null : value;
+    }
+    const text = String(value).trim();
+    // Fecha sola (YYYY-MM-DD): es fecha de calendario de la tienda, no
+    // medianoche UTC (que en Monterrey sería el día anterior 18:00).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+        const date = new Date(`${text}T12:00:00Z`);
+        return Number.isNaN(date.getTime()) ? null : date;
+    }
+    // Datetime sin offset (lo que formatea el backend en hora tienda):
+    // se interpreta como hora de pared America/Monterrey (-06:00 fijo,
+    // sin horario de verano desde 2022), no como hora del dispositivo.
+    const naive = text.match(
+        /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)$/
+    );
+    const date = new Date(naive ? `${naive[1]}T${naive[2]}-06:00` : text);
     return Number.isNaN(date.getTime()) ? null : date;
+}
+
+// Hoy en la tienda (YYYY-MM-DD), para defaults de fecha de pago/vigencia.
+// new Date().toISOString().slice(0, 10) da la fecha UTC: en la noche de
+// Monterrey ya es "mañana" y el pago quedaba fechado un día después.
+export function storeToday(now: Date = new Date()): string {
+    return new Intl.DateTimeFormat("en-CA", {
+        timeZone: STORE_TIME_ZONE,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit",
+    }).format(now);
 }
 
 export function formatCurrency(value: unknown = 0) {

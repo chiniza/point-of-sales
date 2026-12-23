@@ -11,6 +11,73 @@ use Spatie\Permission\PermissionRegistrar;
 class RoleSeeder extends Seeder
 {
     /**
+     * Plantillas de rol TMHC: la lista explícita es el contrato. El
+     * seeder sincroniza estos roles a la plantilla en cada corrida
+     * (idempotente); un rol personalizado con otro nombre no se toca.
+     * Cajero: vende/cobra en su sucursal. Sin cuentas por pagar (dinero
+     * que sale a proveedores lo paga gerente/super-admin), sin reportes
+     * ni utilidad, sin settings, sin usuarios/roles, sin cancelar CFDI.
+     */
+    public const CASHIER_PERMISSIONS = [
+        'dashboard-access',
+        'transactions-access',
+        'pos-access',
+        'cashier-shifts-access',
+        'cashier-shifts-open',
+        'cashier-shifts-close',
+        'customers-access',
+        'customers-create',
+        'receivables-access',
+        'receivables-pay',
+        'suppliers-access',
+        'cfdi-access',
+        'cfdi-create',
+        'quotations-access',
+        'quotations-create',
+        'quotations-update',
+        'quotations-convert',
+        'rentals-access',
+        'rentals-create',
+        'rentals-update',
+    ];
+
+    /**
+     * Vendedor: como cajero pero sin cobrar crédito, sin facturar CFDI
+     * (solo consulta) y sin convertir cotización a venta.
+     */
+    public const SELLER_PERMISSIONS = [
+        'dashboard-access',
+        'transactions-access',
+        'pos-access',
+        'cashier-shifts-access',
+        'cashier-shifts-open',
+        'cashier-shifts-close',
+        'customers-access',
+        'customers-create',
+        'receivables-access',
+        'cfdi-access',
+        'quotations-access',
+        'quotations-create',
+        'quotations-update',
+    ];
+
+    /** Gerente: todo lo operativo salvo administración y secretos. */
+    public const MANAGER_EXCLUDED_PATTERNS = [
+        'users-%', 'roles-%', 'permissions-%', 'outlets-%',
+        'whatsapp-settings-%', 'payment-settings-update', 'webhooks-%',
+        'commissions-%',
+    ];
+
+    /** @return array<string, list<string>> plantilla => permisos (gerente/super-admin se derivan) */
+    public static function templates(): array
+    {
+        return [
+            'cashier' => self::CASHIER_PERMISSIONS,
+            'seller' => self::SELLER_PERMISSIONS,
+        ];
+    }
+
+    /**
      * Ejecuta la siembra de la base de datos.
      */
     public function run(): void
@@ -64,33 +131,11 @@ class RoleSeeder extends Seeder
         $superAdminRole = Role::firstOrCreate(['name' => 'super-admin']);
         $superAdminRole->syncPermissions(Permission::all());
 
-        // Crea el rol de cajero con permisos básicos para el registro público
-        $cashierRole = Role::firstOrCreate(['name' => 'cashier']);
-        $cashierPermissions = Permission::whereIn('name', [
-            'dashboard-access',
-            'transactions-access',
-            'pos-access',
-            'cashier-shifts-access',
-            'cashier-shifts-open',
-            'cashier-shifts-close',
-            'customers-access',
-            'customers-create',
-            'receivables-access',
-            'receivables-pay',
-            'payables-access',
-            'payables-pay',
-            'suppliers-access',
-            'cfdi-access',
-            'cfdi-create',
-            'quotations-access',
-            'quotations-create',
-            'quotations-update',
-            'quotations-convert',
-            'rentals-access',
-            'rentals-create',
-            'rentals-update',
-        ])->get();
-        $cashierRole->syncPermissions($cashierPermissions);
+        // Roles plantilla (cajero también es el del registro público).
+        foreach (self::templates() as $name => $permissions) {
+            Role::firstOrCreate(['name' => $name])
+                ->syncPermissions(Permission::whereIn('name', $permissions)->get());
+        }
 
         $this->createManagerRole();
 
@@ -107,7 +152,7 @@ class RoleSeeder extends Seeder
         $managerRole = Role::firstOrCreate(['name' => 'manager']);
 
         $excluded = Permission::where(function ($query) {
-            foreach (['users-%', 'roles-%', 'permissions-%', 'outlets-%', 'whatsapp-settings-%', 'payment-settings-update', 'webhooks-%', 'commissions-%'] as $pattern) {
+            foreach (self::MANAGER_EXCLUDED_PATTERNS as $pattern) {
                 $query->orWhere('name', 'like', $pattern);
             }
         })->pluck('id');

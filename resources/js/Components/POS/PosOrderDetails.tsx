@@ -26,6 +26,9 @@ export default function PosOrderDetails({
     setShippingInput,
     discountInput,
     setDiscountInput,
+    discountReason = "",
+    setDiscountReason = (_v: string) => {},
+    discountError = null,
     orderNote,
     setOrderNote,
     selectedCustomer = null,
@@ -207,6 +210,35 @@ export default function PosOrderDetails({
                             />
                         </Field>
                     </div>
+                    {(Number(discountInput) || 0) > 0 && (
+                        <div className="mt-2 space-y-1">
+                            <Field label={t("transactions.discountReason")}>
+                                <Input
+                                    type="text"
+                                    value={discountReason}
+                                    onChange={(e) => setDiscountReason(e.target.value)}
+                                    maxLength={255}
+                                    placeholder={t("transactions.discountReasonPlaceholder")}
+                                    className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-sm text-slate-800 focus:border-primary-500 focus:ring-2 focus:ring-primary-500/20 dark:border-slate-700 dark:bg-slate-900 dark:text-slate-200"
+                                />
+                            </Field>
+                            {discountError ? (
+                                <p className="text-xs font-medium text-rose-600 dark:text-rose-400">
+                                    {t(
+                                        discountError === "reason"
+                                            ? "transactions.discountReasonRequired"
+                                            : discountError === "exceeds"
+                                              ? "transactions.discountExceedsSubtotal"
+                                              : "transactions.discountZeroTotal"
+                                    )}
+                                </p>
+                            ) : (
+                                <p className="text-xs text-slate-500 dark:text-slate-400">
+                                    {t("transactions.discountCapHint")}
+                                </p>
+                            )}
+                        </div>
+                    )}
                 </div>
 
                 <Field label={t("common.labels.note")}>

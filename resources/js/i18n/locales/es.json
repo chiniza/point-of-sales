@@ -1230,7 +1230,13 @@
     "notIncludedInTotal": "no incluido en el total",
     "includedInTotal": "incluido en el total",
     "tracking": "Guía",
-    "cashRegister": "Caja"
+    "cashRegister": "Caja",
+    "discountReason": "Motivo del descuento *",
+    "discountReasonPlaceholder": "Ej. cliente frecuente, precio acordado…",
+    "discountReasonRequired": "Captura el motivo del descuento para poder cobrar.",
+    "discountExceedsSubtotal": "El descuento excede el subtotal. Redúcelo.",
+    "discountZeroTotal": "El descuento no puede llevar el total a $0.",
+    "discountCapHint": "Sin autorización de gerente, máximo 10% del subtotal (o el tope configurado)."
   },
   "receivables": {
     "title": "Cuentas por cobrar",

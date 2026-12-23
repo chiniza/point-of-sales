@@ -518,6 +518,12 @@ class TransactionController extends Controller
     {
         $request->validate([
             'salesperson_id' => ['nullable', 'integer', 'exists:users,id', new ValidSalesperson],
+            'discount' => ['nullable', 'integer', 'min:0'],
+            // Motivo del descuento: lo exige CheckoutService si
+            // discount > 0 (cotización: nota/folio) y bloquea $0.
+            'discount_reason' => ['nullable', 'string', 'min:3', 'max:255'],
+        ], [
+            'discount_reason.min' => 'El motivo del descuento es demasiado corto.',
         ]);
         $isPayLater = $request->boolean('pay_later');
         $paymentGateway = $isPayLater ? null : $request->input('payment_gateway');
@@ -591,6 +597,7 @@ class TransactionController extends Controller
             outlet: $outlet,
             bankAccountId: $request->input('bank_account_id'),
             salespersonId: $request->filled('salesperson_id') ? $request->integer('salesperson_id') : null,
+            discountReason: trim((string) $request->input('discount_reason', '')) ?: null,
         );
 
         $result = $this->checkoutService->execute($context);

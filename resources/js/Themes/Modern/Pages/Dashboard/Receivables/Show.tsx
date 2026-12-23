@@ -13,7 +13,7 @@ import Badge from '@/Themes/Modern/Components/UI/Badge';
 import { IconArrowLeft, IconCreditCard, IconBrandWhatsapp, IconCash, IconPrinter } from '@tabler/icons-react';
 import toast from 'react-hot-toast';
 import { useAuthorization } from '@/Utils/authorization';
-import { formatCurrency, formatDate } from '@/Utils/format';
+import { formatCurrency, formatDate, storeToday } from '@/Utils/format';
 import { receivableStatus, statusMeta } from '@/Utils/status';
 import { useTranslation } from 'react-i18next';
 
@@ -40,7 +40,7 @@ export default function ReceivableShow({ receivable, bankAccounts = [], approval
     const printRef = useRef(null);
     const { data, setData, post, processing, reset, errors } = useForm({
         amount: '',
-        paid_at: new Date().toISOString().slice(0, 10),
+        paid_at: storeToday(),
         method: 'cash',
         bank_account_id: '',
         note: '',

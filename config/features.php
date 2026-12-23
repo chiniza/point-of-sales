@@ -16,6 +16,10 @@ return [
     // HR futuro: empleados, asistencia, horarios, vacaciones, nómina
     // simple reutilizando metas + comisiones. Solo flag/base por ahora.
     'rentals' => env('FEATURE_RENTALS', true),
+    // Restaurante (mesas/cocina/QR): apagado en TMHC. La clave debe
+    // existir para que props compartidas/menú lo lean como false y no
+    // como "ausente = encendido".
+    'restaurant' => env('FEATURE_RESTAURANT', false),
     'hr' => env('FEATURE_HR', false),
     // Magic link temporal de acceso (solo dev, apagado por defecto).
     'magic_login' => env('FEATURE_MAGIC_LOGIN', false),

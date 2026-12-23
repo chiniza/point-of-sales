@@ -82,6 +82,7 @@ trait HandlesPosCheckout
             syncFingerprint: $validated['sync_fingerprint'] ?? null,
             onlyCartIds: array_map('intval', (array) $request->input('only_cart_ids', [])) ?: null,
             salespersonId: isset($validated['salesperson_id']) ? (int) $validated['salesperson_id'] : null,
+            discountReason: isset($validated['discount_reason']) ? trim((string) $validated['discount_reason']) ?: null : null,
         );
 
         try {

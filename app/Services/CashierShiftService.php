@@ -187,14 +187,15 @@ class CashierShiftService
         $transactionsCount = (int) (clone $transactions)->count();
         $salesReturnsCount = (int) (clone $salesReturns)->count();
 
-        $cashInTotal = (int) $shift->cashMovements()
+        // Movimientos con centavos (cobro/devolución de renta): no truncar.
+        $cashInTotal = $this->money($shift->cashMovements()
             ->where('type', ShiftCashMovement::TYPE_IN)
-            ->sum('amount');
-        $cashOutTotal = (int) $shift->cashMovements()
+            ->sum('amount'));
+        $cashOutTotal = $this->money($shift->cashMovements()
             ->where('type', ShiftCashMovement::TYPE_OUT)
-            ->sum('amount');
+            ->sum('amount'));
 
-        $expectedCash = (int) $shift->opening_cash + $cashSalesTotal - $cashRefundTotal + $cashInTotal - $cashOutTotal;
+        $expectedCash = $this->money((int) $shift->opening_cash + $cashSalesTotal - $cashRefundTotal + $cashInTotal - $cashOutTotal);
 
         return [
             'cash_sales_total' => $cashSalesTotal,
@@ -281,8 +282,8 @@ class CashierShiftService
             $nonCashRefundTotal = (int) ($returns->non_cash_refund_total ?? 0);
             $transactionsCount = (int) ($tx->transactions_count ?? 0);
             $salesReturnsCount = (int) ($returns->sales_returns_count ?? 0);
-            $cashInTotal = (int) ($movements->cash_in_total ?? 0);
-            $cashOutTotal = (int) ($movements->cash_out_total ?? 0);
+            $cashInTotal = $this->money($movements->cash_in_total ?? 0);
+            $cashOutTotal = $this->money($movements->cash_out_total ?? 0);
 
             return [$shift->id => [
                 'cash_sales_total' => $cashSalesTotal,
@@ -293,12 +294,20 @@ class CashierShiftService
                 'cash_out_total' => $cashOutTotal,
                 'transactions_count' => $transactionsCount,
                 'sales_returns_count' => $salesReturnsCount,
-                'expected_cash' => (int) $shift->opening_cash + $cashSalesTotal - $cashRefundTotal + $cashInTotal - $cashOutTotal,
+                'expected_cash' => $this->money((int) $shift->opening_cash + $cashSalesTotal - $cashRefundTotal + $cashInTotal - $cashOutTotal),
             ]];
         });
     }
 
-    public function recordCashMovement(CashierShift $shift, User $actor, string $type, int $amount, ?string $note = null): ShiftCashMovement
+    /** Entero si no hay centavos (compatibilidad), float redondeado si los hay. */
+    private function money(float|int|string $value): int|float
+    {
+        $rounded = round((float) $value, 2);
+
+        return $rounded === floor($rounded) ? (int) $rounded : $rounded;
+    }
+
+    public function recordCashMovement(CashierShift $shift, User $actor, string $type, float $amount, ?string $note = null): ShiftCashMovement
     {
         if (! $shift->isOpen()) {
             throw ValidationException::withMessages([
@@ -321,7 +330,7 @@ class CashierShiftService
         return ShiftCashMovement::create([
             'cashier_shift_id' => $shift->id,
             'type' => $type,
-            'amount' => $amount,
+            'amount' => round($amount, 2),
             'note' => $note,
             'user_id' => $actor->id,
         ]);

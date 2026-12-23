@@ -107,34 +107,61 @@ class CommissionReportService
                 'commission_rate' => $t->commission_rate ?? 0,
                 'user' => $users->firstWhere('id', $t->salesperson_id ?? $t->cashier_id),
             ]]);
+            // Suma de líneas: cada línea y cada reparto se redondea a
+            // centavos UNA vez y los totales por vendedor/resumen son la
+            // suma exacta de esos centavos mostrados. Antes el agregado
+            // sumaba sin redondear y el total podía diferir por centavos
+            // de la suma de líneas del reporte (lo que se paga no cuadraba
+            // con lo que se ve).
+            $base = round($base, 2);
+            $retNet = round($retNet, 2);
+            $net = $isAdjustment ? round(-$retNet, 2) : round(max(0, $base - $retNet), 2);
+            $splitRows = [];
+            $allocated = ['sales_total' => 0.0, 'returns_total' => 0.0, 'commissionable' => 0.0];
+            $lastIndex = $splits->count() - 1;
+            foreach ($splits->values() as $i => $s) {
+                $share = (float) $s->share_percent / 100;
+                // Último reparto absorbe el residuo de redondeo de la
+                // base: la suma de repartos es exactamente la línea.
+                $amounts = [];
+                foreach (['sales_total' => $base, 'returns_total' => $retNet, 'commissionable' => $net] as $key => $total) {
+                    $amounts[$key] = $i === $lastIndex
+                        ? round($total - $allocated[$key], 2)
+                        : round($total * $share, 2);
+                    $allocated[$key] = round($allocated[$key] + $amounts[$key], 2);
+                }
+                $splitRows[] = [
+                    'user_id' => $s->user_id, 'name' => $s->user?->name,
+                    'share_percent' => (float) $s->share_percent,
+                    'commission_rate' => (float) $s->commission_rate,
+                    'commissionable' => $amounts['commissionable'],
+                    'commission' => round($amounts['commissionable'] * (float) $s->commission_rate / 100, 2),
+                    '_sales_total' => $amounts['sales_total'],
+                    '_returns_total' => $amounts['returns_total'],
+                ];
+            }
             $sales[] = [
                 'id' => $t->id, 'invoice' => $t->invoice, 'date' => $date,
                 'paid_at' => $t->paid_at?->toDateString(),
                 'is_return_adjustment' => $isAdjustment,
-                'grand_total' => $t->grand_total, 'tax_total' => (int) $t->tax_total, 'base' => round($base, 2), 'returns_total' => round($retNet, 2), 'net' => round($net, 2),
+                'grand_total' => $t->grand_total, 'tax_total' => (int) $t->tax_total, 'base' => $base, 'returns_total' => $retNet, 'net' => $net,
                 'commission_is_shared' => (bool) $t->commission_is_shared || $splits->count() > 1,
                 'price_list' => $t->priceList ? ['id' => $t->priceList->id, 'name' => $t->priceList->name,
                     'commission_rate' => $t->priceList->commission_rate !== null ? (float) $t->priceList->commission_rate : null] : null,
-                'splits' => $splits->map(fn ($s) => [
-                    'user_id' => $s->user_id, 'name' => $s->user?->name,
-                    'share_percent' => (float) $s->share_percent,
-                    'commission_rate' => (float) $s->commission_rate,
-                    'commission' => round($net * $s->share_percent / 100 * $s->commission_rate / 100, 2),
-                ])->values(),
+                'splits' => collect($splitRows)->map(fn ($r) => collect($r)->except(['_sales_total', '_returns_total'])->all())->values(),
             ];
-            foreach ($splits as $s) {
-                if (! $s->user_id) {
+            foreach ($splitRows as $r) {
+                if (! $r['user_id']) {
                     continue;
                 }
-                $agg[$s->user_id] ??= ['id' => $s->user_id, 'name' => $s->user?->name, 'sales_count' => 0, 'sales_total' => 0.0, 'returns_total' => 0.0, 'commissionable' => 0.0, 'commission' => 0.0];
-                $share = $s->share_percent / 100;
+                $agg[$r['user_id']] ??= ['id' => $r['user_id'], 'name' => $r['name'], 'sales_count' => 0, 'sales_total' => 0.0, 'returns_total' => 0.0, 'commissionable' => 0.0, 'commission' => 0.0];
                 if (! $isAdjustment) {
-                    $agg[$s->user_id]['sales_count']++;
+                    $agg[$r['user_id']]['sales_count']++;
                 }
-                $agg[$s->user_id]['sales_total'] += $base * $share;
-                $agg[$s->user_id]['returns_total'] += $retNet * $share;
-                $agg[$s->user_id]['commissionable'] += $net * $share;
-                $agg[$s->user_id]['commission'] += $net * $share * $s->commission_rate / 100;
+                $agg[$r['user_id']]['sales_total'] = round($agg[$r['user_id']]['sales_total'] + $r['_sales_total'], 2);
+                $agg[$r['user_id']]['returns_total'] = round($agg[$r['user_id']]['returns_total'] + $r['_returns_total'], 2);
+                $agg[$r['user_id']]['commissionable'] = round($agg[$r['user_id']]['commissionable'] + $r['commissionable'], 2);
+                $agg[$r['user_id']]['commission'] = round($agg[$r['user_id']]['commission'] + $r['commission'], 2);
             }
         };
 

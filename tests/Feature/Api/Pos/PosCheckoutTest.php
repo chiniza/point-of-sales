@@ -62,6 +62,7 @@ class PosCheckoutTest extends PosApiTestCase
             'payment_method' => 'cash',
             'cash' => 50000,
             'discount' => 1000,
+            'discount_reason' => 'Precio acordado',
         ])->assertCreated()
             ->assertJsonPath('data.payment_status', 'paid')
             ->assertJsonPath('data.discount', 1000)
@@ -71,5 +72,37 @@ class PosCheckoutTest extends PosApiTestCase
         $this->assertSame('paid', $transaction->payment_status->value ?? $transaction->payment_status);
         $this->assertNull($transaction->discount_approval_status);
         $this->assertDatabaseCount('discount_approval_logs', 0);
+        $this->assertSame('Precio acordado', $transaction->discount_reason);
+    }
+
+    public function test_discount_without_reason_is_rejected(): void
+    {
+        $this->openShift();
+        $this->addProductToCart(1);
+
+        $this->postJson('/api/v1/pos/checkout', [
+            'payment_method' => 'cash',
+            'cash' => 50000,
+            'discount' => 500,
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('discount_reason');
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_discount_reaching_zero_total_is_rejected(): void
+    {
+        $this->openShift();
+        $this->addProductToCart(1); // subtotal $10,000
+
+        $this->postJson('/api/v1/pos/checkout', [
+            'payment_method' => 'cash',
+            'cash' => 0,
+            'discount' => 10000,
+            'discount_reason' => 'Regalo',
+        ])->assertUnprocessable()
+            ->assertJsonValidationErrors('discount');
+
+        $this->assertDatabaseCount('transactions', 0);
     }
 }

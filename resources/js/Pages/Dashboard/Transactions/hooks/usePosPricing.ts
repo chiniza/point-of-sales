@@ -6,6 +6,7 @@ import {
     summarizePricing,
     pricingSignature,
     buildOfflinePricingPreview,
+    manualDiscountError,
 } from "../posMath";
 
 export default function usePosPricing({
@@ -24,6 +25,11 @@ export default function usePosPricing({
     const [discountInput, setDiscountInput] = useState(() => {
         const fromQuotation = new URLSearchParams(window.location.search).get("discount");
         return fromQuotation && Number(fromQuotation) > 0 ? fromQuotation : "";
+    });
+    const [discountReason, setDiscountReason] = useState(() => {
+        // Cotización convertida: el motivo ya viene documentado.
+        const folio = new URLSearchParams(window.location.search).get("quotation");
+        return folio ? `Descuento de cotización ${folio}` : "";
     });
     const [redeemPointsInput, setRedeemPointsInput] = useState("");
     const [shippingInput, setShippingInput] = useState("");
@@ -59,6 +65,7 @@ export default function usePosPricing({
         loyaltyDiscount,
         taxTotal,
         additionalTaxTotal,
+        subtotal,
         payable,
     } = useMemo(
         () => summarizePricing(activePricingPreview, cartsTotal),
@@ -167,6 +174,16 @@ export default function usePosPricing({
         isLoadingPricing,
         discountInput,
         setDiscountInput,
+        discountReason,
+        setDiscountReason,
+        discountError: manualDiscountError({
+            discount,
+            subtotal,
+            voucherDiscount,
+            loyaltyDiscount,
+            reason: discountReason,
+        }),
+        subtotal,
         redeemPointsInput,
         setRedeemPointsInput,
         shippingInput,

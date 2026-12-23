@@ -229,6 +229,7 @@ class SyncController extends Controller
                 'salesperson_id' => $payload['salesperson_id'] ?? null,
                 'customer_voucher_id' => $payload['customer_voucher_id'] ?? null,
                 'discount' => $payload['discount'] ?? 0,
+                'discount_reason' => $payload['discount_reason'] ?? null,
                 // Local delivery is recorded but never charged: CheckoutService
                 // zeroes shipping_cost in the total for delivery_type=local and
                 // keeps the amount in delivery_shipping_cost. Parcel adds it.

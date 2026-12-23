@@ -47,7 +47,7 @@ class CashierShift extends Model
         'opened_at' => 'datetime',
         'closed_at' => 'datetime',
         'opening_cash' => 'integer',
-        'expected_cash' => 'integer',
+        'expected_cash' => 'float',
         'actual_cash' => 'integer',
         'cash_sales_total' => 'integer',
         'non_cash_sales_total' => 'integer',
@@ -55,7 +55,7 @@ class CashierShift extends Model
         'non_cash_refund_total' => 'integer',
         'transactions_count' => 'integer',
         'sales_returns_count' => 'integer',
-        'cash_difference' => 'integer',
+        'cash_difference' => 'float',
         'status' => CashierShiftStatus::class,
     ];
 

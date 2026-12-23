@@ -35,6 +35,10 @@ class CheckoutRequest extends FormRequest
             'customer_voucher_id' => ['nullable', 'integer', 'exists:customer_vouchers,id'],
             'salesperson_id' => ['nullable', 'integer', 'exists:users,id', new ValidSalesperson],
             'discount' => ['nullable', 'integer', 'min:0'],
+            // Motivo del descuento manual: lo exige CheckoutService
+            // si discount > 0 (en cotización vale su nota/folio, por
+            // eso aquí no es required_if).
+            'discount_reason' => ['nullable', 'string', 'min:3', 'max:255'],
             'shipping_cost' => ['nullable', 'integer', 'min:0'],
             'courier' => ['nullable', 'string', 'max:100'],
             'delivery_type' => ['nullable', 'in:local,parcel', $intel ? 'required_if:order_type,delivery' : 'nullable'],
@@ -61,6 +65,13 @@ class CheckoutRequest extends FormRequest
             'tenders.*.bank_account_id' => ['nullable', 'integer', 'exists:bank_accounts,id'],
             'client_uuid' => ['nullable', 'uuid'],
             'sync_fingerprint' => ['nullable', 'string', 'max:64'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'discount_reason.min' => 'El motivo del descuento es demasiado corto.',
         ];
     }
 }

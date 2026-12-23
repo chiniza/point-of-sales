@@ -16,7 +16,7 @@ class ShiftCashMovement extends Model
     protected function casts(): array
     {
         return [
-            'amount' => 'integer',
+            'amount' => 'float',
         ];
     }
 

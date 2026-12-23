@@ -12,6 +12,7 @@ import Field from "@/Components/UI/Field";
 import { formatCurrency } from "@/Utils/format";
 
 const TONES = { disponible: "success", rentado: "warning", mantenimiento: "danger", baja: "slate", activa: "primary", vencida: "danger", devuelta: "success", cancelada: "slate" };
+const PAYMENT_OPTIONS = [["cash", "Efectivo (turno de caja)"], ["card", "Tarjeta"], ["bank_transfer", "Transferencia"], ["mercado_pago", "Mercado Pago"], ["pay_later", "Cobrar después (CxC)"]];
 const fmt = (v) => (v ? new Date(v).toLocaleString("es-MX", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");
 
 export default function RentalsIndex({ units = [], rentals = [], summary = {} as any, products = [], customers = [], warehouses = [] }: any) {
@@ -20,8 +21,8 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
     const [printOnSave, setPrintOnSave] = useState(true);
 
     const unitForm = useForm({ product_id: "", warehouse_id: warehouses[0]?.id || "", serial_number: "", daily_rate: "", weekly_rate: "", monthly_rate: "", deposit_amount: "", late_fee_per_day: "", condition_notes: "" });
-    const rentalForm = useForm({ rental_unit_id: "", customer_id: "", due_at: "", rate_type: "dia", notes: "" });
-    const returnForm = useForm({ warehouse_return_id: "", damage_charge: "", return_condition: "", to_maintenance: false });
+    const rentalForm = useForm({ rental_unit_id: "", customer_id: "", due_at: "", rate_type: "dia", notes: "", payment_method: "cash" });
+    const returnForm = useForm({ warehouse_return_id: "", damage_charge: "", return_condition: "", to_maintenance: false, payment_method: "cash" });
 
     const submitUnit = (e) => { e.preventDefault(); unitForm.post(route("rentals.units.store"), { onSuccess: () => { toast.success("Unidad registrada"); unitForm.reset(); }, onError: () => toast.error("Revisa la unidad") }); };
     // Ticket al crear/devolver: se abre la pestaña en el clic (si no, el
@@ -49,7 +50,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                 toast.success("Devolución registrada"); setReturning(null); returnForm.reset();
                 if (win) win.location.href = ticketUrl(id);
             },
-            onError: () => { win?.close(); toast.error("Revisa la devolución"); },
+            onError: (err) => { win?.close(); toast.error(Object.values(err)[0] || "Revisa la devolución"); },
         });
     };
     const printCheckbox = (
@@ -82,7 +83,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
 
             {tab === "rentals" && (
                 <>
-                    <form onSubmit={submitRental} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 grid md:grid-cols-5 gap-3 mb-4">
+                    <form onSubmit={submitRental} className="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 grid md:grid-cols-6 gap-3 mb-4">
                         <Field label="Unidad disponible" error={rentalForm.errors.rental_unit_id}>
                             <Select value={rentalForm.data.rental_unit_id} onChange={(e) => rentalForm.setData("rental_unit_id", e.target.value)}>
                                 <option value="">Selecciona…</option>
@@ -103,6 +104,11 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                         <Field label="Fecha de devolución" error={rentalForm.errors.due_at}>
                             <Input type="datetime-local" value={rentalForm.data.due_at} onChange={(e) => rentalForm.setData("due_at", e.target.value)} />
                         </Field>
+                        <Field label="Cobro renta + depósito" error={rentalForm.errors.payment_method}>
+                            <Select value={rentalForm.data.payment_method} onChange={(e) => rentalForm.setData("payment_method", e.target.value)}>
+                                {PAYMENT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                            </Select>
+                        </Field>
                         <div className="flex items-end gap-3"><Button type="submit" disabled={rentalForm.processing}><IconPlus size={16} /> Rentar</Button>{printCheckbox}</div>
                     </form>
 
@@ -118,6 +124,7 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                                         <td>{r.warehouse_out?.name}<br /><span className="text-slate-500">{fmt(r.starts_at)}</span></td>
                                         <td>{fmt(r.due_at)}{r.returned_at && <><br /><span className="text-slate-500">Devuelta {fmt(r.returned_at)} en {r.warehouse_return?.name}</span></>}</td>
                                         <td>{formatCurrency(r.rent_total)} + {formatCurrency(r.deposit_amount)} dep.
+                                            {r.receivable && <><br /><span className="text-slate-500">CxC {r.receivable.invoice}: pagado {formatCurrency(r.receivable.paid)} de {formatCurrency(r.receivable.total)} ({r.receivable.status})</span></>}
                                             {r.status === "devuelta" && <><br /><span className="text-slate-500">Atraso {formatCurrency(r.late_fee)} · Daño {formatCurrency(r.damage_charge)} · Regresa {formatCurrency(r.deposit_returned || 0)}</span></>}
                                         </td>
                                         <td><Badge tone={TONES[r.effective_status] || "slate"}>{r.effective_status}</Badge></td>
@@ -134,8 +141,8 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                     </div>
 
                     {returning && (
-                        <form onSubmit={submitReturn} className="bg-amber-50 dark:bg-slate-900 rounded-xl border border-amber-200 p-4 grid md:grid-cols-4 gap-3 mt-4">
-                            <p className="md:col-span-4 font-semibold">Devolución {returning.folio} — {returning.unit?.product?.title} serie {returning.unit?.serial_number}</p>
+                        <form onSubmit={submitReturn} className="bg-amber-50 dark:bg-slate-900 rounded-xl border border-amber-200 p-4 grid md:grid-cols-5 gap-3 mt-4">
+                            <p className="md:col-span-5 font-semibold">Devolución {returning.folio} — {returning.unit?.product?.title} serie {returning.unit?.serial_number}</p>
                             <Field label="Sucursal que recibe">
                                 <Select value={returnForm.data.warehouse_return_id} onChange={(e) => returnForm.setData("warehouse_return_id", e.target.value)}>
                                     {warehouses.map((w) => <option key={w.id} value={w.id}>{w.name}</option>)}
@@ -147,11 +154,16 @@ export default function RentalsIndex({ units = [], rentals = [], summary = {} as
                             <Field label="Estado al devolver">
                                 <Input value={returnForm.data.return_condition} onChange={(e) => returnForm.setData("return_condition", e.target.value)} placeholder="Bueno / detalle…" />
                             </Field>
+                            <Field label="Liquidación (cobro o regreso de depósito)" error={returnForm.errors.payment_method}>
+                                <Select value={returnForm.data.payment_method} onChange={(e) => returnForm.setData("payment_method", e.target.value)}>
+                                    {PAYMENT_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label === "Cobrar después (CxC)" ? "Dejar saldo en CxC" : label}</option>)}
+                                </Select>
+                            </Field>
                             <div className="flex items-end gap-2">
                                 <Button type="submit" disabled={returnForm.processing}>Registrar devolución</Button>
                                 <Button type="button" variant="secondary" onClick={() => setReturning(null)}>Cancelar</Button>{printCheckbox}
                             </div>
-                            <p className="md:col-span-4 text-xs text-slate-500">El cargo por atraso se calcula solo por días vencidos y se descuenta del depósito junto con el daño.</p>
+                            <p className="md:col-span-5 text-xs text-slate-500">El cargo por atraso se calcula solo por días vencidos y se descuenta del depósito junto con el daño. Al registrar se cobra lo que falte o se regresa el depósito según el método elegido; efectivo entra/sale del turno de la sucursal que recibe.</p>
                         </form>
                     )}
                 </>

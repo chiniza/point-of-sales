@@ -268,7 +268,11 @@ class CustomerController extends Controller
             'village_id' => $request->village_id,
             'village_name' => $village?->name,
             'price_list_id' => $request->input('price_list_id') ?: null,
-            'credit_limit' => $request->filled('credit_limit') ? (int) $request->input('credit_limit') : null,
+            // Ausente = no tocar (el form Modern no trae el campo y
+            // editar el cliente borraba el límite); presente vacío = sin crédito.
+            'credit_limit' => $request->has('credit_limit')
+                ? ($request->filled('credit_limit') ? (int) $request->input('credit_limit') : null)
+                : $customer->credit_limit,
         ]);
 
         $this->auditLogService->log(

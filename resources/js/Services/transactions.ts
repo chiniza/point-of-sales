@@ -11,3 +11,6 @@ export function syncOfflineTransactions(transactions) {
         { headers: { Accept: 'application/json' } },
     );
 }
+export function validateVoucherCode(payload) {
+    return http.post(route('transactions.voucher-validate'), payload);
+}

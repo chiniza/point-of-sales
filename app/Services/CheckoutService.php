@@ -88,14 +88,28 @@ class CheckoutService
             $voucherDiscount = (int) data_get($checkoutPreview, 'summary.voucher_discount_total', 0);
             $subtotalAfterPromo = (int) data_get($pricingPreview, 'summary.subtotal_after_promo', 0);
 
+            // Motivo del descuento: el capturado en el POS; en venta de
+            // cotización, la nota de la cotización o su folio (el
+            // descuento ya viene documentado/autorizado ahí).
+            $discountReason = trim((string) $ctx->discountReason) ?: null;
+            if ($discountReason === null && $quotation && $manualDiscount > 0) {
+                $discountReason = trim((string) $quotation->note)
+                    ?: 'Descuento de cotización '.$quotation->folio;
+            }
+
             // Tope de descuento manual ANTES de cobrar (P0-7): o está
             // dentro del tope, o lo autoriza quien puede aprobar
             // descuentos; ya no se cobra primero y se aprueba después.
+            // Además: motivo obligatorio y nunca total $0 ni descuento
+            // mayor al subtotal, ni siquiera con autorización.
             $discountApproverId = $this->assertManualDiscountAllowed(
-                $appliedManualDiscount,
-                $subtotalAfterPromo,
-                $ctx->userId,
-                $quotation,
+                requestedDiscount: $manualDiscount,
+                appliedDiscount: $appliedManualDiscount,
+                subtotalAfterPromo: $subtotalAfterPromo,
+                merchandiseBeforeManual: max(0, $subtotalAfterPromo - $voucherDiscount - $loyaltyDiscount),
+                discountReason: $discountReason,
+                userId: $ctx->userId,
+                quotation: $quotation,
             );
 
             if ($ctx->isPayLater) {
@@ -154,6 +168,7 @@ class CheckoutService
                 'cash' => $ctx->useTenders ? $tenderCash : $ctx->cashAmount,
                 'change' => $ctx->useTenders ? $tenderChange : max(0, $ctx->cashAmount - $grandTotal),
                 'discount' => $appliedManualDiscount,
+                'discount_reason' => $appliedManualDiscount > 0 ? $discountReason : null,
                 'discount_approval_status' => $discountApproverId ? 'approved' : null,
                 'discount_approved_by' => $discountApproverId,
                 'discount_approved_at' => $discountApproverId ? now() : null,
@@ -494,6 +509,17 @@ class CheckoutService
     /**
      * Tope seguro de descuento manual, antes de cobrar (P0-7).
      *
+     * Reglas duras (nadie las salta, ni gerente/super-admin):
+     * - Motivo obligatorio si el descuento es > 0 (mín. 3 caracteres);
+     *   queda guardado en transactions.discount_reason.
+     * - El descuento pedido no puede exceder el subtotal (después de
+     *   promociones): antes se recortaba en silencio al aplicar.
+     * - No puede llevar la mercancía a $0: si el descuento alcanza lo
+     *   que queda por pagar de mercancía (subtotal − cupón − puntos),
+     *   se rechaza aunque el total incluyera envío. Una venta en $0
+     *   no es un descuento, es otra operación.
+     *
+     * Tope sin autorización:
      * - Config existente: discount_approval_threshold (monto) y
      *   discount_approval_percent_threshold (% del subtotal después
      *   de promociones) son el máximo sin aprobación previa; si
@@ -510,10 +536,38 @@ class CheckoutService
      * tope pero quedó aprobado (se registra en la transacción), o
      * null si estaba dentro del tope.
      */
-    private function assertManualDiscountAllowed(int $appliedDiscount, int $subtotalAfterPromo, int $userId, ?Quotation $quotation): ?int
-    {
-        if ($appliedDiscount <= 0) {
+    private function assertManualDiscountAllowed(
+        int $requestedDiscount,
+        int $appliedDiscount,
+        int $subtotalAfterPromo,
+        int $merchandiseBeforeManual,
+        ?string $discountReason,
+        int $userId,
+        ?Quotation $quotation,
+    ): ?int {
+        if ($requestedDiscount <= 0) {
             return null;
+        }
+
+        if ($discountReason === null || mb_strlen($discountReason) < 3) {
+            throw ValidationException::withMessages([
+                'discount_reason' => 'Captura el motivo del descuento manual para poder cobrar.',
+            ]);
+        }
+
+        if ($requestedDiscount > $subtotalAfterPromo) {
+            throw ValidationException::withMessages([
+                'discount' => 'El descuento de $'.number_format($requestedDiscount)
+                    .' excede el subtotal de $'.number_format($subtotalAfterPromo)
+                    .'. Reduce el descuento.',
+            ]);
+        }
+
+        if ($merchandiseBeforeManual <= 0 || $requestedDiscount >= $merchandiseBeforeManual) {
+            throw ValidationException::withMessages([
+                'discount' => 'El descuento no puede llevar el total a $0. '
+                    .'Debe quedar al menos $1 por cobrar de mercancía.',
+            ]);
         }
 
         $amountCap = Setting::getInt('discount_approval_threshold', 0);

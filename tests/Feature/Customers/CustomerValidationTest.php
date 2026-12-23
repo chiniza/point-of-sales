@@ -53,6 +53,31 @@ class CustomerValidationTest extends TestCase
             ->assertSessionHasErrors(['name', 'no_telp', 'address']);
     }
 
+    public function test_web_update_without_credit_limit_field_keeps_existing_limit(): void
+    {
+        $customer = $this->customer('081200000010');
+        $customer->update(['credit_limit' => 50000]);
+
+        // Form sin el campo (tema Modern): no debe borrar el límite.
+        $this->put(route('customers.update', $customer), [
+            'name' => 'Editado', 'no_telp' => '081200000010', 'address' => 'Mty',
+        ])->assertRedirect();
+        $this->assertSame(50000, $customer->fresh()->credit_limit);
+
+        // Campo presente vacío: sin crédito, explícito.
+        $this->put(route('customers.update', $customer), [
+            'name' => 'Editado', 'no_telp' => '081200000010', 'address' => 'Mty',
+            'credit_limit' => '',
+        ])->assertRedirect();
+        $this->assertNull($customer->fresh()->credit_limit);
+
+        // Límite negativo: rechazado.
+        $this->put(route('customers.update', $customer), [
+            'name' => 'Editado', 'no_telp' => '081200000010', 'address' => 'Mty',
+            'credit_limit' => -1,
+        ])->assertSessionHasErrors(['credit_limit']);
+    }
+
     public function test_store_ajax_returns_json_validation_errors(): void
     {
         $this->postJson(route('customers.storeAjax'), [])

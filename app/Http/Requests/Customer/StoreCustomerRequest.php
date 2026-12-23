@@ -33,6 +33,8 @@ class StoreCustomerRequest extends FormRequest
             'codigo_postal_fiscal' => ['nullable', 'string', 'regex:/^[0-9]{5}$/'],
             'email_facturacion' => 'nullable|email',
             'price_list_id' => 'nullable|integer|exists:price_lists,id',
+            // Vacío/0 = sin crédito (el checkout lo bloquea), no ilimitado.
+            'credit_limit' => 'nullable|integer|min:0',
         ];
     }
 }
