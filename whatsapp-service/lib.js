@@ -91,6 +91,20 @@ function puppeteerLaunchOptions(env = {}) {
  *  - otro internacional    -> dígitos tal cual (11-15)
  * Devuelve null si no parece un número válido.
  */
+function whatsappClientOptions(env = {}) {
+    return {
+        authTimeoutMs: 120000,
+        qrMaxRetries: 5,
+        webVersionCache: { type: 'none' },
+        puppeteer: puppeteerLaunchOptions(env),
+    };
+}
+
+function isRetryableStartupError(error) {
+    const message = String(error?.message || error || '');
+    return /reading ['"]Socket['"]|WAWebSocketModel|auth timeout|ready timeout|Execution context was destroyed|Target closed|Session closed/i.test(message);
+}
+
 function normalizePhone(value) {
     if (value === undefined || value === null) return null;
     const raw = String(value).trim();
@@ -115,5 +129,7 @@ module.exports = {
     linkedSessionIds,
     chromiumExecutablePath,
     puppeteerLaunchOptions,
+    whatsappClientOptions,
+    isRetryableStartupError,
     normalizePhone,
 };

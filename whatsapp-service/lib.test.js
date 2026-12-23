@@ -10,6 +10,8 @@ const {
     linkedSessionIds,
     chromiumExecutablePath,
     puppeteerLaunchOptions,
+    whatsappClientOptions,
+    isRetryableStartupError,
     normalizePhone,
 } = require('./lib');
 
@@ -72,4 +74,13 @@ test('Chromium del sistema: PUPPETEER_EXECUTABLE_PATH manda sobre CHROMIUM_PATH'
     assert.ok(options.args.includes('--no-sandbox'));
     assert.ok(options.args.includes('--disable-dev-shm-usage'));
     assert.equal(puppeteerLaunchOptions({}).executablePath, undefined);
+});
+
+test('arranque WhatsApp espera módulos y no usa HTML cacheado viejo', () => {
+    const options = whatsappClientOptions({ CHROMIUM_PATH: '/usr/bin/chromium' });
+    assert.equal(options.authTimeoutMs, 120000);
+    assert.deepEqual(options.webVersionCache, { type: 'none' });
+    assert.equal(options.puppeteer.executablePath, '/usr/bin/chromium');
+    assert.equal(isRetryableStartupError(new Error("Cannot read properties of null (reading 'Socket')")), true);
+    assert.equal(isRetryableStartupError(new Error('token inválido')), false);
 });

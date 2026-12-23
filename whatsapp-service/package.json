@@ -7,8 +7,8 @@
   },
   "dependencies": {
     "express": "^4.21.0",
-    "whatsapp-web.js": "^1.25.0",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "whatsapp-web.js": "1.34.8"
   },
   "description": "Gateway WhatsApp multi-sesión por sucursal (whatsapp-web.js, no oficial)",
   "engines": {

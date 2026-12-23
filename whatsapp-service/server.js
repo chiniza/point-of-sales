@@ -37,7 +37,8 @@ const {
     localAuthClientId,
     linkedSessionIds,
     chromiumExecutablePath,
-    puppeteerLaunchOptions,
+    whatsappClientOptions,
+    isRetryableStartupError,
     normalizePhone,
 } = require('./lib');
 
@@ -140,7 +141,13 @@ function linkedSessionsOnDisk() {
     }
 }
 
-function createClient(sessionId) {
+function clearStaleChromiumLocks(sessionId) {
+    for (const name of ['SingletonLock', 'SingletonCookie', 'SingletonSocket']) {
+        try { fs.rmSync(path.join(sessionDir(sessionId), name), { force: true }); } catch (e) {}
+    }
+}
+
+function createClient(sessionId, attempt = 0) {
     const s = getSession(sessionId);
     if (s.client) {
         try { s.client.destroy(); } catch (e) { /* ya destruido */ }
@@ -155,12 +162,13 @@ function createClient(sessionId) {
         return s;
     }
 
+    clearStaleChromiumLocks(sessionId);
     const client = new Client({
+        ...whatsappClientOptions(process.env),
         authStrategy: new LocalAuth({
             dataPath: DATA_PATH,
             clientId: localAuthClientId(sessionId),
         }),
-        puppeteer: puppeteerLaunchOptions(process.env),
     });
     s.client = client;
     s.starting = true;
@@ -201,10 +209,19 @@ function createClient(sessionId) {
         console.log(`[wa:${sessionId}] desconectado: ${reason || ''}`);
     });
 
-    client.initialize().catch((e) => {
+    client.initialize().catch(async (e) => {
+        console.error(`[wa:${sessionId}] no pudo iniciar (intento ${attempt + 1}): ${e.message}`);
+        try { await client.destroy(); } catch (err) {}
+        if (attempt < 2 && isRetryableStartupError(e)) {
+            s.client = null;
+            s.starting = true;
+            s.error = 'WhatsApp Web tardó en cargar; reintentando conectar esta sucursal…';
+            setTimeout(() => createClient(sessionId, attempt + 1), 3000 * (attempt + 1));
+            return;
+        }
+        s.client = null;
         s.starting = false;
-        s.error = `No pudo iniciar el navegador de WhatsApp de esta sucursal: ${e.message}`;
-        console.error(`[wa:${sessionId}] no pudo iniciar: ${e.message}`);
+        s.error = `No pudo iniciar el navegador de WhatsApp de esta sucursal: ${e.message}. Si persiste, desconecta y vuelve a escanear el QR.`;
     });
 
     return s;
