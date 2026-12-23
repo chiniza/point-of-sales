@@ -7,6 +7,7 @@ use App\Http\Requests\Category\StoreCategoryRequest;
 use App\Http\Requests\Category\UpdateCategoryRequest;
 use App\Models\Category;
 use App\Services\AuditLogService;
+use App\Services\ImageUploadService;
 use App\Support\Appearance\Appearance;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Storage;
@@ -60,11 +61,11 @@ class CategoryController extends Controller
     {
         // upload image
         $image = $request->file('image');
-        $image?->storeAs('public/category', $image->hashName());
+        $imagePath = $image ? app(ImageUploadService::class)->store($image, 'category') : null;
 
         // create category
         $category = Category::create([
-            'image' => $image?->hashName(),
+            'image' => $imagePath ? basename($imagePath) : null,
             'name' => $request->name,
             'description' => $request->description,
         ]);
@@ -112,11 +113,11 @@ class CategoryController extends Controller
 
             // upload new image
             $image = $request->file('image');
-            $image->storeAs('public/category', $image->hashName());
+            $imagePath = app(ImageUploadService::class)->store($image, 'category');
 
             // update category with new image
             $category->update([
-                'image' => $image->hashName(),
+                'image' => basename($imagePath),
                 'name' => $request->name,
                 'description' => $request->description,
             ]);

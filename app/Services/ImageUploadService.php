@@ -22,20 +22,15 @@ class ImageUploadService
         $folder = trim($folder, '/');
         $extension = strtolower($file->getClientOriginalExtension() ?: $file->extension() ?: 'jpg');
 
-        // SVG es vector: se guarda tal cual, no se rasteriza.
+        // Fail-closed anti-XSS: nunca guardar original/SVG/HTML en public.
+        // Solo raster válido convertido a WebP (regla WebP-only TMHC).
         if ($extension === 'svg' || ! function_exists('imagewebp')) {
-            $name = Str::random(40).'.'.$extension;
-            Storage::disk('public')->putFileAs($folder, $file, $name);
-
-            return $folder.'/'.$name;
+            throw new \DomainException('Imagen no permitida: se requiere raster válido convertible a WebP.');
         }
 
         $image = @imagecreatefromstring(file_get_contents($file->getRealPath()));
         if ($image === false) {
-            $name = Str::random(40).'.'.$extension;
-            Storage::disk('public')->putFileAs($folder, $file, $name);
-
-            return $folder.'/'.$name;
+            throw new \DomainException('El archivo no es una imagen raster válida.');
         }
 
         // Respeta orientación EXIF de fotos de celular.

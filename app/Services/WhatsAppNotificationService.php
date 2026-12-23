@@ -21,7 +21,15 @@ class WhatsAppNotificationService
 {
     public function __construct(
         private readonly WhatsAppService $whatsApp,
+        private readonly ?WhatsAppConsentService $consents = null,
     ) {}
+    private function consentBlocked(?int $customerId, string $purpose, bool $manual): bool {
+        $c = $this->consents ?? app(WhatsAppConsentService::class);
+        // Revocado explícito bloquea todo; automático exige opt-in; manual = petición en mostrador.
+        if (\Illuminate\Support\Facades\Schema::hasTable('whatsapp_consents')
+            && \Illuminate\Support\Facades\DB::table('whatsapp_consents')->where('customer_id',$customerId)->where('purpose',$purpose)->whereNotNull('revoked_at')->exists()) return true;
+        return ! $manual && ! $c->allows($customerId, $purpose);
+    }
 
     /**
      * Encola el ticket de una venta desde su sucursal.
@@ -37,6 +45,9 @@ class WhatsAppNotificationService
 
         if (! $phone) {
             return $this->blocked('El cliente no tiene un teléfono válido registrado.', $outlet);
+        }
+        if ($this->consentBlocked($transaction->customer_id, 'transactional', $manual)) {
+            return $this->blocked('Sin opt-in de WhatsApp transaccional o revocado.', $outlet);
         }
         if (! $manual && ! $this->whatsApp->accountFor($outlet)['auto_invoice']) {
             return $this->blocked('El envío automático de ticket está apagado para esta sucursal.', $outlet);
@@ -63,6 +74,9 @@ class WhatsAppNotificationService
 
         if (! $phone) {
             return $this->blocked('El cliente de la cotización no tiene un teléfono válido registrado.', $outlet);
+        }
+        if ($this->consentBlocked($quotation->customer_id, 'transactional', $manual)) {
+            return $this->blocked('Sin opt-in de WhatsApp transaccional o revocado.', $outlet);
         }
         if (! $manual && ! $this->whatsApp->accountFor($outlet)['auto_quotation']) {
             return $this->blocked('El envío automático de cotización está apagado para esta sucursal.', $outlet);
@@ -93,6 +107,9 @@ class WhatsAppNotificationService
 
         if (! $phone) {
             return $this->blocked('El cliente no tiene un teléfono válido registrado.', $outlet);
+        }
+        if ($this->consentBlocked($receivable->customer_id, 'collections', $manual)) {
+            return $this->blocked('Sin opt-in de WhatsApp cobranza o revocado.', $outlet);
         }
         if (! $manual && ! $this->whatsApp->accountFor($outlet)['auto_reminder']) {
             return $this->blocked('Los recordatorios automáticos están apagados para esta sucursal.', $outlet);

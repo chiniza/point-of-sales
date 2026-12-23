@@ -9,6 +9,7 @@ use App\Models\CustomerCampaignLog;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\CrmAutomationService;
+use App\Services\WhatsAppConsentService;
 use App\Services\WhatsAppService;
 use Database\Seeders\PermissionSeeder;
 use Database\Seeders\RoleSeeder;
@@ -38,6 +39,8 @@ class QueuedCampaignTest extends TestCase
             'loyalty_total_spent' => 0,
             'loyalty_transaction_count' => 0,
         ]);
+
+        app(WhatsAppConsentService::class)->set($customer->id, 'promos', true, 'test');
 
         $this->mock(WhatsAppService::class, function ($mock) {
             $mock->shouldReceive('status')->andReturn(['connected' => true]);

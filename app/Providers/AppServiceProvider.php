@@ -40,9 +40,8 @@ class AppServiceProvider extends ServiceProvider
                 ->by($request->user()?->id ?: $request->ip());
         });
 
-        // API documentation (Scramble) is public — open source project, docs should be viewable
-        // by anyone. Protect via SCRAMBLE_DOCS_TOKEN env if desired (RestrictedDocsAccess).
-        Gate::define('viewApiDocs', fn () => true);
+        // Docs API solo autenticado (sin Try-It público).
+        Gate::define('viewApiDocs', fn ($user = null) => $user !== null);
 
         $issues = ProductionSecurityBaseline::issues();
 

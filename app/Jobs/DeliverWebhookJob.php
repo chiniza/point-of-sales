@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use App\Services\SafeUrlService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Throwable;
@@ -44,8 +45,13 @@ class DeliverWebhookJob implements ShouldQueue
         $timestamp = (string) now()->timestamp;
         $signature = 'sha256='.hash_hmac('sha256', $timestamp.'.'.$body, (string) $endpoint->secret);
 
+        if (! app(SafeUrlService::class)->isPublicHttpUrl($endpoint->url)) {
+            $this->recordFailure($delivery, $endpoint, $attempts, null, 'URL de webhook bloqueada por anti-SSRF.');
+
+            return;
+        }
         try {
-            $response = Http::timeout(self::TIMEOUT_SECONDS)
+            $response = Http::timeout(self::TIMEOUT_SECONDS)->withoutRedirecting()
                 ->withHeaders([
                     'User-Agent' => 'POS-Webhook/1.0',
                     'X-Webhook-Event' => $delivery->event,

@@ -12,3 +12,5 @@ Schedule::command('crm:sync-segments')->dailyAt('01:00');
 Schedule::command('crm:generate-reminders')->dailyAt('01:15');
 Schedule::command('reorder:generate')->dailyAt('02:00');
 Schedule::command('transactions:expire')->hourly();
+
+Schedule::command('erp:backup')->dailyAt('03:00')->withoutOverlapping();

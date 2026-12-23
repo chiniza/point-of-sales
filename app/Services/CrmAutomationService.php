@@ -155,7 +155,12 @@ class CrmAutomationService
             && (Setting::getForOutlet('wa_service_url', $outlet) ?: config('services.whatsapp.service_url'))
             && ($this->whatsAppService?->status($outlet)['connected'] ?? false);
 
+        $seenPhones = [];
         foreach ($audience as $customer) {
+            if ($customer->isVentaPublico()) continue;
+            $phoneKey = WhatsAppService::normalizePhone($customer->no_telp);
+            if ($phoneKey && isset($seenPhones[$phoneKey])) continue;
+            if ($phoneKey) $seenPhones[$phoneKey] = true;
             $payload = $this->buildCustomerPayload($campaign, $customer);
 
             $log = $campaign->logs()->create([
@@ -165,7 +170,7 @@ class CrmAutomationService
                 'payload' => $payload,
             ]);
 
-            if ($waAvailable && $customer->no_telp) {
+            if ($waAvailable && $customer->no_telp && app(WhatsAppConsentService::class)->allows($customer->id, 'promos')) {
                 SendWhatsAppMessage::dispatch(
                     $customer->no_telp,
                     $payload['message'],

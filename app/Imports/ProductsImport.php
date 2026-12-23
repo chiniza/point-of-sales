@@ -9,6 +9,7 @@ use App\Models\ProductWarehouse;
 use App\Models\Supplier;
 use App\Models\Warehouse;
 use App\Services\ImageUploadService;
+use App\Services\SafeUrlService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Maatwebsite\Excel\Concerns\ToModel;
@@ -121,17 +122,13 @@ class ProductsImport implements ToModel, WithChunkReading, WithHeadingRow, WithV
         if ($url === '') {
             return null;
         }
-        $parts = parse_url($url);
-        $host = strtolower($parts['host'] ?? '');
-        if (! in_array($parts['scheme'] ?? '', ['http', 'https'], true) || $host === ''
-            || $host === 'localhost' || str_ends_with($host, '.local')
-            || (filter_var($host, FILTER_VALIDATE_IP) && ! filter_var($host, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE))) {
+        if (! app(SafeUrlService::class)->isPublicHttpUrl($url)) {
             $this->errors[] = $barcode.': URL de imagen no válida.';
 
             return null;
         }
         try {
-            $response = Http::timeout(20)->withHeaders(['User-Agent' => 'TMHC-POS-Import/1.0'])->get($url);
+            $response = Http::timeout(20)->withoutRedirecting()->withHeaders(['User-Agent' => 'TMHC-POS-Import/1.0'])->get($url);
             if (! $response->successful() || strlen($response->body()) > 10 * 1024 * 1024) {
                 $this->errors[] = $barcode.': no se pudo descargar la imagen ('.$response->status().').';
 
