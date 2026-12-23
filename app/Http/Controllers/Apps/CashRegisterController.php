@@ -27,8 +27,10 @@ class CashRegisterController extends Controller
             ->with('outlet:id,code,name,is_sales_enabled')
             ->orderBy('sort_order')->orderBy('code')
             ->get()
-            ->filter(fn (Warehouse $warehouse) => ! $warehouse->outlet
-                || $warehouse->outlet->is_sales_enabled)
+            ->filter(fn (Warehouse $warehouse) => $warehouse->type !== 'warehouse'
+                && (! $warehouse->outlet || $warehouse->outlet->is_sales_enabled))
+            // Una opción por sucursal: su almacén de venta, no cada almacén.
+            ->unique(fn (Warehouse $warehouse) => $warehouse->outlet_id ?? 'wh-'.$warehouse->id)
             ->map(fn (Warehouse $warehouse) => [
                 'id' => $warehouse->id,
                 'code' => $warehouse->code,

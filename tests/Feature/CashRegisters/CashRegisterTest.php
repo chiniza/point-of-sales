@@ -73,6 +73,8 @@ class CashRegisterTest extends TestCase
     {
         $central = Outlet::create(['code' => 'CEN', 'name' => 'Central', 'is_active' => true, 'is_sales_enabled' => false]);
         $centralWarehouse = Warehouse::create(['outlet_id' => $central->id, 'code' => 'WH-CEN', 'name' => 'Central', 'type' => 'main', 'is_active' => true]);
+        // Almacén no-venta dentro de una sucursal con ventas (Rentas).
+        $rentas = Warehouse::create(['outlet_id' => $this->vh->id, 'code' => 'RVH', 'name' => 'Rentas', 'type' => 'warehouse', 'is_active' => true]);
         Setting::setForOutlet('printer_paper_size', '58mm', $this->vh);
 
         $migration = require database_path('migrations/2026_12_22_001500_create_cash_registers_and_register_series.php');
@@ -87,6 +89,21 @@ class CashRegisterTest extends TestCase
         $this->assertSame($this->vh->id, (int) $register->outlet_id);
         $this->assertSame(1, CashRegister::where('warehouse_id', $this->otherWarehouse->id)->count());
         $this->assertSame(0, CashRegister::where('warehouse_id', $centralWarehouse->id)->count(), 'Almacén sin venta no lleva caja');
+        $this->assertSame(0, CashRegister::where('warehouse_id', $rentas->id)->count(), 'Rentas es almacén, no sucursal: sin caja');
+        $this->assertSame(2, CashRegister::count(), 'Una caja por sucursal, no por almacén');
+
+        // Limpieza 001600: borra la caja Rentas ya creada por el backfill viejo.
+        $this->makeRegister('C1', 80, $rentas);
+        $cleanup = require database_path('migrations/2026_12_22_001600_remove_cash_registers_from_non_sales_warehouses.php');
+        $cleanup->up();
+        $this->assertSame(0, CashRegister::where('warehouse_id', $rentas->id)->count());
+        $this->assertSame(2, CashRegister::count());
+
+        // Y no se puede crear caja en un almacén no-venta.
+        Sanctum::actingAs($this->admin, ['*']);
+        $this->postJson('/api/v1/cash-registers', [
+            'warehouse_id' => $rentas->id, 'name' => 'Caja Rentas', 'code' => 'CR', 'paper_size' => 80,
+        ])->assertUnprocessable()->assertJsonValidationErrors('warehouse_id');
     }
 
     public function test_migration_down_and_up_again(): void

@@ -84,7 +84,7 @@ export default function CashRegisters({ registers = [], warehouses = [] }: any) 
                                             )}
                                         </div>
                                         <p className="text-sm text-slate-500 dark:text-slate-400">
-                                            {register.warehouse_name} ({register.warehouse_code})
+                                            {register.outlet_name || register.warehouse_name}
                                             {" • "}{register.paper_size}mm
                                             {register.printer_name ? ` • ${register.printer_name}` : ""}
                                             {" • "}{t("settings.cashRegisters.nextFolio")}:{" "}
@@ -148,7 +148,7 @@ export default function CashRegisters({ registers = [], warehouses = [] }: any) 
                                     >
                                         {warehouses.map((warehouse: any) => (
                                             <option key={warehouse.id} value={warehouse.id}>
-                                                {warehouse.name} ({warehouse.code})
+                                                {warehouse.outlet_name || warehouse.name}
                                             </option>
                                         ))}
                                     </Select>

@@ -96,9 +96,15 @@ return new class extends Migration
             return;
         }
 
+        // Caja por sucursal, no por almacén: solo el almacén de venta
+        // (main/branch) de cada outlet; un almacén tipo warehouse
+        // (p. ej. Rentas) nunca lleva caja.
         $warehouses = DB::table('warehouses')
             ->where('is_active', true)
-            ->get(['id', 'outlet_id']);
+            ->whereIn('type', ['main', 'branch'])
+            ->orderBy('sort_order')->orderBy('code')
+            ->get(['id', 'outlet_id'])
+            ->unique(fn ($warehouse) => $warehouse->outlet_id ?? 'wh-'.$warehouse->id);
 
         foreach ($warehouses as $warehouse) {
             $outletId = $warehouse->outlet_id !== null ? (int) $warehouse->outlet_id : null;

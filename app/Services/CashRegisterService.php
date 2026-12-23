@@ -211,6 +211,7 @@ class CashRegisterService
         } elseif (! empty($data['outlet_id'])) {
             $warehouse = Warehouse::with('outlet')
                 ->where('outlet_id', $data['outlet_id'])
+                ->whereIn('type', ['main', 'branch'])
                 ->active()
                 ->orderBy('sort_order')->orderBy('code')
                 ->first();
@@ -232,6 +233,11 @@ class CashRegisterService
             && (int) $data['outlet_id'] !== (int) $warehouse->outlet_id) {
             throw ValidationException::withMessages([
                 'outlet_id' => 'La sucursal (outlet) no coincide con el almacén de venta.',
+            ]);
+        }
+        if ($warehouse->type === 'warehouse') {
+            throw ValidationException::withMessages([
+                'warehouse_id' => 'Ese es un almacén, no una sucursal de venta; no puede tener cajas.',
             ]);
         }
         if ($warehouse->outlet && ! $warehouse->outlet->is_sales_enabled) {
