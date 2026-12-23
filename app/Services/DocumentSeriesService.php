@@ -194,9 +194,9 @@ class DocumentSeriesService
         }
         $prefix = strtoupper(trim($prefix));
 
-        if ($prefix !== '' && ! preg_match('/^[A-Z0-9][A-Z0-9\-_\/]*$/', $prefix)) {
+        if ($prefix !== '' && ! preg_match('/^[A-Z0-9][A-Z0-9\-_]*$/', $prefix)) {
             throw ValidationException::withMessages([
-                'prefix' => 'El prefijo solo admite letras, números, guion, guion bajo y diagonal.',
+                'prefix' => 'El prefijo solo admite letras, números, guion y guion bajo; sin diagonal porque rompe las URLs del folio.',
             ]);
         }
         if (preg_match('/\d$/', $prefix)) {
@@ -295,10 +295,25 @@ class DocumentSeriesService
         return $rows;
     }
 
+    private function effectiveNextNumber(string $type, string $prefix, int $nextNumber): int
+    {
+        [, , $table, $column] = self::TYPES[$type];
+        $number = max(1, $nextNumber);
+        while (true) {
+            $folio = $prefix.str_pad((string) $number, self::PADDING, '0', STR_PAD_LEFT);
+            $taken = DocumentFolioAllocation::where('folio', $folio)->exists()
+                || (Schema::hasTable($table) && DB::table($table)->where($column, $folio)->exists());
+            if (! $taken) {
+                return $number;
+            }
+            $number++;
+        }
+    }
+
     private function row($warehouse, string $type, string $label, ?DocumentSeries $series, string $defaultPrefix, ?CashRegister $register): array
     {
         $prefix = $series?->prefix ?? $defaultPrefix;
-        $nextNumber = (int) ($series?->next_number ?? 1);
+        $nextNumber = $this->effectiveNextNumber($type, $prefix, (int) ($series?->next_number ?? 1));
 
         return [
             'id' => $series?->id,
@@ -335,9 +350,9 @@ class DocumentSeriesService
             'document_type' => $series->document_type,
             'label' => self::TYPES[$series->document_type][0],
             'prefix' => $series->prefix,
-            'next_number' => (int) $series->next_number,
+            'next_number' => $this->effectiveNextNumber($series->document_type, $series->prefix, (int) $series->next_number),
             'last_number' => $series->last_number !== null ? (int) $series->last_number : null,
-            'next_folio' => $series->next_folio,
+            'next_folio' => $series->prefix.str_pad((string) $this->effectiveNextNumber($series->document_type, $series->prefix, (int) $series->next_number), self::PADDING, '0', STR_PAD_LEFT),
         ];
     }
 }

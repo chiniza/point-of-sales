@@ -81,7 +81,7 @@ class TransactionIndexQuery
             ->latest()
             ->get();
 
-        $products = Product::with(['units'])
+        $products = Product::with(['units', 'warehouses' => fn ($q) => $q->when($warehouseId, fn ($w) => $w->where('product_warehouse.warehouse_id', $warehouseId))])
             ->select('id', 'barcode', 'sku', 'title', 'image', 'sell_price', 'stock', 'category_id', 'is_composite', 'track_stock')
             ->when($warehouseId, function ($q) use ($warehouseId) {
                 $q->where(function ($sub) use ($warehouseId) {
@@ -95,7 +95,7 @@ class TransactionIndexQuery
             ->orderBy('title')
             ->get();
         $pricingBadges = $this->pricingService->previewProducts($products, null, null, $outlet);
-        $products = $products->map(function (Product $product) use ($pricingBadges) {
+        $products = $products->map(function (Product $product) use ($pricingBadges, $warehouseId) {
             $pricing = $pricingBadges->get($product->id);
 
             // Explicit whitelist instead of $product->toArray(): drops unused
@@ -107,7 +107,8 @@ class TransactionIndexQuery
                 'title' => $product->title,
                 'image' => $product->image,
                 'sell_price' => (int) $product->sell_price,
-                'stock' => (int) $product->stock,
+                'stock' => $warehouseId ? (int) ($product->warehouses->first()?->pivot->stock ?? 0) : (int) $product->stock,
+                'stock_global' => (int) $product->stock,
                 'category_id' => (int) $product->category_id,
                 'is_composite' => (bool) $product->is_composite,
                 'track_stock' => (bool) $product->track_stock,

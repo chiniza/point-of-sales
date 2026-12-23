@@ -207,7 +207,7 @@ export default function Create({ suppliers, products, warehouses = [] }) {
                                                 <Input
                                                     type="number"
                                                     min="0"
-                                                    step="100"
+                                                    step="0.01"
                                                     aria-label={t("common.a11y.priceFor", { name: item.product_title })}
                                                     value={item.unit_price}
                                                     onChange={(e) => updateItem(index, "unit_price", e.target.value)}

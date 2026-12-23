@@ -65,7 +65,7 @@ declare global {
 
 declare module '@inertiajs/core' {
     interface PageProps {
-        flash?: { success?: string; error?: string; info?: string };
+        flash?: { success?: string; error?: string; info?: string; magicLoginUrl?: string };
         auth?: {
             user?: UserEntity | null;
             permissions?: Record<string, boolean>;
