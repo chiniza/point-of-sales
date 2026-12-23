@@ -33,7 +33,7 @@ class PayReceivableRequest extends FormRequest
             'paid_at' => ['required', 'date'],
             'method' => ['required', 'string', 'max:30'],
             'bank_account_id' => ['nullable', 'exists:bank_accounts,id'],
-            'note' => ['nullable', 'string', 'max:500'],
+            'note' => ['nullable', 'string', 'max:500'], 'idempotency_key' => ['nullable','string','max:100'],
         ];
     }
 }

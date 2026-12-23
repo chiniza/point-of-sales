@@ -654,6 +654,9 @@ class CfdiInvoiceService
         if (mb_strlen($receptor['rfc']) === 12 && str_starts_with($uso, 'D')) {
             $errors['uso_cfdi'] = 'Los usos D (deducciones personales) son solo para personas físicas.';
         }
+        if (!in_array($uso, self::class ? \App\Support\CfdiCatalogs::USO_POR_REGIMEN[$receptor['regimen']] ?? [] : [], true) && $uso !== 'CP01') {
+            $errors['uso_cfdi'] = 'Uso de CFDI no disponible para el régimen seleccionado.';
+        }
         if ($receptor['email'] !== null && ! filter_var($receptor['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'Correo de facturación no válido.';
         }
@@ -673,7 +676,7 @@ class CfdiInvoiceService
             // En PPD la forma de pago siempre es 99 Por definir.
             return [$metodo, '99'];
         }
-        $forma = trim((string) ($forma ?: CfdiCatalogs::formaPagoDesdePos($transaction->payment_method)));
+        $forma = $this->formaPagoMayorMonto(collect([$transaction])); // pago ticket manda; captura manual ignorada
         if (! array_key_exists($forma, CfdiCatalogs::FORMAS_PAGO) || $forma === '99') {
             throw ValidationException::withMessages([
                 'forma_pago' => 'Forma de pago no válida para PUE (99 Por definir es solo para PPD).',
@@ -743,12 +746,20 @@ class CfdiInvoiceService
     {
         $porForma = [];
         foreach ($tickets as $ticket) {
-            $forma = CfdiCatalogs::formaPagoDesdePos($ticket->payment_method);
-            if ($forma === '99') {
-                $forma = '01';
+            $tenders = $ticket->relationLoaded('tenders') ? $ticket->tenders : $ticket->tenders()->get();
+            if ($tenders->isNotEmpty()) {
+                foreach ($tenders as $t) {
+                    $forma = CfdiCatalogs::formaPagoDesdePos($t->method ?? $t->payment_method ?? null);
+                    if ($forma !== '99') $porForma[$forma] = ($porForma[$forma] ?? 0) + (float) $t->amount;
+                }
+                continue;
             }
+            $forma = CfdiCatalogs::formaPagoDesdePos($ticket->payment_method);
+            if ($forma === '99') $forma = '01';
             $porForma[$forma] = ($porForma[$forma] ?? 0) + (float) $ticket->grand_total;
         }
+        // desempate fijo auditado: menor clave SAT entre máximos
+        if ($porForma) { $max=max($porForma); $c=array_keys(array_filter($porForma,fn($v)=>abs($v-$max)<0.005)); sort($c); return (string)$c[0]; }
         arsort($porForma);
 
         return (string) (array_key_first($porForma) ?: '01');

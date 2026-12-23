@@ -115,6 +115,24 @@ class CfdiCatalogs
         };
     }
 
+    public const USO_POR_REGIMEN = [
+        '601'=>['G01','G02','G03','I01','I02','I03','I04','I08','S01'],
+        '603'=>['G01','G02','G03','I01','I02','I03','I04','I08','S01'],
+        '605'=>['D01','D02','D07','D10','S01'], '606'=>['G03','S01'],
+        '608'=>['G03','S01'], '610'=>['G03','S01'], '611'=>['G03','S01'],
+        '612'=>['G01','G02','G03','I01','I02','I03','I04','I08','D01','D02','D07','D10','S01'],
+        '614'=>['G03','S01'], '615'=>['G03','S01'], '616'=>['S01'],
+        '620'=>['G01','G02','G03','S01'], '621'=>['G01','G02','G03','S01'],
+        '622'=>['G01','G02','G03','S01'], '623'=>['G01','G02','G03','S01'],
+        '624'=>['G01','G02','G03','S01'], '625'=>['G01','G02','G03','S01'],
+        '626'=>['G01','G02','G03','I01','I02','I03','I04','I08','S01'],
+    ];
+    public static function regimenesParaPersona(string $tipo): array {
+        return array_filter(self::REGIMENES, fn($k)=>in_array(self::REGIMEN_TIPO[$k]??'',[$tipo,'MF'],true), ARRAY_FILTER_USE_KEY);
+    }
+    public static function usosParaRegimen(string $regimen): array {
+        return array_intersect_key(self::USOS_CFDI, array_flip(self::USO_POR_REGIMEN[$regimen] ?? ['S01']));
+    }
     public static function rfcValido(string $rfc): bool
     {
         $rfc = strtoupper(trim($rfc));

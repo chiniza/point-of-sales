@@ -307,14 +307,11 @@ class CfdiInvoiceTest extends TestCase
             $this->assertArrayHasKey('emisor', $e->errors());
         }
         config(['cfdi.emisor.rfc' => 'TMH010101AAA']);
-        try {
-            app(CfdiInvoiceService::class)->createFromTransaction(
-                $this->transaction, $this->receptor(), ['metodo_pago' => 'PUE', 'forma_pago' => '99']
-            );
-            $this->fail('PUE con forma 99 aceptado');
-        } catch (ValidationException $e) {
-            $this->assertArrayHasKey('forma_pago', $e->errors());
-        }
+        // Forma manual se ignora: manda el ticket (efectivo=01).
+        $inv = app(CfdiInvoiceService::class)->createFromTransaction(
+            $this->transaction, $this->receptor(), ['metodo_pago' => 'PUE', 'forma_pago' => '99']
+        );
+        $this->assertNotSame('99', $inv->forma_pago);
     }
 
     public function test_cancelar_pendiente_es_local_aunque_el_driver_sea_pac_real(): void

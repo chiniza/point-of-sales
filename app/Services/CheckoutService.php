@@ -386,12 +386,11 @@ class CheckoutService
                 if ($warehouseId) {
                     $batches = ProductBatch::where('product_id', $product->id)
                         ->where('warehouse_id', $warehouseId)
-                        ->where('stock', '>', 0)
+                        ->where('stock', '>', 0)->sellable()
                         ->where(function (Builder $q) {
                             $q->whereNull('expired_at')->orWhereDate('expired_at', '>=', now()->toDateString());
                         })
-                        ->orderBy('expired_at')
-                        ->orderBy('received_at')
+                        ->fefo()
                         ->lockForUpdate()
                         ->get();
 

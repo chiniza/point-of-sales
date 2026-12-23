@@ -19,7 +19,7 @@ class StockMutation extends Model
         'stock_before',
         'stock_after',
         'notes',
-        'created_by',
+        'created_by','product_batch_id','unit_cost_cents','value_cents','reason_code',
     ];
 
     protected $casts = [

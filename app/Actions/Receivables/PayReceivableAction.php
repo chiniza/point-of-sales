@@ -12,6 +12,7 @@ use App\Models\ReceivablePayment;
 use App\Models\Setting;
 use App\Models\User;
 use App\Services\AuditLogService;
+use App\Services\MoneyLedgerService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -24,7 +25,7 @@ use Illuminate\Validation\ValidationException;
 class PayReceivableAction
 {
     public function __construct(
-        private readonly AuditLogService $auditLogService,
+        private readonly AuditLogService $auditLogService, private readonly MoneyLedgerService $ledger,
     ) {}
 
     public function record(Receivable $receivable, PayReceivableData $data, User $actor, ?Outlet $activeOutlet): ReceivablePayment
@@ -51,6 +52,9 @@ class PayReceivableAction
             $threshold = $this->threshold();
             $pending = $threshold > 0 && $data->amount > $threshold;
 
+            $key=$data->idempotencyKey ?: 'receivable-payment:'.$receivable->id.':'.hash('sha256',$data->amount.'|'.$data->paidAt.'|'.$data->method.'|'.$actor->id);
+            $existing=\App\Models\MoneyEntry::where('idempotency_key',$key)->first();
+            if ($existing && !$pending) { $prev=ReceivablePayment::where('receivable_id',$receivable->id)->where('amount',$data->amount)->latest('id')->first(); if($prev) return $prev; }
             $payment = ReceivablePayment::create([
                 'receivable_id' => $receivable->id,
                 'paid_at' => $data->paidAt,
@@ -76,8 +80,8 @@ class PayReceivableAction
                 return $payment;
             }
 
+            $this->ledger->record(['idempotency_key'=>$key,'account_type'=>$data->bankAccountId?'bank':'cash','account_id'=>$data->bankAccountId,'warehouse_id'=>$receivable->warehouse_id??null,'document_type'=>'receivable_payment','document_id'=>$payment->id,'amount_cents'=>(int)round($data->amount*100),'method'=>$data->method,'reference'=>$data->note,'created_by'=>$actor->id,'due_date'=>$receivable->due_date]);
             $this->applyToReceivable($receivable);
-
             return $payment;
         });
     }

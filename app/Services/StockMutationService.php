@@ -26,7 +26,7 @@ class StockMutationService
         int $stockBefore,
         int $stockAfter,
         ?string $notes = null,
-        ?int $userId = null
+        ?int $userId = null, ?int $batchId = null, ?string $reasonCode = null
     ): StockMutation {
         $mutation = StockMutation::create([
             'product_id' => $product->id,
@@ -39,6 +39,10 @@ class StockMutationService
             'stock_after' => $stockAfter,
             'notes' => $notes,
             'created_by' => $userId,
+            'product_batch_id' => $batchId,
+            'unit_cost_cents' => (int) round(((float) $product->buy_price) * 100),
+            'value_cents' => (int) round(((float) $product->buy_price) * 100) * ($stockAfter - $stockBefore),
+            'reason_code' => $reasonCode ?: $mutationType,
         ]);
 
         StockMutated::dispatch($mutation);

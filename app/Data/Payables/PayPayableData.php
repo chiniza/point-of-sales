@@ -12,7 +12,7 @@ final readonly class PayPayableData
         public string $paidAt,
         public string $method,
         public ?int $bankAccountId = null,
-        public ?string $note = null,
+        public ?string $note = null, public ?string $idempotencyKey = null,
     ) {}
 
     public static function fromArray(array $validated): self
@@ -22,7 +22,7 @@ final readonly class PayPayableData
             paidAt: $validated['paid_at'],
             method: $validated['method'],
             bankAccountId: ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null,
-            note: $validated['note'] ?? null,
+            note: $validated['note'] ?? null, idempotencyKey: $validated['idempotency_key'] ?? null,
         );
     }
 }

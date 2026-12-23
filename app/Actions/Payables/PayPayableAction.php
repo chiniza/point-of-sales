@@ -9,6 +9,7 @@ use App\Models\Outlet;
 use App\Models\Payable;
 use App\Models\PayablePayment;
 use App\Models\User;
+use App\Services\MoneyLedgerService;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,6 +18,7 @@ use Illuminate\Validation\ValidationException;
  */
 class PayPayableAction
 {
+ public function __construct(private MoneyLedgerService $ledger) {}
     public function execute(Payable $payable, PayPayableData $data, User $actor, ?Outlet $activeOutlet): Payable
     {
         return DB::transaction(function () use ($payable, $data, $actor, $activeOutlet): Payable {
@@ -38,6 +40,9 @@ class PayPayableAction
                 );
             }
 
+            $key=$data->idempotencyKey ?: 'payable-payment:'.$payable->id.':'.hash('sha256',$data->amount.'|'.$data->paidAt.'|'.$data->method.'|'.$actor->id);
+            $entry=$this->ledger->record(['idempotency_key'=>$key,'account_type'=>$data->bankAccountId?'bank':'cash','account_id'=>$data->bankAccountId,'warehouse_id'=>$payable->warehouse_id??null,'document_type'=>'payable_payment','document_id'=>$payable->id,'amount_cents'=>-(int)round($data->amount*100),'method'=>$data->method,'reference'=>$data->note,'created_by'=>$actor->id,'due_date'=>$payable->due_date]);
+            if (!$entry->wasRecentlyCreated) return $payable;
             PayablePayment::create([
                 'payable_id' => $payable->id,
                 'paid_at' => $data->paidAt,

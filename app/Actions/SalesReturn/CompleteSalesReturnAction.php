@@ -259,7 +259,7 @@ class CompleteSalesReturnAction
 
         if ($allocations->isEmpty()) {
             if ($detail->product_batch_id) {
-                ProductBatch::query()->whereKey($detail->product_batch_id)->lockForUpdate()->first()?->increment('stock', $baseQty);
+                $b=ProductBatch::query()->whereKey($detail->product_batch_id)->lockForUpdate()->first(); if($b) ProductBatch::create(['product_id'=>$b->product_id,'warehouse_id'=>$b->warehouse_id,'batch_number'=>$b->batch_number,'expired_at'=>$b->expired_at,'received_at'=>now()->toDateString(),'stock'=>$baseQty,'status'=>'quarantine','unit_cost_cents'=>$b->unit_cost_cents??0]);
             }
 
             return;
@@ -293,7 +293,7 @@ class CompleteSalesReturnAction
             $skip = 0;
             $remaining -= $take;
 
-            ProductBatch::query()->whereKey($allocation->product_batch_id)->lockForUpdate()->first()?->increment('stock', $take);
+            $b=ProductBatch::query()->whereKey($allocation->product_batch_id)->lockForUpdate()->first(); if($b) ProductBatch::create(['product_id'=>$b->product_id,'warehouse_id'=>$b->warehouse_id,'batch_number'=>$b->batch_number,'expired_at'=>$b->expired_at,'received_at'=>now()->toDateString(),'stock'=>$take,'status'=>'quarantine','unit_cost_cents'=>$b->unit_cost_cents??0]);
         }
     }
 
@@ -365,12 +365,11 @@ class CompleteSalesReturnAction
 
         $batches = ProductBatch::where('product_id', $product->id)
             ->where('warehouse_id', $warehouseId)
-            ->where('stock', '>', 0)
+            ->where('stock', '>', 0)->sellable()
             ->where(function ($query) {
                 $query->whereNull('expired_at')->orWhere('expired_at', '>', now());
             })
-            ->orderBy('expired_at')
-            ->orderBy('received_at')
+            ->fefo()
             ->lockForUpdate()
             ->get();
 

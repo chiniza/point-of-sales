@@ -12,12 +12,11 @@ class BatchService
     {
         return ProductBatch::where('product_id', $productId)
             ->where('warehouse_id', $warehouseId)
-            ->where('stock', '>', 0)
+            ->where('stock', '>', 0)->sellable()
             ->where(function ($q) {
                 $q->whereNull('expired_at')->orWhere('expired_at', '>', now());
             })
-            ->orderBy('expired_at')
-            ->orderBy('received_at')
+            ->fefo()
             ->get();
     }
 
