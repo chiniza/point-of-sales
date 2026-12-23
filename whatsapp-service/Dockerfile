@@ -29,7 +29,8 @@ RUN apt-get update \
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --no-audit --no-fund
-COPY server.js lib.js ./
+COPY server.js lib.js patch-wwebjs.js ./
+RUN node patch-wwebjs.js
 
 # Sesiones vinculadas en volumen persistente (whatsapp-sessions en el
 # compose): perderlo obliga a re-escanear el QR de cada sucursal.

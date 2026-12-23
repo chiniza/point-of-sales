@@ -174,7 +174,11 @@ function createClient(sessionId, attempt = 0) {
     s.starting = true;
     s.error = null;
 
+    client.on('loading_screen', (percent, message) => console.log(`[wa:${sessionId}] cargando ${percent}% ${message || ''}`));
+    client.on('change_state', (state) => console.log(`[wa:${sessionId}] estado ${state}`));
+    client.on('authenticated', () => console.log(`[wa:${sessionId}] autenticado`));
     client.on('qr', async (qr) => {
+        console.log(`[wa:${sessionId}] QR listo`);
         try { s.qr = await QRCode.toDataURL(qr); } catch (e) { s.qr = null; }
         s.connected = false;
         s.phone = null;

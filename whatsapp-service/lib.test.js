@@ -84,3 +84,17 @@ test('arranque WhatsApp espera módulos y no usa HTML cacheado viejo', () => {
     assert.equal(isRetryableStartupError(new Error("Cannot read properties of null (reading 'Socket')")), true);
     assert.equal(isRetryableStartupError(new Error('token inválido')), false);
 });
+
+test('parche QR login WA Web nuevo aplica idempotente', () => {
+    const fs = require('fs'); const os = require('os'); const path = require('path');
+    const { execFileSync } = require('child_process');
+    const src = path.join(__dirname, 'node_modules/whatsapp-web.js/src/Client.js');
+    if (!fs.existsSync(src)) return;
+    const tmp = path.join(os.tmpdir(), `wwebjs-client-${process.pid}.js`);
+    fs.copyFileSync(src, tmp);
+    execFileSync(process.execPath, [path.join(__dirname, 'patch-wwebjs.js'), tmp]);
+    execFileSync(process.execPath, [path.join(__dirname, 'patch-wwebjs.js'), tmp]);
+    execFileSync(process.execPath, ['--check', tmp]);
+    assert.match(fs.readFileSync(tmp, 'utf8'), /TMHC_WA_LOGIN_QR_PATCH/);
+    fs.rmSync(tmp, { force: true });
+});
