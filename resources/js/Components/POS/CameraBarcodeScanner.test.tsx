@@ -38,12 +38,12 @@ describe('CameraBarcodeScanner', () => {
         const onScan = vi.fn();
         render(<CameraBarcodeScanner onScan={onScan} />);
 
-        expect(screen.getByRole('button', { name: /Scan Kamera/i })).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Escanear con cámara/i })).toBeInTheDocument();
         expect(startMock).not.toHaveBeenCalled();
 
-        fireEvent.click(screen.getByRole('button', { name: /Scan Kamera/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Escanear con cámara/i }));
 
-        await screen.findByText(/Arahkan barcode/i);
+        await screen.findByText(/Apunta el código de barras/i);
         expect(startMock).toHaveBeenCalled();
     });
 
@@ -51,8 +51,8 @@ describe('CameraBarcodeScanner', () => {
         const onScan = vi.fn();
         render(<CameraBarcodeScanner onScan={onScan} />);
 
-        fireEvent.click(screen.getByRole('button', { name: /Scan Kamera/i }));
-        await screen.findByText(/Arahkan barcode/i);
+        fireEvent.click(screen.getByRole('button', { name: /Escanear con cámara/i }));
+        await screen.findByText(/Apunta el código de barras/i);
 
         lastScanHandler?.('8991234567890');
 
@@ -66,9 +66,9 @@ describe('CameraBarcodeScanner', () => {
         const onScan = vi.fn();
         render(<CameraBarcodeScanner onScan={onScan} />);
 
-        fireEvent.click(screen.getByRole('button', { name: /Scan Kamera/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Escanear con cámara/i }));
 
-        await screen.findByText(/Izin kamera ditolak/i);
+        await screen.findByText(/Permiso de cámara denegado/i);
     });
 
     it('shows a friendly message when the camera cannot be opened', async () => {
@@ -76,17 +76,17 @@ describe('CameraBarcodeScanner', () => {
         const onScan = vi.fn();
         render(<CameraBarcodeScanner onScan={onScan} />);
 
-        fireEvent.click(screen.getByRole('button', { name: /Scan Kamera/i }));
+        fireEvent.click(screen.getByRole('button', { name: /Escanear con cámara/i }));
 
-        await screen.findByText(/Kamera tidak dapat dibuka/i);
+        await screen.findByText(/No se pudo abrir la cámara/i);
     });
 
     it('stops the camera when the modal closes', async () => {
         const onScan = vi.fn();
         const { unmount } = render(<CameraBarcodeScanner onScan={onScan} />);
 
-        fireEvent.click(screen.getByRole('button', { name: /Scan Kamera/i }));
-        await screen.findByText(/Arahkan barcode/i);
+        fireEvent.click(screen.getByRole('button', { name: /Escanear con cámara/i }));
+        await screen.findByText(/Apunta el código de barras/i);
 
         unmount();
 

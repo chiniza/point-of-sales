@@ -5,6 +5,7 @@ namespace Tests\Feature\Transactions;
 use App\Models\BankAccount;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\PaymentSetting;
 use App\Models\Transaction;
 use App\Models\TransactionTender;
 use App\Models\User;
@@ -75,6 +76,7 @@ class CheckoutServiceTest extends TestCase
             $this->warehouse->id,
         );
 
+        PaymentSetting::create(['default_gateway' => 'cash', 'bank_transfer_enabled' => true]);
         BankAccount::create([
             'bank_name' => 'BCA',
             'account_number' => '1234567890',

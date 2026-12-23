@@ -33,10 +33,10 @@ describe('modern pagination', () => {
         render(<Pagination links={links} />);
 
         expect(
-            screen.getByText((_, element) => element?.tagName === 'P' && /Halaman 1 dari 5/.test(element.textContent ?? '')),
+            screen.getByText((_, element) => element?.tagName === 'P' && /Página 1 de 5/.test(element.textContent ?? '')),
         ).toBeInTheDocument();
         expect(screen.getByRole('link', { name: '1' })).toHaveAttribute('aria-current', 'page');
-        expect(screen.getByRole('link', { name: 'Halaman berikutnya' })).toHaveAttribute(
+        expect(screen.getByRole('link', { name: 'Página siguiente' })).toHaveAttribute(
             'href',
             '/dashboard/products?page=2',
         );
@@ -46,7 +46,7 @@ describe('modern pagination', () => {
         window.history.replaceState({}, '', '/dashboard/products?search=kopi&page=3');
         render(<Pagination links={links} />);
 
-        fireEvent.click(screen.getByLabelText('Jumlah data per halaman'));
+        fireEvent.click(screen.getByLabelText('Filas por página'));
         fireEvent.click(screen.getByRole('option', { name: '25' }));
 
         expect(routerGet).toHaveBeenCalledWith(
@@ -60,8 +60,8 @@ describe('modern pagination', () => {
         const onePage = links.slice(0, 3);
         const { rerender } = render(<Pagination links={onePage} perPage={50} />);
 
-        expect(screen.getByLabelText('Jumlah data per halaman')).toHaveTextContent('50');
+        expect(screen.getByLabelText('Filas por página')).toHaveTextContent('50');
         rerender(<Pagination links={links} perPage={10} />);
-        expect(screen.getByLabelText('Jumlah data per halaman')).toHaveTextContent('10');
+        expect(screen.getByLabelText('Filas por página')).toHaveTextContent('10');
     });
 });

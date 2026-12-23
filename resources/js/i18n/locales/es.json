@@ -147,7 +147,8 @@
       "supplierColon": "Proveedor:",
       "createdBy": "Creado por",
       "createdByWithName": "Creado por {{name}}",
-      "receivedByColon": "Recibido por:"
+      "receivedByColon": "Recibido por:",
+      "system": "Sistema"
     },
     "messages": {
       "confirmDelete": "¿Seguro que quieres eliminar estos datos?",
@@ -339,7 +340,10 @@
       "modeSingleHint": "Para micronegocios desde casa: no necesitas agregar sucursales ni almacenes",
       "modeMulti": "Varias sucursales",
       "modeMultiHint": "Varias sucursales con sus propios almacenes: opcional, agrega o quita cuando quieras",
-      "singleHint": "Estás usando una sola sucursal. El nombre de la tienda será tu sucursal y se creará automáticamente un almacén principal para ella, sin sucursal central ni almacén separados. Puedes cambiar a varias sucursales en Configuración después de la instalación."
+      "singleHint": "Estás usando una sola sucursal. El nombre de la tienda será tu sucursal y se creará automáticamente un almacén principal para ella, sin sucursal central ni almacén separados. Puedes cambiar a varias sucursales en Configuración después de la instalación.",
+      "warehouseCode": "Código de almacén",
+      "warehouseCodePlaceholder": "ej. ALM-CENTRO",
+      "warehouseName": "Nombre del almacén"
     },
     "account": {
       "name": "Nombre completo",
@@ -397,7 +401,8 @@
       "feature3": "Soporte completo",
       "description": "Registra tu negocio ahora",
       "namePlaceholder": "Tu nombre",
-      "confirmPlaceholder": "Repite la contraseña"
+      "confirmPlaceholder": "Repite la contraseña",
+      "passwordHint": "Mínimo 8 caracteres"
     },
     "forgotPassword": {
       "title": "Olvidé mi contraseña",
@@ -1236,7 +1241,8 @@
     "discountReasonRequired": "Captura el motivo del descuento para poder cobrar.",
     "discountExceedsSubtotal": "El descuento excede el subtotal. Redúcelo.",
     "discountZeroTotal": "El descuento no puede llevar el total a $0.",
-    "discountCapHint": "Sin autorización de gerente, máximo 10% del subtotal (o el tope configurado)."
+    "discountCapHint": "Sin autorización de gerente, máximo 10% del subtotal (o el tope configurado).",
+    "memberBenefitHint": "El cliente registrado puede comprar a crédito y recibir cotizaciones y avisos por WhatsApp."
   },
   "receivables": {
     "title": "Cuentas por cobrar",
@@ -1889,7 +1895,9 @@
     "activeToggle": "Cupón activo",
     "editTitle": "Editar cupón de cliente",
     "createTitle": "Crear cupón de cliente",
-    "deleteDescription": "¿Eliminar el cupón \"{{code}}\"?"
+    "deleteDescription": "¿Eliminar el cupón \"{{code}}\"?",
+    "searchLabel": "Buscar cupones",
+    "searchPlaceholder": "Buscar código o nombre del cupón..."
   },
   "segments": {
     "title": "Segmentos de clientes",
@@ -1939,7 +1947,9 @@
     "deleteDescription": "¿Eliminar el segmento \"{{name}}\"?",
     "deleteMemberDescription": "¿Quitar a \"{{name}}\" de este segmento?",
     "typeHint": "Los segmentos manuales se administran por cliente; los automáticos los calcula el sistema.",
-    "editSegment": "Editar segmento de clientes"
+    "editSegment": "Editar segmento de clientes",
+    "activeToggle": "Segmento activo",
+    "ruleType": "Tipo de regla"
   },
   "campaigns": {
     "title": "Campañas de CRM",
@@ -3292,7 +3302,8 @@
     "reference": "Referencia",
     "createdBy": "Creado por",
     "time": "Hora",
-    "empty": "Aún no hay movimientos de existencia."
+    "empty": "Aún no hay movimientos de existencia.",
+    "allProducts": "Todos los productos"
   },
   "dineIn": {
     "areaSaveFailed": "No se pudo guardar el área.",

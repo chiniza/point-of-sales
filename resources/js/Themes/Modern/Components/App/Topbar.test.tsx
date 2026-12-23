@@ -22,7 +22,7 @@ describe('modern dashboard header', () => {
         render(<Topbar title="" menuOpen={false} onOpenMenu={vi.fn()} onOpenAppearance={vi.fn()} />);
         expect(screen.getByText('Produk')).toBeInTheDocument();
         expect(screen.getByText('TJH')).toBeInTheDocument();
-        expect(screen.getByTitle('Tutup shift aktif untuk mengganti outlet')).toBeInTheDocument();
+        expect(screen.getByTitle('Cierra el turno activo para cambiar de sucursal')).toBeInTheDocument();
     });
     it('shows the active child page and links back to its parent', () => {
         render(<Topbar title="Tambah Produk Baru" menuOpen={false} onOpenMenu={vi.fn()} onOpenAppearance={vi.fn()} />);
@@ -32,6 +32,6 @@ describe('modern dashboard header', () => {
     it('does not call an unrelated page Dashboard when no navigation entry matches', () => {
         state.url = '/dashboard/unknown';
         render(<Topbar title="" menuOpen={false} onOpenMenu={vi.fn()} onOpenAppearance={vi.fn()} />);
-        expect(screen.getByText('Ruang kerja')).toBeInTheDocument();
+        expect(screen.getByText('Espacio de trabajo')).toBeInTheDocument();
     });
 });

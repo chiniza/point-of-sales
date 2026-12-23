@@ -84,7 +84,7 @@ class ReorderPointTest extends TestCase
         $this->createProduct(['min_stock' => 50, 'stock' => 10]);
 
         $this->artisan('reorder:generate')
-            ->expectsOutput('Low-stock products found, but no reorder quantity to suggest.')
+            ->expectsOutput('Se encontraron productos con existencia baja, pero sin cantidad de reposición para sugerir.')
             ->assertSuccessful();
 
         $this->assertNull(PurchaseOrder::latest('id')->first());
@@ -95,7 +95,7 @@ class ReorderPointTest extends TestCase
         $this->createProduct(['min_stock' => 10, 'max_stock' => 200, 'stock' => 100]);
 
         $this->artisan('reorder:generate')
-            ->expectsOutput('No low-stock products.')
+            ->expectsOutput('No hay productos con existencia baja.')
             ->assertSuccessful();
 
         $this->assertNull(PurchaseOrder::latest('id')->first());

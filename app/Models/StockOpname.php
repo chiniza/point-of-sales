@@ -26,6 +26,12 @@ class StockOpname extends Model
         'finalized_at','blind_count','scheduled_for','assigned_to','approved_by',
     ];
 
+    // Conteo ciego opt-in explícito; default de BD (true) no debe atrapar
+    // opnames normales sin trampa ni segundo aprobador.
+    protected $attributes = [
+        'blind_count' => false,
+    ];
+
     protected $casts = [
         'id' => 'integer',
         'created_by' => 'integer',

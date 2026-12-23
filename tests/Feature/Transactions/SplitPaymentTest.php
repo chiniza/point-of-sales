@@ -7,6 +7,7 @@ use App\Models\BankAccount;
 use App\Models\Cart;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\PaymentSetting;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Models\Warehouse;
@@ -93,6 +94,7 @@ class SplitPaymentTest extends TestCase
         $warehouse->products()->attach($product->id, ['stock' => 10]);
         Cart::create(['cashier_id' => $cashier->id, 'product_id' => $product->id, 'qty' => 1, 'price' => 10000]);
 
+        PaymentSetting::create(['default_gateway' => 'cash', 'bank_transfer_enabled' => true]);
         $bankAccount = BankAccount::create([
             'bank_name' => 'BCA',
             'account_number' => '1234567890',

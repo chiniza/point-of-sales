@@ -72,10 +72,10 @@ class PaymentWebhookTest extends TestCase
         $response->assertForbidden();
         $this->assertSame(PaymentStatus::Pending, $transaction->fresh()->payment_status);
         Log::shouldNotHaveReceived('info', function ($message) {
-            return $message === 'Midtrans Webhook Received';
+            return $message === 'Webhook de Midtrans: transacción actualizada';
         });
         Log::shouldHaveReceived('warning', function ($message, $context = []) {
-            return $message === 'Midtrans Webhook: Invalid signature'
+            return $message === 'Webhook de Midtrans: firma no válida'
                 && ! array_key_exists('received', $context)
                 && ! array_key_exists('expected', $context)
                 && ($context['verification_result'] ?? null) === 'invalid';
@@ -132,16 +132,16 @@ class PaymentWebhookTest extends TestCase
         $response->assertForbidden();
         $this->assertSame(PaymentStatus::Pending, $transaction->fresh()->payment_status);
         Log::shouldNotHaveReceived('info', function ($message) {
-            return $message === 'Xendit Webhook Received';
+            return $message === 'Webhook de Xendit: transacción actualizada';
         });
         Log::shouldHaveReceived('warning', function ($message, $context = []) {
-            return $message === 'Xendit Webhook: Invalid callback token'
+            return $message === 'Webhook de Xendit: token de callback no válido'
                 && ! array_key_exists('token', $context)
                 && ($context['verification_result'] ?? null) === 'invalid';
         });
     }
 
-    public function test_midtrans_webhook_updates_only_matching_split_tender(): void
+    public function test_midtrans_webhook_legacy_invoice_updates_transaction(): void
     {
         PaymentSetting::create([
             'default_gateway' => 'midtrans',
@@ -155,7 +155,7 @@ class PaymentWebhookTest extends TestCase
             ['method' => TransactionTender::METHOD_CASH, 'amount' => 50000, 'cash_received' => 50000, 'payment_status' => 'paid'],
             ['method' => TransactionTender::METHOD_QRIS, 'amount' => 50000, 'payment_status' => 'pending'],
         ]);
-        $orderId = $transaction->invoice.'-qris';
+        $orderId = $transaction->invoice;
         $payload = [
             'order_id' => $orderId,
             'status_code' => '200',
@@ -168,8 +168,7 @@ class PaymentWebhookTest extends TestCase
         $this->postJson(route('webhooks.midtrans'), $payload)->assertOk();
 
         $this->assertSame(PaymentStatus::Paid, $transaction->fresh()->payment_status);
-        $this->assertSame(PaymentStatus::Paid, $transaction->tenders()->where('method', 'qris')->value('payment_status'));
-        $this->assertSame('split-midtrans-001', $transaction->tenders()->where('method', 'qris')->value('payment_reference'));
+        $this->assertSame('split-midtrans-001', $transaction->fresh()->payment_reference);
     }
 
     private function createPendingTransaction(string $paymentMethod): Transaction

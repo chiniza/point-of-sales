@@ -339,7 +339,7 @@ class V1AdminApiTest extends TestCase
     {
         $this->getJson('/api/v1/settings/payments')
             ->assertOk()
-            ->assertJsonStructure(['data' => ['setting', 'supported_gateways', 'webhook_urls']]);
+            ->assertJsonStructure(['data' => ['setting', 'supported_gateways']]);
 
         $this->confirmPassword();
 

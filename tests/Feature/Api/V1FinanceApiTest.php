@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Api;
 
+use App\Models\BankAccount;
 use App\Models\Customer;
+use App\Models\PaymentSetting;
 use App\Models\Payable;
 use App\Models\Receivable;
 use App\Models\ReceivablePayment;
@@ -25,6 +27,8 @@ class V1FinanceApiTest extends TestCase
 
     private Supplier $supplier;
 
+    private BankAccount $bankAccount;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -46,6 +50,12 @@ class V1FinanceApiTest extends TestCase
             'code' => 'WH-FIN',
             'name' => 'Gudang Finance',
             'status' => 'active',
+        ]);
+
+        PaymentSetting::create(['default_gateway' => 'cash', 'bank_transfer_enabled' => true]);
+        $this->bankAccount = BankAccount::create([
+            'bank_name' => 'BBVA', 'account_number' => '0123456789', 'account_name' => 'Finance',
+            'is_active' => true, 'sort_order' => 0,
         ]);
 
         Sanctum::actingAs($this->user, ['*']);
@@ -207,7 +217,8 @@ class V1FinanceApiTest extends TestCase
         $response = $this->postJson("/api/v1/receivables/{$receivable->id}/pay", [
             'amount' => 200000,
             'paid_at' => now()->toDateTimeString(),
-            'method' => 'transfer',
+            'method' => 'bank_transfer',
+            'bank_account_id' => $this->bankAccount->id,
         ]);
 
         $response->assertOk();
@@ -316,7 +327,8 @@ class V1FinanceApiTest extends TestCase
         $response = $this->postJson("/api/v1/payables/{$payable->id}/pay", [
             'amount' => 300000,
             'paid_at' => now()->toDateTimeString(),
-            'method' => 'transfer',
+            'method' => 'bank_transfer',
+            'bank_account_id' => $this->bankAccount->id,
         ]);
 
         $response->assertOk();

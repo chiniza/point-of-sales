@@ -4,8 +4,6 @@ namespace Tests\Feature\Http\Middleware;
 
 use App\Models\Category;
 use App\Models\Customer;
-use App\Models\DineArea;
-use App\Models\DineOrder;
 use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Payable;
@@ -33,7 +31,6 @@ class HandleInertiaRequestsTest extends TestCase
 
         foreach ([
             'discounts-approve',
-            'dine-orders-access',
         ] as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
@@ -109,27 +106,6 @@ class HandleInertiaRequestsTest extends TestCase
             ->where('pendingApprovalCount', 1));
     }
 
-    public function test_pending_dine_orders_count_is_scoped_to_accessible_outlets(): void
-    {
-        [$outletA] = $this->makeOutletWithWarehouse('DIN');
-        [$outletB] = $this->makeOutletWithWarehouse('DJN');
-
-        $areaA = DineArea::create(['outlet_id' => $outletA->id, 'name' => 'Area A']);
-        $areaB = DineArea::create(['outlet_id' => $outletB->id, 'name' => 'Area B']);
-        $tableA = DiningTable::create(['dine_area_id' => $areaA->id, 'name' => 'T-A1']);
-        $tableB = DiningTable::create(['dine_area_id' => $areaB->id, 'name' => 'T-B1']);
-
-        DineOrder::create(['dine_table_id' => $tableA->id, 'status' => 'submitted']);
-        DineOrder::create(['dine_table_id' => $tableB->id, 'status' => 'submitted']);
-
-        $user = $this->makeUserForOutlet($outletA, ['dine-orders-access']);
-
-        $response = $this->actingAs($user)->get('/dashboard/access');
-        $response->assertOk();
-
-        $response->assertInertia(fn ($page) => $page
-            ->where('pendingDineOrdersCount', 1));
-    }
 
     public function test_expiring_batch_notifications_are_scoped_to_accessible_warehouses(): void
     {
@@ -229,7 +205,7 @@ class HandleInertiaRequestsTest extends TestCase
 
         $response->assertInertia(fn ($page) => $page
             ->has('receivableNotifications', 1)
-            ->where('receivableNotifications.0.title', 'Piutang: RCV-A')
+            ->where('receivableNotifications.0.title', 'Cuenta por cobrar: RCV-A')
             ->where('receivableAgingSummary', fn ($summary) => collect($summary)
                 ->contains(fn ($bucket) => $bucket['bucket'] === 'current'
                     && $bucket['count'] === 1
@@ -278,7 +254,7 @@ class HandleInertiaRequestsTest extends TestCase
 
         $response->assertInertia(fn ($page) => $page
             ->has('payableNotifications', 1)
-            ->where('payableNotifications.0.title', 'Hutang: PO-PAY-A')
+            ->where('payableNotifications.0.title', 'Cuenta por pagar: PO-PAY-A')
             ->where('payableAgingSummary', fn ($summary) => collect($summary)
                 ->contains(fn ($bucket) => $bucket['bucket'] === 'current'
                     && $bucket['count'] === 1

@@ -217,36 +217,6 @@ class MasterDataAuditTest extends TestCase
         $this->assertDatabaseHas('audit_logs', ['event' => 'member.updated', 'auditable_id' => $member->id]);
     }
 
-    public function test_modifier_group_and_option_crud_records_audit_entries(): void
-    {
-        $user = $this->admin();
-
-        $this->actingAs($user)->post(route('modifiers.groups.store'), [
-            'name' => 'Topping',
-            'selection_type' => 'single',
-        ])->assertRedirect();
-
-        $group = AuditLog::where('event', 'modifier_group.created')->firstOrFail();
-        $this->assertSame('Topping', $group->target_label);
-        $this->assertDatabaseHas('modifier_groups', ['name' => 'Topping']);
-
-        $this->actingAs($user)->post(route('modifiers.options.store'), [
-            'modifier_group_id' => 1,
-            'name' => 'Extra Cheese',
-            'price_delta' => 5000,
-            'cost' => 2000,
-        ])->assertRedirect();
-
-        $this->assertDatabaseHas('audit_logs', ['event' => 'modifier_option.created', 'target_label' => 'Extra Cheese']);
-
-        $this->actingAs($user)->patch(route('modifiers.options.update', 1), [
-            'modifier_group_id' => 1,
-            'name' => 'Extra Cheese',
-            'price_delta' => 6000,
-            'cost' => 2500,
-        ])->assertRedirect();
-        $this->assertDatabaseHas('audit_logs', ['event' => 'modifier_option.updated', 'target_label' => 'Extra Cheese']);
-    }
 
     public function test_customer_segment_crud_records_audit_entries(): void
     {

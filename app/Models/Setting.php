@@ -163,14 +163,34 @@ class Setting extends Model
     public static function forgetCached(string $key, $outletId = null): void
     {
         Cache::forget(static::cacheKey($key, $outletId));
+        Cache::forget(static::bulkCacheKey($outletId));
     }
 
     protected static function remember(string $key, $outletId, callable $resolver)
     {
-        return Cache::rememberForever(
-            static::cacheKey($key, $outletId),
-            fn () => ['value' => $resolver()]
-        )['value'];
+        // Bulk-load every setting for the scope in one cached query instead
+        // of one query per key (shared props alone read ~39 keys/request).
+        // forgetCached() drops the bulk entry on save/delete, so other
+        // processes see fresh values through the shared cache store.
+        if (! static::hasOutletColumn() && $outletId) {
+            return $resolver();
+        }
+
+        $map = Cache::rememberForever(static::bulkCacheKey($outletId), function () use ($outletId) {
+            $query = static::query();
+            if (static::hasOutletColumn()) {
+                $outletId ? $query->where('outlet_id', $outletId) : $query->whereNull('outlet_id');
+            }
+
+            return $query->pluck('value', 'key')->all();
+        });
+
+        return $map[$key] ?? null;
+    }
+
+    protected static function bulkCacheKey($outletId = null): string
+    {
+        return 'setting:all:'.($outletId ?: 0);
     }
 
     protected static function cacheKey(string $key, $outletId = null): string

@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 /**
- * P0-6: el SVG del logo/icono se guarda en disco público; uno con script
- * u handlers es XSS almacenado y se rechaza. El SVG limpio pasa.
+ * P0-6 + gate 13: logo solo raster (PNG/JPG/WebP -> WebP, fail-closed).
+ * Todo SVG se rechaza (script/handlers = XSS) y el logo anterior se conserva.
  */
 class StoreLogoSvgTest extends TestCase
 {
@@ -70,15 +70,14 @@ class StoreLogoSvgTest extends TestCase
         ))->assertSessionHasErrors('store_logo');
     }
 
-    public function test_clean_svg_logo_is_accepted(): void
+    public function test_clean_svg_logo_is_rejected_and_previous_logo_is_preserved(): void
     {
+        Setting::set('store_logo', 'logos/anterior.webp');
+
         $this->postLogo($this->svgFile(
             '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#0053E2"/></linearGradient></defs><rect width="10" height="10" fill="url(#g)"/></svg>'
-        ))->assertSessionHasNoErrors();
+        ))->assertSessionHasErrors('store_logo');
 
-        $logo = Setting::get('store_logo');
-        $this->assertNotEmpty($logo);
-        $this->assertStringEndsWith('.svg', $logo);
-        Storage::disk('public')->assertExists($logo);
+        $this->assertSame('logos/anterior.webp', Setting::get('store_logo'));
     }
 }

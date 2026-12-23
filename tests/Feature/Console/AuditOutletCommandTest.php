@@ -20,8 +20,8 @@ class AuditOutletCommandTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->artisan('outlet:audit')
-            ->expectsOutputToContain('Outlet data audit (read-only)')
-            ->expectsOutputToContain('Outlets: 0')
+            ->expectsOutputToContain('Auditoría de datos de sucursales (solo lectura)')
+            ->expectsOutputToContain('Sucursales: 0')
             ->assertSuccessful();
     }
 
@@ -38,7 +38,7 @@ class AuditOutletCommandTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $this->artisan('outlet:legacy-audit')
-            ->expectsOutputToContain('Legacy outlet audit (read-only; no backfill performed)')
+            ->expectsOutputToContain('Auditoría de sucursales heredadas (solo lectura; no se hizo relleno)')
             ->assertSuccessful();
     }
 
@@ -94,8 +94,8 @@ class AuditOutletCommandTest extends TestCase
         ]);
 
         $this->artisan('outlet:legacy-audit', ['--backfill' => true])
-            ->expectsOutputToContain('Stock mutations backfilled: 1')
-            ->expectsOutputToContain('Stock mutations left ambiguous: 1')
+            ->expectsOutputToContain('Movimientos de existencia completados: 1')
+            ->expectsOutputToContain('Movimientos de existencia ambiguos restantes: 1')
             ->assertSuccessful();
 
         $this->assertSame($warehouse->id, $mapped->fresh()->warehouse_id);

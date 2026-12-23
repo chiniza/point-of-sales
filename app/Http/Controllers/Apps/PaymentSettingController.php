@@ -23,6 +23,7 @@ class PaymentSettingController extends Controller
 
         return Inertia::render(Appearance::page(request()->user(), 'Dashboard/Settings/Payment'), [
             'setting' => $setting->toSettingsArray(),
+            'paymentSettingSources' => $setting->paymentSettingSources(),
             'supportedGateways' => [
                 ['value' => 'cash', 'label' => 'Efectivo'],
                 ['value' => 'card', 'label' => 'Tarjeta'],

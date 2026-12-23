@@ -59,7 +59,13 @@ class DiscountApprovalQuery
     {
 
         \DB::transaction(function () use ($transaction, $status, $notes) {
-            $paymentStatus = $transaction->payment_method === 'pay_later' ? 'unpaid' : 'paid';
+            // Aprobar el descuento no confirma el pago: transferencia sigue
+            // pendiente de confirmación y crédito sigue sin pagar.
+            $paymentStatus = match ($transaction->payment_method) {
+                'pay_later' => 'unpaid',
+                'bank_transfer' => 'pending',
+                default => 'paid',
+            };
 
             $updates = [
                 'discount_approval_status' => $status,

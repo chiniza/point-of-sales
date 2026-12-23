@@ -30,33 +30,12 @@ class QrisCheckoutTest extends TestCase
         }
     }
 
-    public function test_web_checkout_with_qris_stores_qr_string(): void
+    public function test_web_checkout_with_qris_is_rejected_in_mexico_scope(): void
     {
+        // QRIS/Midtrans (Indonesia) fuera de alcance MX: fail-closed, sin venta.
         $cashier = $this->createCashier();
         $this->openShiftFor($cashier);
-        $customer = Customer::create([
-            'name' => 'QRIS Customer',
-            'no_telp' => 62812300,
-            'address' => 'Jl. QRIS No. 1',
-        ]);
         $product = $this->createProduct();
-
-        PaymentSetting::create([
-            'default_gateway' => 'midtrans',
-            'midtrans_enabled' => true,
-            'midtrans_server_key' => 'server-key',
-            'midtrans_client_key' => 'client-key',
-        ]);
-
-        Http::fake([
-            'https://app.sandbox.midtrans.com/*' => Http::response([
-                'order_id' => 'TRX-QRIS',
-                'redirect_url' => 'https://pay.midtrans.test/qris',
-                'token' => 'snap-token',
-                'qr_string' => '00020101021226610014ID.CO.QRIS.WWW',
-            ], 200),
-        ]);
-
         $cart = Cart::create([
             'cashier_id' => $cashier->id,
             'product_id' => $product->id,
@@ -64,10 +43,8 @@ class QrisCheckoutTest extends TestCase
             'price' => $product->sell_price,
         ]);
 
-        $response = $this
-            ->actingAs($cashier)
+        $this->actingAs($cashier)
             ->post(route('transactions.store'), [
-                'customer_id' => $customer->id,
                 'discount' => 0,
                 'grand_total' => $cart->price,
                 'cash' => 0,
@@ -75,16 +52,7 @@ class QrisCheckoutTest extends TestCase
                 'payment_gateway' => 'qris',
             ]);
 
-        $transaction = Transaction::latest('id')->first();
-
-        $response->assertRedirect(route('transactions.print', $transaction->invoice));
-        $this->assertSame('qris', $transaction->payment_method);
-        $this->assertSame(PaymentStatus::Pending, $transaction->payment_status);
-        $this->assertSame('00020101021226610014ID.CO.QRIS.WWW', $transaction->qr_string);
-        $this->assertSame('TRX-QRIS', $transaction->payment_reference);
-
-        Http::assertSent(fn ($request) => str_contains($request->url(), 'midtrans.com')
-            && ($request['enabled_payments'] ?? []) === ['qris', 'gopay', 'shopeepay']);
+        $this->assertSame(0, Transaction::count());
     }
 
     public function test_status_endpoint_returns_payment_status(): void

@@ -65,8 +65,8 @@ describe("OfflineQueuePanel", () => {
             />
         );
 
-        expect(screen.getByText("Antrean Sinkronisasi")).toBeInTheDocument();
-        expect(screen.getByText(/gagal/)).toBeInTheDocument();
+        expect(screen.getByText("Cola de sincronización")).toBeInTheDocument();
+        expect(screen.getByText(/falló/)).toBeInTheDocument();
         expect(screen.getByText("Espresso")).toBeInTheDocument();
         expect(screen.getByText(/Shift kasir belum dibuka/)).toBeInTheDocument();
     });
@@ -85,7 +85,7 @@ describe("OfflineQueuePanel", () => {
             />
         );
 
-        fireEvent.click(screen.getByRole("button", { name: /Coba lagi/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Reintentar/ }));
         expect(onRetry).toHaveBeenCalledWith(10);
     });
 
@@ -105,11 +105,11 @@ describe("OfflineQueuePanel", () => {
             />
         );
 
-        fireEvent.click(screen.getByRole("button", { name: /Ubah qty/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Cambiar cantidad/ }));
 
         const input = screen.getByRole("spinbutton");
         fireEvent.change(input, { target: { value: "5" } });
-        fireEvent.click(screen.getByRole("button", { name: /Terapkan/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Aplicar/ }));
 
         expect(onOverrideQty).toHaveBeenCalledWith(10, 5);
     });
@@ -128,7 +128,7 @@ describe("OfflineQueuePanel", () => {
             />
         );
 
-        fireEvent.click(screen.getByRole("button", { name: /Buang/ }));
+        fireEvent.click(screen.getByRole("button", { name: /Descartar/ }));
         expect(onDiscard).toHaveBeenCalledWith(10);
     });
 });

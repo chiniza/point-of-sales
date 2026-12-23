@@ -11,7 +11,7 @@
         <testsuite name="Feature">
             <directory>tests/Feature</directory>
             <!-- Restaurant retirado: rutas dine/kitchen no existen; suite dormida fuera de regresión hasta borrarla/reactivarla con rutas. -->
-            <exclude>tests/Feature/DineIn</exclude><exclude>tests/Feature/Fnb</exclude><exclude>tests/Feature/Kitchen</exclude><exclude>tests/Feature/Api/V1DineInApiTest.php</exclude>
+            <exclude>tests/Feature/DineIn</exclude><exclude>tests/Feature/Fnb</exclude><exclude>tests/Feature/Kitchen</exclude><exclude>tests/Feature/Api/V1DineInApiTest.php</exclude><exclude>tests/Feature/Api/PosModifierTest.php</exclude>
         </testsuite>
     </testsuites>
     <source>

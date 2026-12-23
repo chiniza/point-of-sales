@@ -19,7 +19,7 @@ describe('UI foundation', () => {
         render(<SearchInput value="budi" onChange={onChange} label="Cari pelanggan" />);
 
         expect(screen.getByRole('searchbox', { name: 'Cari pelanggan' })).toHaveValue('budi');
-        fireEvent.click(screen.getByRole('button', { name: 'Bersihkan pencarian' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Limpiar búsqueda' }));
         expect(onChange).toHaveBeenCalledWith({ target: { value: '' } });
     });
 
@@ -57,7 +57,7 @@ describe('UI foundation', () => {
         );
 
         fireEvent.change(screen.getByLabelText('Alasan'), { target: { value: 'Salah input' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Simpan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Guardar' }));
         expect(onSubmit).toHaveBeenCalledWith('Salah input');
     });
 
@@ -70,7 +70,7 @@ describe('UI foundation', () => {
 
         render(<Combobox label="Pelanggan" options={options} onChange={onChange} />);
 
-        fireEvent.click(screen.getByRole('button', { name: 'Buka pilihan' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Abrir opciones' }));
         fireEvent.mouseDown(screen.getByRole('option', { name: 'Budi' }));
         expect(onChange).toHaveBeenCalledWith(options[0]);
     });
@@ -110,8 +110,8 @@ describe('UI foundation', () => {
             />,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Tambah' }));
-        fireEvent.click(screen.getByRole('button', { name: 'Hapus Item 1' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Agregar' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Quitar Item 1' }));
         expect(onAdd).toHaveBeenCalledOnce();
         expect(onRemove).toHaveBeenCalledWith(0);
     });

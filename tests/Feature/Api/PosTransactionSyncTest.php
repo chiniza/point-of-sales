@@ -566,6 +566,7 @@ class PosTransactionSyncTest extends TestCase
             'name' => 'Member Sync 5',
             'no_telp' => '628123456783',
             'address' => 'Jl. Sync 5',
+            'credit_limit' => 1000000,
         ]);
 
         $this->postJson('/api/v1/pos/transactions/sync', [

@@ -3,9 +3,6 @@
 namespace Tests\Feature\Http\Middleware;
 
 use App\Models\Category;
-use App\Models\DineArea;
-use App\Models\DineOrder;
-use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Product;
 use App\Models\Transaction;
@@ -27,7 +24,6 @@ class SharedPropsTest extends TestCase
 
         foreach ([
             'discounts-approve',
-            'dine-orders-access',
         ] as $permission) {
             Permission::firstOrCreate(['name' => $permission, 'guard_name' => 'web']);
         }
@@ -93,7 +89,6 @@ class SharedPropsTest extends TestCase
             'storeProfile',
             'printerSettings',
             'pendingApprovalCount',
-            'pendingDineOrdersCount',
             'appVersion',
             'security',
         ] as $key) {
@@ -135,7 +130,7 @@ class SharedPropsTest extends TestCase
         $this->assertNull($props['receivableAgingSummary']);
         $this->assertNull($props['activeCashierShift']);
         $this->assertSame(0, $props['pendingApprovalCount']);
-        $this->assertSame(0, $props['pendingDineOrdersCount']);
+        $this->assertArrayNotHasKey('pendingDineOrdersCount', $props);
         $this->assertSame('80mm', $props['printerSettings']['paperSize']);
         $this->assertArrayHasKey('name', $props['storeProfile']);
     }
@@ -202,14 +197,8 @@ class SharedPropsTest extends TestCase
             ]);
         }
 
-        $areaA = DineArea::create(['outlet_id' => $outletA->id, 'name' => 'Area A']);
-        $areaB = DineArea::create(['outlet_id' => $outletB->id, 'name' => 'Area B']);
-        $tableA = DiningTable::create(['dine_area_id' => $areaA->id, 'name' => 'T-A1']);
-        $tableB = DiningTable::create(['dine_area_id' => $areaB->id, 'name' => 'T-B1']);
-        DineOrder::create(['dine_table_id' => $tableA->id, 'status' => 'submitted']);
-        DineOrder::create(['dine_table_id' => $tableB->id, 'status' => 'submitted']);
 
-        $user = $this->makeUserForOutlet($outletA, ['discounts-approve', 'dine-orders-access']);
+        $user = $this->makeUserForOutlet($outletA, ['discounts-approve']);
 
         $response = $this->actingAs($user)->get('/dashboard/access');
         $response->assertOk();
@@ -217,7 +206,7 @@ class SharedPropsTest extends TestCase
         $props = $this->sharedProps($response);
 
         $this->assertSame(1, $props['pendingApprovalCount']);
-        $this->assertSame(1, $props['pendingDineOrdersCount']);
+        $this->assertArrayNotHasKey('pendingDineOrdersCount', $props);
     }
 
     public function test_shared_props_query_count_stays_within_budget(): void

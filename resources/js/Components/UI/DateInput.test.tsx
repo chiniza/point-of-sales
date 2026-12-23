@@ -35,7 +35,7 @@ describe('date and radio controls', () => {
     it('shows the date and time for a datetime value', () => {
         render(<DateTimeInput aria-label="Waktu" value="2026-11-29T14:30" />);
 
-        expect(screen.getByLabelText('Waktu')).toHaveTextContent('29 Nov 2026');
+        expect(screen.getByLabelText('Waktu')).toHaveTextContent('29 nov 2026');
         expect(screen.getByLabelText('Waktu')).toHaveTextContent('14:30');
     });
 

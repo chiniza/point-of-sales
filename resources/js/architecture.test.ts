@@ -128,10 +128,14 @@ describe('frontend architecture', () => {
                     ? flatten(child, path)
                     : [path];
             });
-        const id = JSON.parse(readFileSync(join(sourceRoot, 'i18n/locales/id.json'), 'utf8'));
+        // Alcance es-MX: solo es/en (id retirado, no se carga en i18n/index.ts).
+        const es = JSON.parse(readFileSync(join(sourceRoot, 'i18n/locales/es.json'), 'utf8'));
         const en = JSON.parse(readFileSync(join(sourceRoot, 'i18n/locales/en.json'), 'utf8'));
+        const landingEs = JSON.parse(readFileSync(join(sourceRoot, 'i18n/locales/landing-es.json'), 'utf8'));
+        const landingEn = JSON.parse(readFileSync(join(sourceRoot, 'i18n/locales/landing-en.json'), 'utf8'));
 
-        expect(flatten(id).sort()).toEqual(flatten(en).sort());
+        expect(flatten(es).sort()).toEqual(flatten(en).sort());
+        expect(flatten(landingEs).sort()).toEqual(flatten(landingEn).sort());
     });
 
     it('uses shared formatters instead of direct locale formatting', () => {
@@ -151,7 +155,7 @@ describe('frontend architecture', () => {
 
     it('does not leave Indonesian UI text in source literals', () => {
         const indonesian =
-            /\b(belum|tidak|sudah|gagal|berhasil|simpan|hapus|tambah|ubah|cari|pilih|kembali|batal|tutup|buka|pelanggan|produk|supplier|retur|hutang|piutang|laporan|pengaturan|satuan|rekening|diskon|voucher|pesanan|meja|dapur|kasir|penjualan|pembayaran|catatan|tanggal|jumlah|harga|stok|gudang|kategori|wajib|opsional|jatuh tempo|sisa|transaksi|difinalisasi|nota)\b/i;
+            /\b(belum|tidak|sudah|gagal|berhasil|simpan|hapus|tambah|ubah|cari|pilih|kembali|batal|tutup|buka|pelanggan|produk|supplier|retur|hutang|piutang|laporan|pengaturan|satuan|rekening|diskon|voucher|pesanan|meja|dapur|kasir|penjualan|pembayaran|catatan|tanggal|jumlah|harga|stok|gudang|kategori|wajib|opsional|jatuh tempo|sisa|transaksi|difinalisasi)\b/i;
         const cssLike =
             /className|bg-|text-|border-|rounded|flex|grid|px-|py-|\bw-|\bh-|shadow|gap-|space-|font-|transition|hover:|dark:|sm:|md:|lg:/;
         const violations: string[] = [];

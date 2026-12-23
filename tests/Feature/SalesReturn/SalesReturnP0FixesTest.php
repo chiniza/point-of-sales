@@ -294,7 +294,7 @@ class SalesReturnP0FixesTest extends TestCase
         $this->assertDatabaseHas('product_warehouse', ['product_id' => $componentB->id, 'warehouse_id' => $this->warehouse->id, 'stock' => 10]);
     }
 
-    public function test_batch_return_restocks_original_allocations_in_order(): void
+    public function test_batch_return_restocks_allocations_in_order_to_quarantine(): void
     {
         $product = $this->product(sellPrice: 100, stock: 0);
         [$transaction, $detail] = $this->sale([[$product, 3, 300]]);
@@ -314,15 +314,17 @@ class SalesReturnP0FixesTest extends TestCase
             'transaction_detail_id' => $detail->id, 'qty_return' => 2, 'return_reason' => 'x', 'restock_to_inventory' => true,
         ]]);
         $this->complete(SalesReturn::first())->assertSessionDoesntHaveErrors();
-        $this->assertSame(2, $batch1->fresh()->stock);
+        // La devolución entra a cuarentena (lote nuevo), no al lote original vendible.
+        $this->assertSame(0, $batch1->fresh()->stock);
         $this->assertSame(0, $batch2->fresh()->stock);
+        $this->assertSame(2, (int) ProductBatch::where('batch_number', 'like', 'L1-CUARENTENA-%')->where('status', 'quarantine')->sum('stock'));
 
         $this->storeReturn($transaction, [[
             'transaction_detail_id' => $detail->id, 'qty_return' => 1, 'return_reason' => 'x', 'restock_to_inventory' => true,
         ]]);
         $this->complete(SalesReturn::latest('id')->first())->assertSessionDoesntHaveErrors();
-        $this->assertSame(2, $batch1->fresh()->stock);
-        $this->assertSame(1, $batch2->fresh()->stock);
+        $this->assertSame(2, (int) ProductBatch::where('batch_number', 'like', 'L1-CUARENTENA-%')->where('status', 'quarantine')->sum('stock'));
+        $this->assertSame(1, (int) ProductBatch::where('batch_number', 'like', 'L2-CUARENTENA-%')->where('status', 'quarantine')->sum('stock'));
     }
 
     private function product(int $sellPrice, int $stock, bool $composite = false): Product

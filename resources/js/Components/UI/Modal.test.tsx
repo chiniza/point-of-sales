@@ -15,7 +15,7 @@ describe('Modal', () => {
 
         expect(screen.getByRole('dialog')).toBeInTheDocument();
         expect(screen.getByText('Tambah Pelanggan')).toBeInTheDocument();
-        fireEvent.click(screen.getByRole('button', { name: 'Tutup' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }));
         expect(onClose).toHaveBeenCalledOnce();
     });
 
@@ -42,7 +42,7 @@ describe('Modal', () => {
             />,
         );
 
-        fireEvent.click(screen.getByRole('button', { name: 'Hapus' }));
+        fireEvent.click(screen.getByRole('button', { name: 'Eliminar' }));
         expect(onConfirm).toHaveBeenCalledOnce();
     });
 });

@@ -75,7 +75,7 @@ class AuthorizationConsistencyTest extends TestCase
         $response
             ->assertForbidden()
             ->assertJson([
-                'message' => 'Anda tidak memiliki izin untuk mengakses halaman tersebut.',
+                'message' => 'No tienes permiso para esta acción. No se hizo ningún cambio.',
             ]);
     }
 

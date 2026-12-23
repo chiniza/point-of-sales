@@ -259,7 +259,7 @@ class CompleteSalesReturnAction
 
         if ($allocations->isEmpty()) {
             if ($detail->product_batch_id) {
-                $b=ProductBatch::query()->whereKey($detail->product_batch_id)->lockForUpdate()->first(); if($b) ProductBatch::create(['product_id'=>$b->product_id,'warehouse_id'=>$b->warehouse_id,'batch_number'=>$b->batch_number,'expired_at'=>$b->expired_at,'received_at'=>now()->toDateString(),'stock'=>$baseQty,'status'=>'quarantine','unit_cost_cents'=>$b->unit_cost_cents??0]);
+                $b=ProductBatch::query()->whereKey($detail->product_batch_id)->lockForUpdate()->first(); if($b) $this->quarantineBatch($b, $baseQty, $salesReturn);
             }
 
             return;
@@ -293,8 +293,24 @@ class CompleteSalesReturnAction
             $skip = 0;
             $remaining -= $take;
 
-            $b=ProductBatch::query()->whereKey($allocation->product_batch_id)->lockForUpdate()->first(); if($b) ProductBatch::create(['product_id'=>$b->product_id,'warehouse_id'=>$b->warehouse_id,'batch_number'=>$b->batch_number,'expired_at'=>$b->expired_at,'received_at'=>now()->toDateString(),'stock'=>$take,'status'=>'quarantine','unit_cost_cents'=>$b->unit_cost_cents??0]);
+            $b=ProductBatch::query()->whereKey($allocation->product_batch_id)->lockForUpdate()->first(); if($b) $this->quarantineBatch($b, $take, $salesReturn);
         }
+    }
+
+    private function quarantineBatch(ProductBatch $origin, int $qty, SalesReturn $salesReturn): void
+    {
+        // batch_number es único por producto/almacén: la cuarentena lleva
+        // sufijo propio por devolución para no chocar con el lote original.
+        ProductBatch::create([
+            'product_id' => $origin->product_id,
+            'warehouse_id' => $origin->warehouse_id,
+            'batch_number' => $origin->batch_number.'-CUARENTENA-'.$salesReturn->id,
+            'expired_at' => $origin->expired_at,
+            'received_at' => now()->toDateString(),
+            'stock' => $qty,
+            'status' => 'quarantine',
+            'unit_cost_cents' => $origin->unit_cost_cents ?? 0,
+        ]);
     }
 
     /**

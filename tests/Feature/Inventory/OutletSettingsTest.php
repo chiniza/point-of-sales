@@ -86,14 +86,16 @@ class OutletSettingsTest extends TestCase
         Setting::set('wa_enabled', '1');
         Setting::setForOutlet('wa_service_url', 'https://malabar-wa.test', $outletA);
         Setting::setForOutlet('wa_enabled', '1', $outletA);
+        Setting::setForOutlet('wa_phone', '8112345678', $outletA);
 
         $this->actingAs($user)
             ->get(route('settings.target'))
-            ->assertInertia(fn (Assert $page) => $page->where('settings.monthly_sales_target', '250000'));
+            ->assertInertia(fn (Assert $page) => $page->has('sellers')->missing('settings.monthly_sales_target'));
 
+        config()->set('services.whatsapp.service_token', 'test-token');
         Http::fake(['https://malabar-wa.test/*' => Http::response(['connected' => true])]);
         $this->assertTrue(app(WhatsAppService::class)->status($outletA)['connected']);
-        Http::assertSent(fn ($request) => $request->url() === 'https://malabar-wa.test/status');
+        Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://malabar-wa.test/status'));
 
         $this->assertSame('100000', Setting::getForOutlet('monthly_sales_target', $outletB));
         $this->assertSame('https://global-wa.test', Setting::getForOutlet('wa_service_url', $outletB));

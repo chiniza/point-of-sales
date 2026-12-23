@@ -222,20 +222,20 @@ class CourierAndJournalTest extends TestCase
         $export = new JournalExport(Request::create('/export/journal'), null, true);
         $rows = $export->collection()->all();
 
-        // Sales rows: debit Kas + credit Penjualan (tax 0 → no PPN row).
-        $saleRows = array_values(array_filter($rows, fn ($row) => $row['jenis'] === 'Penjualan'));
+        // Sales rows: debit Caja + credit Ventas (tax 0 → no IVA row).
+        $saleRows = array_values(array_filter($rows, fn ($row) => $row['jenis'] === 'Ventas'));
         $this->assertCount(2, $saleRows, 'A cash sale with no tax produces exactly two legs.');
-        $this->assertSame('Kas', explode(' — ', $saleRows[0]['deskripsi'])[0]);
+        $this->assertSame('Caja', explode(' — ', $saleRows[0]['deskripsi'])[0]);
         $this->assertSame(10000, $saleRows[0]['debit']);
-        $this->assertSame('Penjualan', $saleRows[1]['deskripsi'] ? 'Penjualan' : '');
+        $this->assertSame('Ventas', explode(' — ', $saleRows[1]['deskripsi'])[0]);
         $this->assertSame(10000, $saleRows[1]['kredit']);
 
-        // Purchase rows: debit Persediaan + credit Utang Dagang + credit Kas.
-        $purchaseRows = array_values(array_filter($rows, fn ($row) => $row['jenis'] === 'Pembelian'));
+        // Purchase rows: debit Inventario + credit CxP comerciales + credit Caja.
+        $purchaseRows = array_values(array_filter($rows, fn ($row) => $row['jenis'] === 'Compras'));
         $this->assertCount(3, $purchaseRows);
-        $this->assertSame(50000, $purchaseRows[0]['debit']); // Persediaan
-        $this->assertSame(30000, $purchaseRows[1]['kredit']); // Utang Dagang (unpaid)
-        $this->assertSame(20000, $purchaseRows[2]['kredit']); // Kas (paid)
+        $this->assertSame(50000, $purchaseRows[0]['debit']); // Inventario
+        $this->assertSame(30000, $purchaseRows[1]['kredit']); // CxP (unpaid)
+        $this->assertSame(20000, $purchaseRows[2]['kredit']); // Caja (paid)
     }
 
     public function test_journal_export_endpoint_downloads(): void

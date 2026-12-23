@@ -248,7 +248,7 @@ class StockInvariantTest extends TestCase
             ->assertRedirect();
 
         $this->artisan('inventory:reconcile')
-            ->expectsOutputToContain('Inventory is consistent')
+            ->expectsOutputToContain('El inventario es consistente')
             ->assertSuccessful();
     }
 
@@ -259,7 +259,7 @@ class StockInvariantTest extends TestCase
         $snapshot = ProductWarehouse::query()->pluck('stock', 'id')->all();
 
         $this->artisan('inventory:audit-multiuint')
-            ->expectsOutputToContain('No multi-unit drift candidates found')
+            ->expectsOutputToContain('No se encontraron candidatos de desviación multiunidad.')
             ->assertSuccessful();
 
         $this->assertSame($snapshot, ProductWarehouse::query()->pluck('stock', 'id')->all());
@@ -315,7 +315,7 @@ class StockInvariantTest extends TestCase
         ]);
 
         $this->artisan('inventory:audit-multiuint')
-            ->expectsOutputToContain('Sales returns restocked with a conversion factor > 1: 1')
+            ->expectsOutputToContain('Devoluciones de venta repuestas con factor de conversión > 1: 1')
             ->expectsOutputToContain($salesReturn->code)
             ->assertSuccessful();
     }

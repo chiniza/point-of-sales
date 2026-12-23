@@ -99,6 +99,14 @@ class OrderTypeNoteTest extends TestCase
                 'cash' => 100000,
                 'payment_method' => 'cash',
                 'order_type' => 'delivery',
+                'delivery_type' => 'local',
+                'recipient_name' => 'Cliente Entrega',
+                'recipient_phone' => '8112345678',
+                'delivery_street' => 'Calle 123',
+                'delivery_colonia' => 'Centro',
+                'delivery_municipio' => 'Monterrey',
+                'delivery_estado' => 'Nuevo León',
+                'delivery_cp' => '64000',
                 'note' => 'Antar jam 5 sore',
             ])
             ->assertCreated();

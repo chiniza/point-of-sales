@@ -8,11 +8,6 @@ use App\Models\Category;
 use App\Models\Customer;
 use App\Models\CustomerCampaign;
 use App\Models\CustomerVoucher;
-use App\Models\DineArea;
-use App\Models\DineBill;
-use App\Models\DineOrder;
-use App\Models\DineSession;
-use App\Models\DiningTable;
 use App\Models\Outlet;
 use App\Models\Payable;
 use App\Models\PriceList;
@@ -32,6 +27,8 @@ use Illuminate\Support\Str;
 use Laravel\Sanctum\Sanctum;
 use Tests\TestCase;
 
+// Dine-in retirado (FEATURE_RESTAURANT=false, rutas dine-* eliminadas):
+// los casos dine de este archivo se quitaron; suite dine muerta excluida en phpunit.xml.
 class ValidationOrderTest extends TestCase
 {
     use RefreshDatabase;
@@ -72,9 +69,6 @@ class ValidationOrderTest extends TestCase
             'receivables-pay',
             'price-lists-update',
             'pricing-rules-update',
-            'dine-tables-access',
-            'dine-tables-update',
-            'dine-bills-process',
             'customer-vouchers-update',
             'crm-campaigns-update',
             'warehouses-update',
@@ -387,126 +381,6 @@ class ValidationOrderTest extends TestCase
         $this->putJson(route('api.pricing-rules.update', $allowed), $payload)->assertOk();
     }
 
-    public function test_web_dine_area_and_table_check_access_before_validation(): void
-    {
-        $allowedArea = $this->makeDineArea($this->allowedOutlet);
-        $blockedArea = $this->makeDineArea($this->blockedOutlet);
-        $allowedTable = $this->makeDineTable($allowedArea);
-        $blockedTable = $this->makeDineTable($blockedArea);
-        $areaPayload = ['name' => 'Updated Area', 'sort_order' => 0, 'is_active' => true];
-        $tablePayload = [
-            'dine_area_id' => $allowedArea->id,
-            'name' => 'Updated Table',
-            'capacity' => 4,
-            'pos_x' => 1,
-            'pos_y' => 1,
-            'shape' => 'circle',
-            'sort_order' => 0,
-            'is_active' => true,
-        ];
-
-        $this->actingAs($this->allowedUser)->put(route('dine-areas.update', $blockedArea), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->put(route('dine-areas.update', $blockedArea), $areaPayload)->assertNotFound();
-        $this->actingAs($this->allowedUser)->put(route('dine-areas.update', $allowedArea), [])
-            ->assertSessionHasErrors('name');
-        $this->actingAs($this->allowedUser)->put(route('dine-areas.update', $allowedArea), $areaPayload)->assertRedirect();
-
-        $this->actingAs($this->allowedUser)->patch(route('dine-tables.update', $blockedTable), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->patch(route('dine-tables.update', $blockedTable), $tablePayload)->assertNotFound();
-        $this->actingAs($this->allowedUser)->patch(route('dine-tables.update', $allowedTable), [])
-            ->assertSessionHasErrors(['name']);
-        $this->actingAs($this->allowedUser)->patch(route('dine-tables.update', $allowedTable), $tablePayload)->assertRedirect();
-    }
-
-    public function test_api_dine_area_and_table_check_access_before_validation(): void
-    {
-        $allowedArea = $this->makeDineArea($this->allowedOutlet);
-        $blockedArea = $this->makeDineArea($this->blockedOutlet);
-        $allowedTable = $this->makeDineTable($allowedArea);
-        $blockedTable = $this->makeDineTable($blockedArea);
-        $areaPayload = ['name' => 'Updated Area', 'sort_order' => 0, 'is_active' => true];
-        $tablePayload = [
-            'dine_area_id' => $allowedArea->id,
-            'name' => 'Updated Table',
-            'capacity' => 4,
-            'pos_x' => 1,
-            'pos_y' => 1,
-            'shape' => 'circle',
-            'sort_order' => 0,
-            'is_active' => true,
-        ];
-
-        $this->apiAs($this->allowedUser, ['dine-tables-update']);
-
-        $this->patchJson(route('api.dine-areas.update', $blockedArea), [])->assertNotFound();
-        $this->patchJson(route('api.dine-areas.update', $blockedArea), $areaPayload)->assertNotFound();
-        $this->patchJson(route('api.dine-areas.update', $allowedArea), [])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors('name');
-        $this->patchJson(route('api.dine-areas.update', $allowedArea), $areaPayload)->assertOk();
-
-        $this->patchJson(route('api.dine-tables.update', $blockedTable), [])->assertNotFound();
-        $this->patchJson(route('api.dine-tables.update', $blockedTable), $tablePayload)->assertNotFound();
-        $this->patchJson(route('api.dine-tables.update', $allowedTable), [])
-            ->assertStatus(422)
-            ->assertJsonValidationErrors(['name']);
-        $this->patchJson(route('api.dine-tables.update', $allowedTable), $tablePayload)->assertOk();
-    }
-
-    public function test_web_dine_bills_check_access_before_validation(): void
-    {
-        $allowed = $this->makeDineBill($this->allowedOutlet, true);
-        $blocked = $this->makeDineBill($this->blockedOutlet, true);
-        $validItemIds = ['item_ids' => [$allowed['item']->id]];
-        $validReason = ['reason' => 'Salah input'];
-        $validSettle = ['cash' => 20000];
-
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.split', $blocked['bill']), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.split', $blocked['bill']), $validItemIds)->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.split', $allowed['bill']), [])
-            ->assertSessionHasErrors('item_ids');
-
-        $this->actingAs($this->allowedUser)->delete(route('dine-bills.void-item', [$blocked['bill'], $blocked['item']]), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->delete(route('dine-bills.void-item', [$blocked['bill'], $blocked['item']]), $validReason)->assertNotFound();
-        $this->actingAs($this->allowedUser)->delete(route('dine-bills.void-item', [$allowed['bill'], $allowed['item']]), [])
-            ->assertSessionHasErrors('reason');
-
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.settle', $blocked['bill']), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.settle', $blocked['bill']), $validSettle)->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.settle', $allowed['bill']), ['discount' => -1])
-            ->assertSessionHasErrors('discount');
-        $this->actingAs($this->allowedUser)->post(route('dine-bills.settle', $allowed['bill']), $validSettle)->assertRedirect();
-    }
-
-    public function test_web_dine_sessions_check_access_before_validation(): void
-    {
-        $allowedArea = $this->makeDineArea($this->allowedOutlet);
-        $blockedArea = $this->makeDineArea($this->blockedOutlet);
-        $allowedTable = $this->makeDineTable($allowedArea);
-        $blockedTable = $this->makeDineTable($blockedArea);
-        $allowedSession = $this->makeDineSession($allowedTable, $this->allowedUser);
-        $blockedSession = $this->makeDineSession($blockedTable, $this->blockedUser);
-        $targetTable = $this->makeDineTable($allowedArea);
-        $targetSession = $this->makeDineSession($targetTable, $this->allowedUser);
-
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.store', $blockedTable), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.store', $blockedTable), ['guest_count' => 2])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.store', $allowedTable), ['guest_count' => 0])
-            ->assertSessionHasErrors('guest_count');
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.store', $allowedTable), ['guest_count' => 2])->assertRedirect();
-
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.move', $blockedSession), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.move', $blockedSession), ['dine_table_id' => $targetTable->id])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.move', $allowedSession), [])
-            ->assertSessionHasErrors('dine_table_id');
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.move', $allowedSession), ['dine_table_id' => $targetTable->id])->assertRedirect();
-
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.merge', $blockedSession), [])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.merge', $blockedSession), ['target_session_id' => $targetSession->id])->assertNotFound();
-        $this->actingAs($this->allowedUser)->post(route('dine-sessions.merge', $allowedSession), [])
-            ->assertSessionHasErrors('target_session_id');
-    }
-
     public function test_web_voucher_and_campaign_check_access_before_validation(): void
     {
         $allowedVoucher = $this->makeVoucher($this->allowedOutlet);
@@ -790,75 +664,6 @@ class ValidationOrderTest extends TestCase
             'stock' => 0,
             'tax_rate' => 0,
         ]);
-    }
-
-    private function makeDineArea(Outlet $outlet): DineArea
-    {
-        return DineArea::create([
-            'name' => 'Area '.Str::upper(Str::random(5)),
-            'outlet_id' => $outlet->id,
-            'is_active' => true,
-        ]);
-    }
-
-    private function makeDineTable(DineArea $area): DiningTable
-    {
-        return DiningTable::create([
-            'dine_area_id' => $area->id,
-            'name' => 'Table '.Str::upper(Str::random(5)),
-            'capacity' => 4,
-            'is_active' => true,
-            'sort_order' => 0,
-            'token' => (string) Str::uuid(),
-        ]);
-    }
-
-    private function makeDineSession(DiningTable $table, User $user): DineSession
-    {
-        return DineSession::create([
-            'dine_table_id' => $table->id,
-            'status' => DineSession::STATUS_OPEN,
-            'opened_by' => $user->id,
-            'opened_at' => now(),
-        ]);
-    }
-
-    private function makeDineBill(Outlet $outlet, bool $withItem): array
-    {
-        $area = $this->makeDineArea($outlet);
-        $table = $this->makeDineTable($area);
-        $session = $this->makeDineSession($table, $this->allowedUser);
-        $bill = DineBill::create([
-            'dine_session_id' => $session->id,
-            'sequence' => 1,
-            'status' => DineBill::STATUS_OPEN,
-        ]);
-
-        $item = null;
-
-        if ($withItem) {
-            $product = $this->makeProduct();
-            $order = DineOrder::create([
-                'dine_table_id' => $table->id,
-                'dine_session_id' => $session->id,
-                'access_token' => (string) Str::uuid(),
-                'status' => DineOrder::STATUS_ACCEPTED,
-                'source' => DineOrder::SOURCE_STAFF,
-                'subtotal' => 10000,
-            ]);
-
-            $item = $order->items()->create([
-                'dine_bill_id' => $bill->id,
-                'product_id' => $product->id,
-                'qty' => 1,
-                'price' => 10000,
-                'unit_cost' => 5000,
-                'tax_type' => 'exclusive',
-                'tax_rate' => 0,
-            ]);
-        }
-
-        return ['bill' => $bill, 'item' => $item];
     }
 
     private function makeVoucher(Outlet $outlet): CustomerVoucher

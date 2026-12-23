@@ -207,10 +207,6 @@ class AppearancePreferenceTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/PricingRules/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('modifiers.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/Modifiers/Index'));
 
         $this->actingAs($admin)
             ->get(route('dashboard.access'))
@@ -287,30 +283,10 @@ class AppearancePreferenceTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/CustomerVouchers/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('dine-areas.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/DineIn/Areas/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('dine-tables.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/DineIn/Tables/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('dine-orders.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/DineIn/Orders/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('kitchen.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/Kitchen/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('kitchen.stations.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Themes/Modern/Pages/Dashboard/Kitchen/Stations/Index'));
 
         $this->actingAs($admin)
             ->get(route('users.index'))
@@ -468,10 +444,6 @@ class AppearancePreferenceTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Dashboard/PricingRules/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('modifiers.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Dashboard/Modifiers/Index'));
 
         $this->actingAs($admin)
             ->get(route('dashboard.access'))
@@ -548,30 +520,10 @@ class AppearancePreferenceTest extends TestCase
             ->assertOk()
             ->assertInertia(fn ($page) => $page->component('Dashboard/CustomerVouchers/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('dine-areas.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Dashboard/DineIn/Areas/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('dine-tables.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Dashboard/DineIn/Tables/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('dine-orders.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Dashboard/DineIn/Orders/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('kitchen.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Dashboard/Kitchen/Index'));
 
-        $this->actingAs($admin)
-            ->get(route('kitchen.stations.index'))
-            ->assertOk()
-            ->assertInertia(fn ($page) => $page->component('Dashboard/Kitchen/Stations/Index'));
 
         $this->actingAs($admin)
             ->get(route('users.index'))

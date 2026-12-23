@@ -120,7 +120,7 @@ class QuotationController extends Controller
         $validated = $request->validate([
             'status' => ['required', Rule::in(['borrador', 'enviada', 'aceptada'])],
         ]);
-        $this->quotations->updateStatus($quotation, $validated['status']);
+        $quotation = $this->quotations->updateStatus($quotation, $validated['status']);
 
         return $this->ok(new QuotationResource($this->load($quotation)), 'Estado de la cotización actualizado');
     }

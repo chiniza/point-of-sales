@@ -147,7 +147,8 @@
       "supplierColon": "Supplier:",
       "createdBy": "Created by",
       "createdByWithName": "Created by {{name}}",
-      "receivedByColon": "Received by:"
+      "receivedByColon": "Received by:",
+      "system": "System"
     },
     "messages": {
       "confirmDelete": "Are you sure you want to delete this data?",
@@ -159,7 +160,11 @@
       "loadFailed": "Failed to load data",
       "requiredField": "This field is required",
       "invalidFormat": "Invalid format",
-      "saveFailed": "Failed to save"
+      "saveFailed": "Failed to save",
+      "processing": "Processing...",
+      "serverError": "A server error occurred",
+      "unhandledRejection": "Unhandled rejection",
+      "unknownError": "Unknown error"
     },
     "pagination": {
       "showing": "Showing",
@@ -202,7 +207,8 @@
       "notesFor": "Notes for {{name}}",
       "physicalStockFor": "Physical stock for {{name}}",
       "saveName": "Save {{name}}",
-      "openQr": "Open QR {{name}}"
+      "openQr": "Open QR {{name}}",
+      "qtyFor": "Quantity of {{name}}"
     },
     "placeholders": {
       "select": "Select...",
@@ -334,7 +340,10 @@
       "modeSingleHint": "For home-based micro businesses — no need to add branches or warehouses",
       "modeMulti": "Multiple branches",
       "modeMultiHint": "Several branches with their own warehouses — optional, add or remove anytime",
-      "singleHint": "You're using a single branch. The store name becomes your outlet, and one main warehouse is created for it automatically — no separate central outlet or warehouse. You can switch to multi-branch in Settings after setup."
+      "singleHint": "You're using a single branch. The store name becomes your outlet, and one main warehouse is created for it automatically — no separate central outlet or warehouse. You can switch to multi-branch in Settings after setup.",
+      "warehouseCode": "Warehouse code",
+      "warehouseCodePlaceholder": "e.g. WH-CENTER",
+      "warehouseName": "Warehouse name"
     },
     "account": {
       "name": "Full Name",
@@ -392,7 +401,8 @@
       "feature3": "Full support",
       "description": "Register your business now",
       "namePlaceholder": "Your name",
-      "confirmPlaceholder": "Repeat password"
+      "confirmPlaceholder": "Repeat password",
+      "passwordHint": "At least 8 characters"
     },
     "forgotPassword": {
       "title": "Forgot Password",
@@ -507,7 +517,10 @@
       "outletsWarehouses": "Branches & Warehouses",
       "webhooks": "Webhooks",
       "documentSeries": "Document series",
-      "cashRegisters": "Cash registers"
+      "cashRegisters": "Cash registers",
+      "commissionsReport": "Seller commissions",
+      "quotations": "Quotations",
+      "rentals": "Equipment rentals"
     },
     "menu": {
       "overview": "Overview",
@@ -612,7 +625,16 @@
     "stockSafe": "All stock levels are safe",
     "chartRevenue": "Revenue",
     "shiftTransactions_one": "{{count}} transaction",
-    "shiftTransactions_other": "{{count}} transactions"
+    "shiftTransactions_other": "{{count}} transactions",
+    "colonias": "Neighborhoods",
+    "deliveryDestinations": "Shipping destinations",
+    "deliveryDestinationsHint": "States, municipalities and neighborhoods shipped to most",
+    "estados": "States",
+    "municipios": "Municipalities",
+    "noTarget": "No target configured",
+    "sellerTargets": "Progress by seller",
+    "shipments": "shipments",
+    "targetSalesHint": "Sales with tax, without shipping"
   },
   "products": {
     "title": "Products",
@@ -730,7 +752,47 @@
     "noComponentsHint": "No components yet. Stock and sell price are calculated automatically from components.",
     "stockChangeHint": "Stock changes happen through transactions or stock opname.",
     "estimatedSellPriceFromComponents": "Estimated sell price from components:",
-    "selectedCount": "Print Selected ({{count}})"
+    "selectedCount": "Print Selected ({{count}})",
+    "imageHint": "JPG, PNG or WebP, up to 10 MB. Converted to WebP automatically.",
+    "priceListPrice": "{{name}} price",
+    "priceListsHint": "The Retail price is the main selling price. Leave other lists empty to charge Retail.",
+    "priceListsTitle": "Prices by list",
+    "reorderPointHint": "Used for the reorder point: when stock hits the minimum, the system automatically creates a draft purchase order (daily reorder:generate).",
+    "satClaveProdServ": "SAT product/service code",
+    "satClaveUnidad": "SAT unit code",
+    "satGenericWarning": "01010101 is the generic code \"Not in the catalog\": set the product’s real SAT code before invoicing.",
+    "satHint": "SAT catalog codes to invoice this product. Without a real code it cannot be stamped with a PAC.",
+    "satObjetoImp": "Tax object",
+    "satObjetoImpOptions": {
+      "01": "Not subject to tax",
+      "02": "Subject to tax",
+      "03": "Subject to tax, no breakdown required",
+      "04": "Subject to tax, tax not charged"
+    },
+    "satTitle": "CFDI invoicing (SAT)",
+    "satUnits": {
+      "ACT": "Activity",
+      "CMT": "Centimeter",
+      "DAY": "Day",
+      "DZN": "Dozen",
+      "E48": "Service unit",
+      "GRM": "Gram",
+      "H87": "Piece",
+      "HUR": "Hour",
+      "KGM": "Kilogram",
+      "KT": "Kit",
+      "LTR": "Liter",
+      "MLT": "Milliliter",
+      "MON": "Month",
+      "MTK": "Square meter",
+      "MTQ": "Cubic meter",
+      "MTR": "Meter",
+      "PR": "Pair",
+      "SET": "Set",
+      "XBX": "Box",
+      "XPK": "Package",
+      "XUN": "Unit"
+    }
   },
   "categories": {
     "title": "Categories",
@@ -874,7 +936,9 @@
       "qris": "QRIS",
       "creditCard": "Credit Card",
       "debitCard": "Debit Card",
-      "payLater": "Pay Later"
+      "payLater": "Pay Later",
+      "card": "Card",
+      "mercadoPago": "Mercado Pago"
     },
     "cashInput": "Cash Amount",
     "change": "Change",
@@ -1136,7 +1200,8 @@
       "overrideTitle": "Change Quantity",
       "cancel": "Cancel",
       "apply": "Apply",
-      "exhausted": "{{count}} queued items exhausted automatic retries. Press Retry all to force."
+      "exhausted": "{{count}} queued items exhausted automatic retries. Press Retry all to force.",
+      "syncInterrupted": "The previous sync was interrupted."
     },
     "courierLabel": "Courier",
     "courierPlaceholder": "Courier name (optional)",
@@ -1147,7 +1212,37 @@
     "discountReasonRequired": "Enter the discount reason to complete the sale.",
     "discountExceedsSubtotal": "The discount exceeds the subtotal. Reduce it.",
     "discountZeroTotal": "The discount cannot bring the total to $0.",
-    "discountCapHint": "Without manager approval, at most 10% of the subtotal (or the configured cap)."
+    "discountCapHint": "Without manager approval, at most 10% of the subtotal (or the configured cap).",
+    "memberBenefitHint": "Registered customers can buy on credit and receive quotations and WhatsApp notices.",
+    "carrierOptional": "Carrier (can be captured later)",
+    "colonias": "Neighborhoods",
+    "creditOnlyRegistered": "Credit is only allowed for registered customers. Walk-in sales must pay immediately.",
+    "deliveryColonia": "Neighborhood",
+    "deliveryCp": "Postal code",
+    "deliveryData": "Shipping details",
+    "deliveryDestinations": "Shipping destinations",
+    "deliveryDestinationsHint": "States, municipalities and neighborhoods shipped to most",
+    "deliveryEstado": "State",
+    "deliveryLocal": "Local delivery",
+    "deliveryMunicipio": "Municipality",
+    "deliveryParcel": "Parcel shipping",
+    "deliveryRequired": "Complete the home-delivery details.",
+    "deliveryStreet": "Street and number",
+    "estados": "States",
+    "includedInTotal": "included in total",
+    "municipios": "Municipalities",
+    "notIncludedInTotal": "not included in total",
+    "popupBlocked": "The print popup was blocked. Allow popups to print the receipt.",
+    "quoteFromPos": "Quote",
+    "recipientName": "Recipient name",
+    "recipientPhone": "Phone",
+    "shipments": "shipments",
+    "shippingCostLocal": "Shipping cost (not added to receipt)",
+    "shippingCostParcel": "Shipping cost (added to receipt)",
+    "shippingLocalNote": "Recorded only, not added to the total.",
+    "shippingParcelNote": "Added to the total. Carrier and tracking can be added later.",
+    "tracking": "Tracking",
+    "trackingOptional": "Tracking number (can be captured later)"
   },
   "receivables": {
     "title": "Receivables",
@@ -1287,7 +1382,9 @@
     "qtyForItem": "Return qty {{name}}",
     "reasonForItem": "Return reason {{name}}",
     "selectedProductCount_one": "{{count}} product",
-    "selectedProductCount_other": "{{count}} products"
+    "selectedProductCount_other": "{{count}} products",
+    "itemCount_one": "{{count}} item",
+    "itemCount_other": "{{count}} items"
   },
   "cashierShifts": {
     "title": "Cashier Shifts",
@@ -1372,7 +1469,8 @@
       "systemStock": "System Stock",
       "actualStock": "Actual Stock",
       "difference": "Difference",
-      "adjustmentReason": "Adjustment Reason"
+      "adjustmentReason": "Adjustment Reason",
+      "adjustmentReasonFor": "Adjustment reason for {{name}}"
     },
     "mutation": {
       "title": "Stock Mutation",
@@ -1501,7 +1599,8 @@
     "receivedDate": "Received Date",
     "receivedBy": "Received By",
     "empty": "No goods receiving yet.",
-    "noItems": "No items in this receiving."
+    "noItems": "No items in this receiving.",
+    "qtyReceivedFor": "Qty received of {{name}}"
   },
   "supplierReturns": {
     "title": "Supplier Returns",
@@ -1720,7 +1819,8 @@
     "eligibleMemberTiers": "Eligible Member Tiers",
     "itemRuleCount_one": "{{count}} item rule",
     "itemRuleCount_other": "{{count}} item rules",
-    "deleteDescription": "Delete rule \"{{name}}\"?"
+    "deleteDescription": "Delete rule \"{{name}}\"?",
+    "bundleLabel": "Bundle {{amount}}"
   },
   "priceLists": {
     "title": "Price Lists",
@@ -1753,7 +1853,11 @@
     "productCount_one": "{{count}} product",
     "productCount_other": "{{count}} products",
     "productCountShort": "products",
-    "normalPrice": "Normal price"
+    "normalPrice": "Normal price",
+    "commissionRate": "Price list commission %",
+    "commissionRateHint": "Blank uses the seller’s %. E.g. Wholesale lower than Retail.",
+    "editTitle": "Edit price list",
+    "titleWithName": "Price list: {{name}}"
   },
   "vouchers": {
     "title": "Vouchers",
@@ -1791,7 +1895,9 @@
     "activeToggle": "Voucher active",
     "editTitle": "Edit Customer Voucher",
     "createTitle": "Create Customer Voucher",
-    "deleteDescription": "Delete voucher \"{{code}}\"?"
+    "deleteDescription": "Delete voucher \"{{code}}\"?",
+    "searchLabel": "Search vouchers",
+    "searchPlaceholder": "Search voucher code or name..."
   },
   "segments": {
     "title": "Customer Segments",
@@ -1840,7 +1946,10 @@
     "crmFallback": "CRM customer segment",
     "deleteDescription": "Delete segment \"{{name}}\"?",
     "deleteMemberDescription": "Remove \"{{name}}\" from this segment?",
-    "typeHint": "Manual segments are managed per customer; automatic segments are calculated by the system."
+    "typeHint": "Manual segments are managed per customer; automatic segments are calculated by the system.",
+    "activeToggle": "Active segment",
+    "ruleType": "Rule type",
+    "editSegment": "Edit customer segment"
   },
   "campaigns": {
     "title": "CRM Campaigns",
@@ -1904,7 +2013,10 @@
     "defaultMessage": "Hi {{name}}, there is a special promo for you.",
     "withoutCustomer": "No customer",
     "deleteDescription": "Delete campaign \"{{name}}\"?",
-    "draftHint": "Campaigns are saved as drafts and can be processed into a real audience."
+    "draftHint": "Campaigns are saved as drafts and can be processed into a real audience.",
+    "createCrmCampaign": "Create CRM campaign",
+    "editCrmCampaign": "Edit CRM campaign",
+    "showDescription": "{{type}} • status {{status}} • processed {{date}}"
   },
   "discountApprovals": {
     "title": "Discount Approvals",
@@ -2267,7 +2379,24 @@
       "targetPlaceholder": "0812xxxxxxx",
       "connectWhatsApp": "Connect WhatsApp",
       "connectedLabel": "Connected",
-      "gatewayError": "WhatsApp service problem"
+      "gatewayError": "WhatsApp service problem",
+      "branchHint": "Pick the branch to configure its account. Each one links by scanning the QR with that branch’s phone.",
+      "branchLabel": "Branch",
+      "configured": "Configured",
+      "connectedPhoneMismatch": "Heads up: the connected number ({{connected}}) does not match the configured one ({{configured}}). Messages would go out from the connected one.",
+      "disabledShort": "Off",
+      "disconnectWarning": "Disconnecting deletes this branch’s linked session (the QR must be scanned again). It does not affect the others.",
+      "enabledShort": "On",
+      "globalAccount": "Global / backup account",
+      "globalAccountNote": "The previous global account became the backup and was copied to the main branch keeping its session. Other branches must link their own number.",
+      "noBranches": "No branches: the global/backup account is configured.",
+      "notConfigured": "Not configured",
+      "phoneHint": "10 digits. This number must scan the QR; if the connected one differs, a warning shows below.",
+      "phoneLabel": "Branch WhatsApp number",
+      "phonePlaceholder": "81 1234 5678",
+      "quotationDescription": "Send quotation automatically when created at this branch",
+      "sessionLabel": "Session",
+      "unofficialWarning": "Unofficial library (whatsapp-web.js): not the official WhatsApp/Meta API; it automates WhatsApp Web as a linked device. Meta may limit or block the number for automated use or bulk sends. Use it only for messages the customer expects (receipt, quotation, notices), not mass promotions."
     },
     "outlets": {
       "title": "Branches & Warehouses",
@@ -2621,7 +2750,9 @@
     "client": "Client",
     "meta": "Meta",
     "noData": "No data.",
-    "system": "System"
+    "system": "System",
+    "eventInModule": "Event {{event}} in module {{module}}.",
+    "titleWithId": "Audit log {{id}}"
   },
   "users": {
     "title": "Users",
@@ -2686,7 +2817,9 @@
     "emptyTitle": "No Groups Yet",
     "emptyDescription": "Add your first access group.",
     "updateGroupTitle": "Edit Access Group",
-    "addGroupTitle": "Add Access Group"
+    "addGroupTitle": "Add Access Group",
+    "registeredCount_one": "{{count}} registered group",
+    "registeredCount_other": "{{count}} registered groups"
   },
   "pdf": {
     "invoice": "Remission",
@@ -3047,7 +3180,8 @@
     "dueSoon": "Due Soon",
     "receivableAging": "Customer Receivable Aging",
     "dueSoonCount_one": "{{count}} due soon",
-    "dueSoonCount_other": "{{count}} due soon"
+    "dueSoonCount_other": "{{count}} due soon",
+    "days61plus": "61+ days"
   },
   "stockOpnames": {
     "pageTitle": "Stock Opname",
@@ -3150,7 +3284,12 @@
     "sendGoods": "Send Goods",
     "receiveGoods": "Receive Goods",
     "cancelAndReturn": "Cancel & Return",
-    "confirmTransfer": "Confirm Transfer"
+    "confirmTransfer": "Confirm Transfer",
+    "actionCancel": "cancel",
+    "actionReceive": "receive",
+    "actionSend": "send",
+    "confirmAction": "Are you sure you want to {{action}} this transfer?",
+    "titleWithDocument": "Transfer {{document}}"
   },
   "stockMutations": {
     "pageTitle": "Stock Mutations",
@@ -3163,7 +3302,8 @@
     "reference": "Reference",
     "createdBy": "Created By",
     "time": "Time",
-    "empty": "No stock mutations yet."
+    "empty": "No stock mutations yet.",
+    "allProducts": "All products"
   },
   "dineIn": {
     "areaSaveFailed": "Failed to save area.",
@@ -3284,7 +3424,17 @@
     "ordersShown_one": "{{count}} order",
     "ordersShown_other": "{{count}} orders",
     "tableCountValue_one": "{{count}} table",
-    "tableCountValue_other": "{{count}} tables"
+    "tableCountValue_other": "{{count}} tables",
+    "allOccupancy": "All occupancy",
+    "areasRegistered_one": "{{count}} registered area",
+    "areasRegistered_other": "{{count}} registered areas",
+    "capacityPeople": "Capacity (people)",
+    "occupied": "Occupied",
+    "payBill": "Pay bill {{sequence}}",
+    "peopleCount": "{{count}} people",
+    "sessionLabel": "Session {{id}}",
+    "splitBill": "Split bill {{sequence}}",
+    "voidReasonFor": "Reason for voiding {{name}}?"
   },
   "kitchen": {
     "title": "Kitchen",
@@ -3337,7 +3487,9 @@
     "deleteStationDescription": "Delete station \"{{name}}\"?",
     "inactiveHint": "Kitchen display is disabled. New tickets are not created until an admin enables it again.",
     "overrideHint": "Product overrides take precedence over category mapping. Up to 100 products are shown; use search.",
-    "unmappedHint": "Active products in this category will not appear on the KDS until mapped."
+    "unmappedHint": "Active products in this category will not appear on the KDS until mapped.",
+    "elapsedHours": "{{hours}} h {{minutes}} min",
+    "elapsedMinutes": "{{minutes}} min"
   },
   "access": {
     "title": "Access",
@@ -3359,7 +3511,9 @@
     "search": "Search permissions",
     "searchPlaceholder": "Search permissions...",
     "emptyTitle": "No Permissions Yet",
-    "notFound": "Permissions not found."
+    "notFound": "Permissions not found.",
+    "registeredCount_one": "{{count}} registered permission",
+    "registeredCount_other": "{{count}} registered permissions"
   },
   "crmReminders": {
     "pageTitle": "CRM Reminders",
@@ -3492,7 +3646,21 @@
     "branch": "Branch",
     "seller": "Seller",
     "noThermalFallback": "No thermal printer connected: opening browser print as fallback.",
-    "connectThermal": "Connect the thermal printer in Settings → Printer to print directly without a dialog."
+    "connectThermal": "Connect the thermal printer in Settings → Printer to print directly without a dialog.",
+    "activePromo": "Active promotion",
+    "deliveryColonia": "Neighborhood",
+    "deliveryCp": "Postal code",
+    "deliveryData": "Shipping details",
+    "deliveryEstado": "State",
+    "deliveryLocal": "Local delivery",
+    "deliveryMunicipio": "Municipality",
+    "deliveryParcel": "Parcel shipping",
+    "includedInTotal": "included in total",
+    "notIncludedInTotal": "not included in total",
+    "pdfReceipt": "PDF receipt {{size}}",
+    "recipientName": "Recipient name",
+    "recipientPhone": "Phone",
+    "tracking": "Tracking"
   },
   "barcode": {
     "printBarcode": "Print Barcode",
@@ -3628,5 +3796,102 @@
       "userMenu": "User menu",
       "overview": "Overview"
     }
+  },
+  "commissions": {
+    "addSeller": "Add seller",
+    "allSellers": "All sellers",
+    "commission": "Commission",
+    "commissionable": "Commissionable base before tax",
+    "current": "Current period",
+    "editSale": "Adjust commission / split",
+    "empty": "No sellers with commission or sales in this period.",
+    "filter": "Filter",
+    "from": "From",
+    "nextPayment": "Next payment",
+    "note": "Commission before tax: the base is the subtotal without tax (0% products commission on full price), after discounts and without shipping. Base 2.5% per seller, adjustable per sale (wholesale lower) and splittable among sellers adding up to 100%. Period 1-15 is paid on the 22nd; 16-month end is paid on the following 7th. Paid sales only; completed returns are deducted proportionally. Each price list can have its own % (blank uses the seller’s) and each sale can be marked shared.",
+    "payDate": "Payment date",
+    "period": "Pay period",
+    "previous": "Previous periods",
+    "rate": "Commission %",
+    "returns": "Returns before tax",
+    "sales": "Period sales",
+    "salesCount": "Sales",
+    "salesTotal": "Net sales before tax",
+    "saveRates": "Save percentages",
+    "saveSale": "Save sale",
+    "seller": "Seller",
+    "share": "Share %",
+    "shared": "Shared commission",
+    "sharedHint": "Split among several sellers; shares add up to 100%. Each sale’s % can be adjusted here.",
+    "title": "Seller commissions",
+    "to": "To"
+  },
+  "quotations": {
+    "actions": "Actions",
+    "addAtLeastOne": "Add at least one product",
+    "addItem": "Add product",
+    "allStatuses": "All statuses",
+    "branch": "Branch",
+    "cancel": "Cancel",
+    "close": "Close",
+    "convert": "Convert to sale",
+    "convertConfirm": "Products will load into the POS at the quoted prices and replace your current cart. The quotation becomes converted once you complete checkout.",
+    "convertConfirmTitle": "Convert to sale?",
+    "convertedSale": "Sale",
+    "create": "Create quotation",
+    "createdBy": "Quoted by",
+    "createdOn": "Created on",
+    "customer": "Customer",
+    "delete": "Delete",
+    "deleteConfirm": "Quotation {{folio}} will be deleted. This cannot be undone.",
+    "deleteConfirmTitle": "Delete quotation?",
+    "discount": "Discount",
+    "discountTooBig": "Discount cannot exceed the total",
+    "edit": "Edit quotation",
+    "empty": "No quotations yet",
+    "emptyFiltered": "No quotations with this filter",
+    "expiredAgo": "Expired {{days}} days ago",
+    "expiresIn": "{{days}} days left",
+    "expiresToday": "Expires today",
+    "folio": "Folio",
+    "items": "Products",
+    "lineTotal": "Amount",
+    "markAs": "Mark as {{status}}",
+    "new": "New quotation",
+    "noCustomer": "No customer (Walk-in sale)",
+    "note": "Note",
+    "notePlaceholder": "Note for the customer (optional)",
+    "pdf": "PDF",
+    "priceList": "Price list",
+    "product": "Product",
+    "publicCustomer": "Walk-in sale",
+    "qty": "Quantity",
+    "removeItem": "Remove",
+    "saveChanges": "Save changes",
+    "search": "Search folio or customer",
+    "searchPlaceholder": "Search folio, customer or RFC",
+    "selectProduct": "Select a product",
+    "sendWhatsapp": "Send via WhatsApp",
+    "sendWhatsappHint": "Sent from the WhatsApp of the quoting branch",
+    "status": "Status",
+    "statuses": {
+      "aceptada": "Accepted",
+      "borrador": "Draft",
+      "convertida": "Converted",
+      "enviada": "Sent",
+      "vencida": "Expired"
+    },
+    "subtotal": "Subtotal",
+    "tax": "Tax (IVA)",
+    "title": "Quotations",
+    "total": "Total",
+    "totalPreview": "Total to quote",
+    "unitPrice": "Unit price",
+    "validDays": "Validity",
+    "validUntil": "Valid until",
+    "view": "View details",
+    "whatsapp": "Send via WhatsApp",
+    "whatsappConfirm": "Quotation {{folio}} will be sent to the customer from the branch WhatsApp.",
+    "whatsappConfirmTitle": "Send via WhatsApp?"
   }
 }

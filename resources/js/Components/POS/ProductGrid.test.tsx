@@ -88,7 +88,7 @@ describe("ProductGrid card", () => {
     it("kartu menampilkan harga dan nama produk", () => {
         const { container } = renderGrid();
         expect(container.textContent).toContain("Espresso");
-        expect(container.textContent).toContain("18.000");
+        expect(container.textContent).toContain("$18,000");
     });
 
     it("busca parcial por nombre, EAN y SKU", () => {

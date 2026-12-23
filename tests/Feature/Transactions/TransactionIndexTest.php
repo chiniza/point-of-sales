@@ -58,8 +58,8 @@ class TransactionIndexTest extends TestCase
                 ->has('bankAccounts')
                 ->has('warehouses')
                 ->has('loyaltyTierOptions')
-                ->has('dineTables')
-                ->has('dineSessions')
+                ->missing('dineTables')
+                ->missing('dineSessions')
             );
     }
 

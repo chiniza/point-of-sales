@@ -127,7 +127,7 @@ class CartValidationTest extends TestCase
                 'qty' => 1,
                 'unit_id' => $box->id,
             ])
-            ->assertSessionHas('error', 'Satuan tidak valid untuk produk ini.');
+            ->assertSessionHas('error', 'La unidad no es válida para este producto.');
 
         $this->assertDatabaseCount('carts', 0);
     }
@@ -157,7 +157,7 @@ class CartValidationTest extends TestCase
 
         $this->patch(route('transactions.updateCart', $cart->id), ['qty' => 1])
             ->assertStatus(422)
-            ->assertJson(['success' => false, 'message' => 'Stok tidak mencukupi. Tersedia: 10']);
+            ->assertJson(['success' => false, 'message' => 'Existencia es insuficiente. Disponible: 10']);
     }
 
     public function test_update_cart_uses_unit_sell_price(): void

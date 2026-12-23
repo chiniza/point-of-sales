@@ -299,8 +299,8 @@ class MexicoApiTest extends TestCase
         $row = collect($this->getJson('/api/v1/settings/target')->assertOk()->json('data.sellers'))
             ->firstWhere('id', $seller->id);
         $this->assertEquals(2000.0, $row['target']);
-        $this->assertEquals(1000.0, $row['sold']);
-        $this->assertEquals(50.0, $row['percent']);
+        $this->assertEquals(1160.0, $row['sold']); // meta de vendedor con IVA, sin envío
+        $this->assertEquals(58.0, $row['percent']);
 
         // Formato legacy sigue funcionando
         $this->postJson('/api/v1/settings/target', ['monthly_sales_target' => 500000])

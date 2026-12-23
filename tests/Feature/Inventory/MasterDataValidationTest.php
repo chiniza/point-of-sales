@@ -104,17 +104,5 @@ class MasterDataValidationTest extends TestCase
             ->assertJsonValidationErrors(['code', 'name', 'symbol']);
     }
 
-    public function test_modifier_group_requires_key_fields(): void
-    {
-        $this->post(route('modifiers.groups.store'), [])
-            ->assertStatus(302)
-            ->assertSessionHasErrors(['name', 'selection_type']);
-    }
 
-    public function test_modifier_option_requires_key_fields(): void
-    {
-        $this->post(route('modifiers.options.store'), [])
-            ->assertStatus(302)
-            ->assertSessionHasErrors(['modifier_group_id', 'name', 'price_delta']);
-    }
 }

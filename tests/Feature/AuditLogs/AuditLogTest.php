@@ -155,22 +155,14 @@ class AuditLogTest extends TestCase
 
         PaymentSetting::create([
             'default_gateway' => 'cash',
-            'midtrans_server_key' => 'old-server-key',
-            'midtrans_client_key' => 'old-client-key',
+            'mercado_pago_access_token' => 'old-access-token',
         ]);
 
         $this->withSession($this->recentlyConfirmedSession())->actingAs($user)->put(route('settings.payments.update'), [
             'default_gateway' => 'cash',
             'bank_transfer_enabled' => true,
-            'midtrans_enabled' => true,
-            'midtrans_server_key' => 'new-server-key',
-            'midtrans_client_key' => 'new-client-key',
-            'midtrans_production' => false,
-            'xendit_enabled' => false,
-            'xendit_secret_key' => null,
-            'xendit_public_key' => null,
-            'xendit_callback_token' => null,
-            'xendit_production' => false,
+            'mercado_pago_enabled' => true,
+            'mercado_pago_access_token' => 'new-access-token',
         ])->assertRedirect(route('settings.payments.edit'));
 
         $auditLog = AuditLog::query()
@@ -179,9 +171,10 @@ class AuditLogTest extends TestCase
             ->first();
 
         $this->assertNotNull($auditLog);
-        $this->assertSame('configured', $auditLog->before['midtrans_server_key']);
-        $this->assertSame('updated', $auditLog->after['midtrans_server_key']);
-        $this->assertNotEquals('new-server-key', $auditLog->after['midtrans_server_key']);
+        $this->assertTrue($auditLog->before['mercado_pago_access_token_configured']);
+        $this->assertTrue($auditLog->after['mercado_pago_access_token_configured']);
+        $this->assertStringNotContainsString('new-access-token', json_encode($auditLog->after));
+        $this->assertStringNotContainsString('old-access-token', json_encode($auditLog->before));
     }
 
     public function test_bank_account_and_cashier_shift_actions_are_audited(): void

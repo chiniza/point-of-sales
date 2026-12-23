@@ -30,9 +30,9 @@ class CoreStatusEnumTest extends TestCase
         $this->assertSame(OrderType::InStore, OrderType::from('in_store'));
         $this->assertSame(OrderType::Takeaway, OrderType::tryFrom('takeaway'));
         $this->assertNull(OrderType::tryFrom('dine_in'));
-        $this->assertSame('Di Tempat', OrderType::InStore->label());
-        $this->assertSame('Bawa Pulang', OrderType::Takeaway->label());
-        $this->assertSame('Diantar', OrderType::Delivery->label());
+        $this->assertSame('En el lugar', OrderType::InStore->label());
+        $this->assertSame('Para llevar', OrderType::Takeaway->label());
+        $this->assertSame('A domicilio', OrderType::Delivery->label());
     }
 
     public function test_cashier_shift_status_values(): void

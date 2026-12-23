@@ -22,17 +22,17 @@ describe('modern product search', () => {
     it('keeps the search visible and explains an empty filtered result', () => {
         vi.stubGlobal('route', () => '/dashboard/products');
         render(<Index products={emptyProducts} />);
-        expect(screen.getByRole('searchbox', { name: 'Cari produk' })).toHaveValue('kopi');
-        expect(screen.getByText('Produk tidak ditemukan')).toBeInTheDocument();
-        expect(screen.getByText('Tidak ada produk yang cocok dengan “kopi”.')).toBeInTheDocument();
-        expect(screen.getByRole('link', { name: 'Bersihkan pencarian' })).toHaveAttribute('href', '/dashboard/products');
+        expect(screen.getByRole('searchbox', { name: 'Buscar productos' })).toHaveValue('kopi');
+        expect(screen.getByText('No se encontraron productos')).toBeInTheDocument();
+        expect(screen.getByText('Ningún producto coincide con “kopi”.')).toBeInTheDocument();
+        expect(screen.getByRole('link', { name: 'Limpiar búsqueda' })).toHaveAttribute('href', '/dashboard/products');
     });
 
     it('submits the entered search to the product list', () => {
         vi.stubGlobal('route', () => '/dashboard/products');
         render(<Index products={emptyProducts} />);
-        fireEvent.change(screen.getByRole('searchbox', { name: 'Cari produk' }), { target: { value: 'teh' } });
-        fireEvent.click(screen.getByRole('button', { name: 'Cari' }));
+        fireEvent.change(screen.getByRole('searchbox', { name: 'Buscar productos' }), { target: { value: 'teh' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Buscar' }));
         expect(state.get).toHaveBeenCalledWith('/dashboard/products', { search: 'teh' });
     });
 });

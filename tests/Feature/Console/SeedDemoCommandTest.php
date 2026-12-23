@@ -66,10 +66,11 @@ class SeedDemoCommandTest extends TestCase
         $this->assertSame(4, Outlet::count());
         $this->assertSame(4, Warehouse::whereIn('code', ['PRINCIPAL', 'WH-TJH', 'WH-CBN', 'WH-BGT'])->count());
         $this->assertSame(0, Category::whereIn('name', ['Perawatan Tubuh', 'Kebutuhan Rumah'])->count());
-        $this->assertSame(6, ModifierGroup::count());
-        $this->assertSame(9, KitchenStation::count());
-        $this->assertGreaterThanOrEqual(2, KitchenTicket::count());
-        $this->assertSame(8, DiningTable::whereHas('area', fn ($query) => $query->where('outlet_id', Warehouse::where('code', 'WH-TJH')->value('outlet_id')))->count());
+        // Restaurante retirado: el demo ya no siembra modifiers/kitchen/dine.
+        $this->assertSame(0, ModifierGroup::count());
+        $this->assertSame(0, KitchenStation::count());
+        $this->assertSame(0, KitchenTicket::count());
+        $this->assertSame(0, DiningTable::count());
         $this->assertSame(4, Warehouse::count());
         $this->assertTrue(Setting::getBool('app_setup_completed'));
         $this->assertFalse((bool) Warehouse::where('code', 'PRINCIPAL')->first()->outlet->is_sales_enabled);
@@ -170,7 +171,7 @@ class SeedDemoCommandTest extends TestCase
         $this->app['env'] = 'production';
 
         $this->artisan('seed:demo', ['--force' => true])
-            ->expectsOutput('Demo seeding is disabled in production.')
+            ->expectsOutput('La carga de datos demo está desactivada en producción.')
             ->assertFailed();
 
         $this->assertSame(0, Product::count());
@@ -179,7 +180,7 @@ class SeedDemoCommandTest extends TestCase
     public function test_seed_demo_without_confirmation_aborts(): void
     {
         $this->artisan('seed:demo')
-            ->expectsConfirmation('Continue?', 'no')
+            ->expectsConfirmation('¿Continuar?', 'no')
             ->assertFailed();
 
         $this->assertNull(User::where('email', 'arya@gmail.com')->first());
